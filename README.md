@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/gitstress/gitstress/actions/workflows/ci.yml/badge.svg)](https://github.com/gitstress/gitstress/actions/workflows/ci.yml)
 [![GitStress Concurrency](https://gitstress.com/api/badge/gitstress/gitstress)](https://gitstress.com/gitstress/gitstress)
+[![GitStress Concurrency](https://gitstress.com/api/badge/msh-protocol/msh?fix=true)](https://gitstress.com/msh-protocol/msh)
 [![Version](https://img.shields.io/badge/version-0.12.0-blue.svg)](package.json)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)

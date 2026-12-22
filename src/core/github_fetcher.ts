@@ -132,20 +132,47 @@ export async function fetchLiveGitHubRepo(
     let repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
       headers,
       cache: 'no-store',
-      signal: AbortSignal.timeout(10000)
+      signal: AbortSignal.timeout(token ? 15000 : 9000)
     });
 
-    // Fallback: If Bearer returned 404/401 and token is present, try with classic "token" scheme
-    if (!repoRes.ok && repoRes.status !== 304 && token) {
+    // Fallback 1: If Bearer returned 401 and token is present, try with classic "token" scheme
+    if (repoRes.status === 401 && token) {
       const altHeaders = { ...headers, 'Authorization': `token ${token}` };
       const altRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
         headers: altHeaders,
         cache: 'no-store',
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(6000)
       }).catch(() => null);
       if (altRes && altRes.ok) {
         repoRes = altRes;
         headers['Authorization'] = `token ${token}`;
+      }
+    }
+
+    // Fallback 2: If token returned 401 (Bad Credentials / Expired), verify public accessibility
+    // If repository is public, discard bad token; if it returns 404, the repo does NOT exist!
+    if (repoRes.status === 401 && token) {
+      console.warn(`[GitHubFetcher] Token rejected with HTTP 401 for ${owner}/${repo}. Testing unauthenticated fetch...`);
+      const publicHeaders: Record<string, string> = {
+        'User-Agent': 'GitStress-Diagnostic/1.0 (https://gitstress.com)',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      const publicRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+        headers: publicHeaders,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(6000)
+      }).catch(() => null);
+
+      if (publicRes) {
+        if (publicRes.ok) {
+          console.log(`[GitHubFetcher] Repository ${owner}/${repo} is public. Discarding invalid token.`);
+          repoRes = publicRes;
+          delete headers['Authorization'];
+        } else if (publicRes.status === 404) {
+          console.log(`[GitHubFetcher] Repository ${owner}/${repo} confirmed 404 Not Found on public GitHub.`);
+          repoRes = publicRes;
+        }
       }
     }
 
@@ -154,12 +181,12 @@ export async function fetchLiveGitHubRepo(
     let customDiagnosticReason: string | undefined = undefined;
 
     if (!repoRes.ok && repoRes.status !== 304) {
-      if (token) {
+      if (token && repoRes.status === 404) {
         try {
           const userReposRes = await fetch('https://api.github.com/user/repos?per_page=100&affiliation=owner,collaborator,organization_member', {
             headers,
             cache: 'no-store',
-            signal: AbortSignal.timeout(10000)
+            signal: AbortSignal.timeout(6000)
           });
 
           if (userReposRes.ok) {
@@ -176,7 +203,7 @@ export async function fetchLiveGitHubRepo(
               } else {
                 const accessibleNames = userRepos.map((r: any) => r.name).slice(0, 5);
                 const tokenOwner = userRepos[0]?.owner?.login || owner;
-                customDiagnosticReason = `Private Repository Inaccessible: Token for @${tokenOwner} is valid, but only has access to: [${accessibleNames.join(', ')}]. Under GitHub Settings > Personal Access Tokens, edit this token and add '${repo}' to 'Repository access' with Contents: Read-only.`;
+                customDiagnosticReason = `Repository ${owner}/${repo} was not found on GitHub. Your token for @${tokenOwner} has access to: [${accessibleNames.join(', ')}]. If '${repo}' is a private repository, update your token permissions.`;
               }
             }
           }
@@ -187,25 +214,29 @@ export async function fetchLiveGitHubRepo(
 
       if (!resolvedRepoJson) {
         console.warn(`[GitHubFetcher] Failed to fetch repo metadata for ${owner}/${repo}: HTTP ${repoRes.status}`);
-        const rawFallback = await fetchViaRawProbing(owner, repo, token);
-        if (rawFallback && rawFallback.files.length > 0) {
-          REPO_CACHE.set(cacheKey, { data: rawFallback, cachedAt: Date.now() });
-          return rawFallback;
+        
+        // Only attempt raw probing fallback if API was rate-limited (403/429) or errored (500+).
+        // For true 404s, probing 144 raw file paths across branches is guaranteed to 404 and wastes 15+ seconds.
+        if (repoRes.status !== 404) {
+          const rawFallback = await fetchViaRawProbing(owner, repo, token);
+          if (rawFallback && (rawFallback.files.length > 0 || rawFallback.repoExists)) {
+            REPO_CACHE.set(cacheKey, { data: rawFallback, cachedAt: Date.now() });
+            return rawFallback;
+          }
         }
 
+        const is404 = repoRes.status === 404;
         const authError = {
           status: repoRes.status,
           message: customDiagnosticReason || (repoRes.status === 401
             ? 'GitHub Authentication Failed: The token provided was rejected by GitHub with Bad Credentials. Please click "Private Repo" to update your token.'
-            : repoRes.status === 404
-            ? (token 
-                ? `Private Repository Inaccessible: Token does not have read access to ${owner}/${repo}. Ensure your Fine-Grained Token includes permission for this repo, or create a Classic Token with the 'repo' scope.`
-                : `Repository ${owner}/${repo} is private or does not exist. Click "Private Repo" in the top bar to authenticate with a GitHub Personal Access Token.`)
+            : is404
+            ? `Repository ${owner}/${repo} does not exist on GitHub (404 Not Found). Check the spelling or repository visibility.`
             : `GitHub API returned HTTP ${repoRes.status}`),
-          isPrivate: true
+          isPrivate: repoRes.status === 401
         };
 
-        return {
+        const notFoundData: LiveRepoData = {
           meta: {
             owner,
             name: repo,
@@ -220,8 +251,12 @@ export async function fetchLiveGitHubRepo(
           files: [],
           totalFileCount: 0,
           fromLiveGitHub: true,
+          repoExists: false,
           authError
         };
+
+        REPO_CACHE.set(cacheKey, { data: notFoundData, cachedAt: Date.now() });
+        return notFoundData;
       }
     }
 
@@ -240,16 +275,16 @@ export async function fetchLiveGitHubRepo(
       url: repoJson.html_url || `https://github.com/${owner}/${repo}`
     };
 
-    // 2. Fetch Recursive Git Tree with 12s timeout
+    // 2. Fetch Recursive Git Tree with 9s timeout
     let allPaths: string[] = [];
     try {
       const treeRes = await fetch(
         `https://api.github.com/repos/${owner}/${repo}/git/trees/${defaultBranch}?recursive=1`,
-        { headers, cache: 'no-store', signal: AbortSignal.timeout(3500) }
+        { headers, cache: 'no-store', signal: AbortSignal.timeout(9000) }
       );
 
       if (treeRes.ok) {
-        const treeJson = await treeRes.json();
+        const treeJson = await treeRes.json() as any;
         if (Array.isArray(treeJson.tree)) {
           allPaths = treeJson.tree
             .filter((node: any) => node.type === 'blob')
@@ -372,13 +407,14 @@ async function fetchViaRawProbing(
   const branchCandidates = Array.from(new Set([
     knownBranch,
     'main',
-    'master'
+    'master',
+    'dev'
   ])).filter((b): b is string => Boolean(b && b.trim()));
 
-  // Probe candidates concurrently across primary branches
+  // Probe candidates concurrently across primary branches with top 36 priority paths
   const branchProbes = await Promise.all(
     branchCandidates.map(async (branch) => {
-      const files = await downloadRawFiles(owner, repo, branch, probePaths.slice(0, 24), token);
+      const files = await downloadRawFiles(owner, repo, branch, probePaths.slice(0, 36), token);
       return { branch, files };
     })
   );
@@ -392,13 +428,15 @@ async function fetchViaRawProbing(
   let language = 'TypeScript';
   let stars = 0;
   let forks = 0;
+  let htmlRepoExists = false;
 
   try {
     const htmlRes = await fetch(`https://github.com/${owner}/${repo}`, {
       headers: { 'User-Agent': 'GitStress-Diagnostic/1.0 (https://gitstress.com)' },
-      signal: AbortSignal.timeout(2500)
+      signal: AbortSignal.timeout(9000)
     });
     if (htmlRes.ok) {
+      htmlRepoExists = true;
       const html = await htmlRes.text();
       const descMatch = html.match(/<meta\s+name="description"\s+content="([^"]+)"/i) ||
                         html.match(/<meta\s+property="og:description"\s+content="([^"]+)"/i);
@@ -427,6 +465,25 @@ async function fetchViaRawProbing(
   }
 
   if (bestProbe && bestProbe.files.length > 0) {
+    const pkg = bestProbe.files.find(f => f.path.endsWith('package.json'));
+    if (pkg) {
+      try {
+        const parsed = JSON.parse(pkg.content);
+        if (parsed.description && (!description || description.startsWith('Public repository'))) {
+          description = parsed.description;
+        }
+        language = 'TypeScript';
+      } catch {
+        // ignore parse error
+      }
+    } else if (bestProbe.files.some(f => f.path === 'requirements.txt' || f.path === 'pyproject.toml')) {
+      language = 'Python';
+    } else if (bestProbe.files.some(f => f.path === 'go.mod')) {
+      language = 'Go';
+    } else if (bestProbe.files.some(f => f.path === 'Cargo.toml')) {
+      language = 'Rust';
+    }
+
     return {
       meta: {
         owner,
@@ -446,7 +503,51 @@ async function fetchViaRawProbing(
     };
   }
 
+  // If HTML confirmed repo exists on GitHub but no raw files were hit:
+  if (htmlRepoExists) {
+    return {
+      meta: {
+        owner,
+        name: repo,
+        fullName: `${owner}/${repo}`,
+        defaultBranch: bestProbe?.branch || 'main',
+        stars,
+        forks,
+        description,
+        language,
+        url: `https://github.com/${owner}/${repo}`
+      },
+      files: [],
+      totalFileCount: 0,
+      fromLiveGitHub: true,
+      repoExists: true
+    };
+  }
+
   return null;
+}
+
+export function isTestFilePath(p: string): boolean {
+  if (!p) return false;
+  const lower = p.toLowerCase();
+  if (/_test\.(go|py|rs|ts|js|php|rb)$/i.test(lower)) return true;
+  if (/test_[a-z0-9_\-]+\.(py|go|rs|ts|js)$/i.test(lower)) return true;
+  if (/\.(test|spec)\.(ts|tsx|js|jsx|py|go|rs|php|rb)$/i.test(lower)) return true;
+  if (/(^|\/)(tests?|__tests__|__mocks__|testing|fixtures|spec|specs|testdata|mocks?)\//i.test(lower)) return true;
+  if (/\.d\.ts$/i.test(lower)) return true;
+  return false;
+}
+
+export function isVendorFilePath(p: string): boolean {
+  if (!p) return false;
+  const lower = p.toLowerCase();
+  // Filter out vendored repositories, submodules, external third-party caches
+  if (/(^|\/)(\.repos|submodules?|vendor|third_party|third-party|node_modules|external|\.cache|\.git|\.github)\//i.test(lower)) return true;
+  return false;
+}
+
+export function isIgnoredPath(p: string): boolean {
+  return isTestFilePath(p) || isVendorFilePath(p);
 }
 
 /**
@@ -456,12 +557,12 @@ async function fetchViaRawProbing(
 function selectPriorityFiles(paths: string[]): string[] {
   const composeRegex = /(^|\/)(docker-compose|compose)\.ya?ml$/i;
   const dockerfileRegex = /(^|\/)dockerfile(\.[a-zA-Z0-9_\-]+)?$/i;
-  const schemaRegex = /(^|\/)(schema\.prisma|schema\.sql|\.prisma)$/i;
-  const migrationsRegex = /(^|\/)(migrations?|supabase\/migrations)\/.*\.sql$/i;
-  const manifestRegex = /(^|\/)(package\.json|requirements\.txt|pyproject\.toml|go\.mod|Cargo\.toml|Gemfile)$/i;
-  const routeRegex = /(^|\/)(api|routes?|controllers?|handlers?|services?|workers?|internal|cmd|pkg|proxy|server|app|pages)\/.*\.(ts|tsx|js|jsx|py|go|rb|rs)$/i;
-  const entrypointRegex = /(^|\/)(index|main|server|app|db|__init__|pipeline)\.(ts|tsx|js|jsx|py|go|rs)$/i;
-  const modelRegex = /(^|\/)(models?|entities|db|queries)\/.*\.(ts|js|py|go|rs)$/i;
+  const schemaRegex = /(^|\/)(schema\.prisma|schema\.sql|\.prisma|config\/database\.php|db\/schema\.rb|schema\.rs|.*\.schema\.(ts|js)|models?\/.*schema.*|src\/lib\/db\.(ts|js)|db\.(ts|js))$/i;
+  const migrationsRegex = /(^|\/)(migrations?|supabase\/migrations|db\/migrate)\/.*\.(sql|php|rb)$/i;
+  const manifestRegex = /(^|\/)(package\.json|requirements\.txt|pyproject\.toml|go\.mod|Cargo\.toml|Gemfile|composer\.json|cpanfile|Makefile\.PL|Build\.PL|pom\.xml|build\.gradle|build\.gradle\.kts|.*\.csproj|next\.config\.(ts|js|mjs)|nuxt\.config\.(ts|js)|svelte\.config\.(ts|js))$/i;
+  const routeRegex = /(^|\/)(api|routes?|controllers?|handlers?|services?|workers?|internal|cmd|pkg|proxy|server|app|pages|src\/routes|src\/lib\/server)\/.*\.(ts|tsx|js|jsx|py|go|rb|rs|php|pl|pm|java|kt|cs)$/i;
+  const entrypointRegex = /(^|\/)(index|main|server|app|bin|db|__init__|pipeline|artisan|config\.ru|app\.psgi|app\.pl|Program|Startup|Application|proxy)\.(ts|tsx|js|jsx|py|go|rs|php|rb|pl|pm|java|kt|cs)$/i;
+  const modelRegex = /(^|\/)(models?|entities|db|queries|src\/lib\/server)\/.*\.(ts|js|py|go|rs|php|rb|pl|pm|java|kt|cs)$/i;
 
   const composes: string[] = [];
   const dockerfiles: string[] = [];
@@ -472,7 +573,7 @@ function selectPriorityFiles(paths: string[]): string[] {
   const models: string[] = [];
 
   for (const p of paths) {
-    if (/\.(test|spec)\.(ts|js|py|go)|__tests__|__mocks__|\.d\.ts$/i.test(p)) continue;
+    if (isIgnoredPath(p)) continue;
     if (/\.(md|png|jpg|svg|json|yaml)$/i.test(p) && !composeRegex.test(p) && !manifestRegex.test(p)) continue;
 
     // Reject source code files accidentally matching dockerfile (e.g. dockerfile.ts, dockerfile.js)
@@ -485,34 +586,75 @@ function selectPriorityFiles(paths: string[]): string[] {
     else if (entrypointRegex.test(p)) entrypoints.push(p);
     else if (modelRegex.test(p)) models.push(p);
     else if (routeRegex.test(p)) {
-      if (!p.includes('/admin/') && !p.includes('test')) {
+      if (!/admin|console\.php|test/i.test(p)) {
         routes.push(p);
       }
     }
   }
 
-  // Sort routes by impact
+  // Sort schemas: prioritize core schema files and app table migrations over incremental alterations
+  schemas.sort((a, b) => {
+    const isAppSchema = (p: string) => /create_(creators|channels|posts|directory|items|products|orders|users)/i.test(p);
+    const isCore = (p: string) => /schema\.prisma|schema\.sql|config\/database\.php|create_.*tables?\.php/i.test(p);
+    if (isAppSchema(a) && !isAppSchema(b)) return -1;
+    if (!isAppSchema(a) && isAppSchema(b)) return 1;
+    if (isCore(a) && !isCore(b)) return -1;
+    if (!isCore(a) && isCore(b)) return 1;
+    return 0;
+  });
+
+  // Sort routes by architectural impact and user-facing ingress
   routes.sort((a, b) => {
     const priority = (name: string) => {
-      if (/proxy|gateway|reverse/i.test(name)) return 1;
-      if (/serve|server|main|app|index/i.test(name)) return 2;
-      if (/limiter|budget|ledger/i.test(name)) return 3;
-      if (/api|routes/i.test(name)) return 4;
-      return 5;
+      // 1. Core framework endpoint declarations (SvelteKit +server, Next.js route.ts, routes/api)
+      if (/\+server\.(ts|js)/i.test(name)) return 1;
+      if (/(^|\/)routes\/(web|api)\.(php|ts|js)/i.test(name)) return 1;
+      if (/(^|\/)config\/routes\.rb/i.test(name)) return 1;
+      if (/(^|\/)app\.(psgi|pl)/i.test(name)) return 1;
+      if (/(^|\/)(app|pages)\/api\/.*\.(ts|js)/i.test(name)) return 1;
+      // 2. High-traffic public controllers, WebSocket registries, & handlers
+      if (/wsRegistry|websocket|ws_server/i.test(name)) return 2;
+      if (/\+page\.server\.(ts|js)/i.test(name)) return 2;
+      if (/controllers?\/.*(public|channel|search|discover|home|user|creator|order|item|account).*controller\.(php|rb|java|kt|cs|ts|js)/i.test(name)) return 2;
+      if (/controllers?\/public\/.*controller/i.test(name)) return 2;
+      // 3. Other direct route manifests
+      if (/(^|\/)routes?\/[^\/]+\.(php|ts|js|rb)/i.test(name)) return 3;
+      if (/controllers?\/.*controller/i.test(name)) return 4;
+      // 4. Server entrypoints & proxies
+      if (/proxy|gateway|reverse/i.test(name)) return 5;
+      if (/(^|\/)(server|main|index|Program|Startup|Application)\.(ts|js|py|go|rs|cs|java|kt)/i.test(name)) return 6;
+      if (/services?\/.*(search|query|db|cache)/i.test(name)) return 7;
+      return 10;
     };
     return priority(a) - priority(b);
+  });
+
+  // Sort models: prioritize core domain entities
+  models.sort((a, b) => {
+    const isProminent = (p: string) => /(^|\/)(channel|creator|user|post|item|order|account|session)\.(php|rb|py|ts|js|java|kt|cs)$/i.test(p);
+    if (isProminent(a) && !isProminent(b)) return -1;
+    if (!isProminent(a) && isProminent(b)) return 1;
+    return 0;
+  });
+
+  // Sort entrypoints: prioritize application bootstrapping
+  entrypoints.sort((a, b) => {
+    const isApp = (p: string) => /bootstrap\/app|server\.(ts|js)|main\.(go|py|rs)|index\.(ts|js)|config\.ru|app\.psgi|Program\.cs|Application\.java/i.test(p);
+    if (isApp(a) && !isApp(b)) return -1;
+    if (!isApp(a) && isApp(b)) return 1;
+    return 0;
   });
 
   // Balanced high-speed selection: keep manifests across languages (pyproject, go.mod, package.json, Cargo.toml)
   const selected = [
     ...composes.slice(0, 1),
     ...dockerfiles.slice(0, 1),
-    ...schemas.slice(-2),
-    ...manifests.slice(0, 4),
-    ...routes.slice(0, 3),
-    ...entrypoints.slice(0, 3),
-    ...models.slice(0, 1)
-  ].slice(0, 12);
+    ...schemas.slice(0, 2),
+    ...manifests.slice(0, 3),
+    ...routes.slice(0, 4),
+    ...entrypoints.slice(0, 2),
+    ...models.slice(0, 2)
+  ].slice(0, 14);
 
   // If repository has no backend/server architecture files, select key manifest/spec/doc files
   // so the workload classifier can inspect what the repository actually is (e.g. agent skill, documentation, client library)
@@ -520,7 +662,7 @@ function selectPriorityFiles(paths: string[]): string[] {
     const skillFile = paths.find(p => /(^|\/)SKILL\.md$/i.test(p));
     const readmeFile = paths.find(p => /(^|\/)README\.md$/i.test(p));
     const anyDoc = paths.find(p => /\.md$/i.test(p));
-    const anyCode = paths.find(p => /\.(cjs|js|ts|py|go|rs|json)$/i.test(p) && !p.includes('.test.'));
+    const anyCode = paths.find(p => /\.(cjs|js|ts|py|go|rs|json|php|rb|pl|java|cs)$/i.test(p) && !p.includes('.test.'));
 
     if (skillFile) selected.push(skillFile);
     if (readmeFile && !selected.includes(readmeFile)) selected.push(readmeFile);
@@ -537,15 +679,65 @@ function selectPriorityFiles(paths: string[]): string[] {
  */
 function getStandardProbePaths(): string[] {
   return [
+    // 1. Top Ecosystem Manifests & Monorepos (Universal Priority)
+    'package.json',
+    'pnpm-workspace.yaml',
     'docker-compose.yml',
     'docker-compose.yaml',
-    'docker-compose.dev.yml',
-    'docker-compose.local.yml',
     'compose.yaml',
     'compose.yml',
-    'deploy/docker-compose.yml',
-    // Laravel / PHP (Framework Standards)
+    'go.mod',
+    'Cargo.toml',
+    'requirements.txt',
+    'pyproject.toml',
+    'README.md',
+    'readme.md',
     'composer.json',
+    'Gemfile',
+    'pom.xml',
+    'build.gradle',
+    'build.gradle.kts',
+    // 2. Monorepo Package Manifests & Ingress Paths
+    'packages/excalidraw/package.json',
+    'packages/core/package.json',
+    'packages/server/package.json',
+    'packages/client/package.json',
+    'packages/medusa/package.json',
+    'packages/cli/package.json',
+    'apps/web/package.json',
+    'apps/api/package.json',
+    'apps/server/package.json',
+    'backend/package.json',
+    'server/package.json',
+    'api/package.json',
+    // 3. Schemas & DB Configurations
+    'schema.prisma',
+    'prisma/schema.prisma',
+    'packages/prisma/schema.prisma',
+    'drizzle.config.ts',
+    'src/db/schema.ts',
+    // 4. Ingress Route & Server Entrypoints
+    'src/index.ts',
+    'src/server.ts',
+    'src/app.ts',
+    'src/main.ts',
+    'server.ts',
+    'server.js',
+    'src/index.js',
+    'src/main.rs',
+    'src/lib.rs',
+    'main.py',
+    'app.py',
+    'src/app.py',
+    'app/main.py',
+    'main.go',
+    'cmd/server/main.go',
+    'cmd/main.go',
+    'cmd/msh/main.go',
+    'cmd/msh/fleet.go',
+    'pkg/fleet/server.go',
+    'pkg/fleet/node.go',
+    // 5. Framework Entrypoints (PHP / Rails / Django)
     'routes/web.php',
     'routes/api.php',
     'config/database.php',
@@ -555,8 +747,6 @@ function getStandardProbePaths(): string[] {
     'app/Models/User.php',
     'database/migrations/0001_01_01_000000_create_users_table.php',
     'database/migrations/2014_10_12_000000_create_users_table.php',
-    // Ruby on Rails
-    'Gemfile',
     'config/routes.rb',
     'config/database.yml',
     'db/schema.rb',
@@ -565,73 +755,30 @@ function getStandardProbePaths(): string[] {
     'app/controllers/sessions_controller.rb',
     'app/controllers/users_controller.rb',
     'app/models/user.rb',
-    // Python / Django / FastAPI
     'manage.py',
     'app/views.py',
     'users/views.py',
     'users/models.py',
-    // Perl / PSGI
     'cpanfile',
     'Makefile.PL',
     'app.psgi',
     'app.pl',
-    // Java / Spring
-    'pom.xml',
-    'build.gradle',
-    'build.gradle.kts',
-    // C# / .NET
     'Program.cs',
     'Startup.cs',
-    'package.json',
-    'pnpm-workspace.yaml',
-    'packages/medusa/package.json',
-    'packages/cli/package.json',
-    'packages/core/package.json',
-    'packages/server/package.json',
-    'packages/backend/package.json',
-    'apps/web/package.json',
-    'apps/api/package.json',
-    'apps/server/package.json',
-    'backend/package.json',
-    'server/package.json',
-    'api/package.json',
-    'schema.prisma',
-    'prisma/schema.prisma',
-    'packages/prisma/schema.prisma',
-    'drizzle.config.ts',
-    'src/db/schema.ts',
-    'pyproject.toml',
-    'requirements.txt',
     'setup.py',
     'Pipfile',
     'haystack/__init__.py',
     'haystack/pipeline.py',
-    'go.mod',
-    'Cargo.toml',
-    'Makefile',
-    'src/index.ts',
-    'src/server.ts',
-    'src/app.ts',
-    'src/main.ts',
-    'src/main.rs',
-    'src/lib.rs',
-    'src/app.py',
-    'server.ts',
-    'server.py',
-    'main.py',
-    'app.py',
-    'app/main.py',
-    'main.go',
-    'cmd/server/main.go',
-    'cmd/main.go',
+    'deploy/docker-compose.yml',
+    'docker-compose.dev.yml',
+    'docker-compose.local.yml',
     'SKILL.md',
-    'README.md',
-    'readme.md',
     'docs/index.md',
     'wrangler.toml',
     'wrangler.json',
     'fly.toml',
-    'vercel.json'
+    'vercel.json',
+    'Makefile'
   ];
 }
 
@@ -671,7 +818,7 @@ async function downloadRawFiles(
       const res = await fetch(rawUrl, {
         headers: rawHeaders,
         cache: 'no-store',
-        signal: AbortSignal.timeout(2500)
+        signal: AbortSignal.timeout(9000)
       });
       if (res.ok) {
         const content = await res.text();
@@ -695,7 +842,7 @@ async function downloadRawFiles(
             'X-GitHub-Api-Version': '2022-11-28'
           },
           cache: 'no-store',
-          signal: AbortSignal.timeout(2500)
+          signal: AbortSignal.timeout(9000)
         });
 
         if (!apiRes.ok && (apiRes.status === 401 || apiRes.status === 404)) {
@@ -707,7 +854,7 @@ async function downloadRawFiles(
               'X-GitHub-Api-Version': '2022-11-28'
             },
             cache: 'no-store',
-            signal: AbortSignal.timeout(2500)
+            signal: AbortSignal.timeout(6000)
           }).catch(() => null);
           if (altRes && altRes.ok) {
             apiRes = altRes;
@@ -717,7 +864,7 @@ async function downloadRawFiles(
         if (apiRes && apiRes.ok) {
           const contentType = apiRes.headers.get('content-type') || '';
           if (contentType.includes('json')) {
-            const json = await apiRes.json();
+            const json = await apiRes.json() as any;
             if (json && json.content && json.encoding === 'base64') {
               const decoded = Buffer.from(json.content.replace(/\n/g, ''), 'base64').toString('utf8');
               if (decoded.length > 0) return { path: p, content: decoded };

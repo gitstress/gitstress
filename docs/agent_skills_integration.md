@@ -1,78 +1,53 @@
-# Agent Skills Specification & Integration
+# GitStress for coding agents
 
-GitStress conforms to the [Agent Skills](https://agentskills.io) specification (pioneered by Vercel Labs and open-source agent tooling). Skills enable AI coding agents (such as Claude Code, Cursor, Codex, Antigravity, and GitHub Copilot) to discover, activate, and execute expert workflows autonomously.
+`gitstress install` gives your coding agent a skill: a short instruction file that tells it to scan the backend code it changes, check what the scan found against the code, and fix what is real.
 
----
-
-## 1. Directory Structure
-
-Skills are located within `.agents/skills/`:
-
-```
-.agents/
-├── AGENTS.md                  # Project rules and architectural guidelines
-└── skills/
-    ├── gitstress/             # Concurrency diagnostic & triage skill
-    │   └── SKILL.md
-    ├── council/               # 5-person multi-perspective decision advisory council
-    │   └── SKILL.md
-    ├── react-best-practices/  # 70+ performance rules from Vercel Engineering
-    │   ├── SKILL.md
-    │   ├── rules/
-    │   └── metadata.json
-    ├── web-design-guidelines/ # Accessibility, focus rings, and layout-shift checks
-    │   └── SKILL.md
-    ├── writing-guidelines/    # Active voice, brevity, and engineering prose rules
-    │   └── SKILL.md
-    ├── react-view-transitions/# Spatial view transition recipes and patterns
-    │   ├── SKILL.md
-    │   └── references/
-    ├── composition-patterns/  # Scalable compound component patterns
-    │   ├── SKILL.md
-    │   └── rules/
-    └── vercel-optimize/       # Observability-first Vercel performance audits
-        ├── SKILL.md
-        ├── scripts/
-        └── references/
+```bash
+npx gitstress install
 ```
 
----
+Run it anywhere inside a project. It writes two files at the top of the repository and nothing else:
 
-## 2. Universal Discovery (`skills.sh.json`)
+| File | Read by |
+|---|---|
+| `.claude/skills/gitstress/SKILL.md` | Claude Code |
+| `.agents/skills/gitstress/SKILL.md` | Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI |
 
-GitStress defines [`skills.sh.json`](file:///c:/Users/tesse/Desktop/gitstress/skills.sh.json) at the repository root to enable discovery via `skills.sh`:
+Start a new agent session afterwards. The agent uses the skill on its own when it changes server code, or when you ask, for example "Check my changes with gitstress". Commit the files to share the skill with your team.
 
-```json
-{
-  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
-  "notGrouped": "bottom",
-  "groupings": [
-    {
-      "title": "GitStress Diagnostics",
-      "description": "Skills for identifying backend bottlenecks, calculating concurrency limits, and verifying load headroom.",
-      "skills": ["gitstress", "council"]
-    },
-    {
-      "title": "Engineering Best Practices",
-      "description": "Production performance and composition standards from Vercel Labs.",
-      "skills": [
-        "react-best-practices",
-        "composition-patterns",
-        "react-view-transitions",
-        "web-design-guidelines",
-        "writing-guidelines"
-      ]
-    }
-  ]
-}
+## What the agent does
+
+1. After changing backend code it runs `npx --yes gitstress@0.13 . --changed`.
+2. It reads each finding and checks its assumptions. Many findings are true but harmless, such as a slow query on an admin page, and the skill tells the agent to leave those alone and say why.
+3. It fixes what is real, runs the scan and your tests again, and reports what it did.
+
+The skill also tells the agent what not to do: never state a user count or a speed-up from a scan, ask before sending load to a service, and never silence a finding to get a clean report.
+
+## `--changed`
+
+```bash
+npx gitstress . --changed                  # new since the branch left the default branch
+npx gitstress . --changed --base develop   # new compared with another branch, tag or commit
+npx gitstress . --changed --fail-on high   # exit 1 when the change adds a high-severity finding
 ```
 
----
+Both versions are scanned and the older findings are left out. Committed, staged, unstaged and new files count; files ignored by git do not. Because the whole project is compared, a change can be reported in a file you did not edit: remove an index from a schema and the query that needed it shows up. Renaming a file or moving a line does not count as new.
 
-## 3. The `gitstress` Agent Skill
+## Options
 
-Any AI coding agent installed with the `gitstress` skill can execute:
+| Option | Effect |
+|---|---|
+| `--agent claude,cursor` | Only the files these agents read (`claude`, `codex`, `cursor`, `opencode`, `copilot`, `gemini`) |
+| `--global` | Install in your home folder, for all your projects |
+| `--dry-run` | Show what would change and write nothing |
+| `--force` | Replace or remove a skill file that was edited |
 
-* `npx gitstress audit <url>`: Pinpoint the first failing symbol and line number under load.
-* Concurrency Headroom Delta: Generate automated PR review comments with before/after concurrency metrics.
-* Remediation: Synthesize verified high-concurrency patches (e.g. connection pool tuning, buffered channels, bulk queries).
+Run `install` again to update. A file you edited is never replaced or removed without `--force`; the command says so and exits with code 1. `npx gitstress uninstall` removes the files.
+
+The skill follows the [Agent Skills](https://agentskills.io) format, so `npx skills add gitstress/gitstress` works too. Its source is [`skills/gitstress/SKILL.md`](../skills/gitstress/SKILL.md).
+
+## Security
+
+- The agent runs a published npm package through `npx`, limited to the 0.13 series. To pin an exact version, add `gitstress` to your dev dependencies: `npx` then uses that copy.
+- A scan reads files and runs `git`. It does not run your code, and it sends nothing anywhere unless you scan a GitHub repository by name, which downloads that repository.
+- `install` does not change your agent's permission settings. The agent asks before running the command unless you have allowed it.

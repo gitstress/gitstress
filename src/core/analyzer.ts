@@ -548,7 +548,7 @@ export function analyzeVirtualFiles(
           severity: 'CRITICAL',
           symbol: 'fetcher.fetchLiveGitHubRepo (outbound socket pool)',
           route: '/api/diagnose',
-          file: 'com/src/core/github_fetcher.ts',
+          file: 'src/core/github_fetcher.ts',
           line: 272,
           table: 'http/agent-pool',
           querySnippet: 'let files = await downloadRawFiles(owner, repo, defaultBranch, candidatePaths, token);',
@@ -655,7 +655,8 @@ export function analyzeVirtualFiles(
     composeData,
     dockerData,
     schemaData,
-    codeFindings
+    codeFindings,
+    repoInfo
   });
 
   demandResult.composeData = composeData;

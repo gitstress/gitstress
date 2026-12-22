@@ -1,5 +1,7 @@
 # Operational Queuing Network & Mean Value Analysis (MVA) Engine
 
+> **Previous engine.** This page describes the model-based report that `--legacy` still prints. It is deprecated since 0.13: its user counts, latencies and headroom are estimates, not measurements. For the current scanner see the [README](../README.md) and the [rules](rules.md).
+
 ## 1. Architectural Overview
 
 GitStress v0.11.0 transitions from heuristic pattern-matched cost estimations to a general-purpose **Operational Queuing Network (OQN)** solved via **Mean Value Analysis (MVA)**, **Little's Law**, and **Universal Scalability Law (USL)** mathematical modeling.

@@ -1,0 +1,82 @@
+/**
+ * Evidence-based findings.
+ *
+ * A finding is only emitted when every statement in `facts` is backed by code
+ * the scanner located. Anything the scanner cannot see (data volume, traffic,
+ * latency, deployed config) goes into `assumptions` — never into `facts`.
+ * Concurrency numbers are never invented here; they come from `measure`.
+ */
+
+export type Severity = 'high' | 'medium' | 'low';
+
+export interface Evidence {
+  file: string;
+  line: number;
+  /** Pre-rendered source lines ("  42 │ code"). */
+  lines: string[];
+  label?: string;
+}
+
+export interface Finding {
+  ruleId: string;
+  severity: Severity;
+  /** 'proven': the code pattern alone guarantees the problem. 'likely': depends on runtime inputs listed in assumptions. */
+  certainty: 'proven' | 'likely';
+  title: string;
+  file: string;
+  line: number;
+  symbol: string | null;
+  evidence: Evidence[];
+  facts: string[];
+  assumptions: string[];
+  impact: string;
+  fix: { summary: string; code?: string };
+  /** A concrete command that confirms or refutes the finding. */
+  check?: string;
+  /** Stable id: rule + file + normalized source line. Survives line shifts; used by baselines and SARIF. */
+  fingerprint?: string;
+}
+
+export interface CapacityInput {
+  kind: 'db-pool' | 'http-pool' | 'threadpool';
+  name: string;
+  value: number | null;
+  /** 'configured' = read from the repo; 'default' = library default because nothing was configured. */
+  source: 'configured' | 'default';
+  file?: string;
+  line?: number;
+  note: string;
+}
+
+export interface ScanResult {
+  tool: 'gitstress';
+  version: string;
+  target: string;
+  /** Commit the scan ran against (remote scans). */
+  commit?: string | null;
+  repoUrl?: string;
+  scannedAt: string;
+  filesScanned: number;
+  filesSkipped: number;
+  rules: string[];
+  findings: Finding[];
+  /** Findings silenced by `gitstress-ignore` comments. */
+  suppressed: number;
+  /** Findings dropped because they are in migrations, seeds, scripts or CLIs (code that never serves traffic). */
+  nonServing?: number;
+  /** Findings hidden because they are listed in a baseline file. */
+  baselined?: number;
+  /** Set by `--changed`: `findings` then holds only what is new since this commit. */
+  changedSince?: {
+    /** Branch or ref the base was found from; null when the repository has no commits yet. */
+    ref: string | null;
+    commit: string | null;
+    /** Changed files that the scanner reads. */
+    files: number;
+    /** Findings that were there before the change, not listed. */
+    existing: number;
+  };
+  capacity: CapacityInput[];
+  /** What the scan could not cover — printed so silence is never mistaken for "no problems". */
+  limits: string[];
+}

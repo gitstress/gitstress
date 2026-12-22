@@ -117,6 +117,7 @@ export interface CulpritInfo {
   failureMode?: string;
   legalPatch?: LegalPatch;
   evidenceTiers?: MultiTierEvidence;
+  querySnippet?: string;
   smartIndex?: SmartIndexRecommendation;
   exposure?: RouteExposureInfo;
 }
@@ -148,7 +149,7 @@ export interface ScannedFileInfo {
   snippet?: string;
 }
 
-export type WorkloadClass = 'web' | 'worker' | 'p2p-node' | 'kernel' | 'library' | 'stub' | 'agent-skill' | 'docs';
+export type WorkloadClass = 'web' | 'worker' | 'p2p-node' | 'kernel' | 'library' | 'stub' | 'agent-skill' | 'docs' | 'cli';
 
 export interface GitStressReport {
   repo: string;
@@ -176,6 +177,8 @@ export interface GitStressReport {
   sweep: SweepRow[];
   scannedFiles?: ScannedFileInfo[];
   fromLiveGitHub?: boolean;
+  isCached?: boolean;
+  cachedAt?: number;
   scannedFilesCount?: number;
   liveMeta?: {
     stars: number;

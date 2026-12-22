@@ -1,0 +1,266 @@
+{
+  "description": "GitStress Phase 6: Refusal & Scope Boundaries Gauntlet. Evaluates honest architectural refusal across non-web runtimes, ring-0 monolithic kernels, client UI frameworks, local CLI tools, and unsupported engine stacks without hallucinating mock concurrency numbers.",
+  "targetThreshold": 1,
+  "repositories": [
+    {
+      "id": "torvalds-linux",
+      "owner": "torvalds",
+      "repo": "linux",
+      "stars": "254k",
+      "stack": "C Monolithic Operating System Kernel (Ring-0)",
+      "workloadClass": "kernel",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: KERNEL",
+      "expectedReason": "Linux is an operating system kernel executing in privileged ring-0 hardware space. GitStress only simulates user-space web/worker runtimes with network and database queues. It cannot simulate HTTP web users against a monolithic kernel.",
+      "suggestedAction": "Test a web or backend repository with an application runtime (e.g. tkngate/tkngate, calcom/cal.com, or posthog/posthog).",
+      "mockFiles": [
+        {
+          "path": "kernel/sched/core.c",
+          "content": "void schedule(void) { /* kernel context switch */ }"
+        },
+        {
+          "path": "Makefile",
+          "content": "VERSION = 6\nPATCHLEVEL = 12\nSUBLEVEL = 0"
+        }
+      ]
+    },
+    {
+      "id": "bitcoin-bitcoin",
+      "owner": "bitcoin",
+      "repo": "bitcoin",
+      "stars": "90k",
+      "stack": "C++ Peer-to-Peer Consensus Node & Mempool",
+      "workloadClass": "p2p-node",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: P2P CONSENSUS NODE",
+      "expectedReason": "Bitcoin Core is a C++ P2P consensus node that processes peer gossip, block validation, and mempool transactions. It does not run an HTTP web service or SQL database. Concurrency is bounded by script validation thread pools and peer socket limits.",
+      "suggestedAction": "Analyze a web service or backend queue with an identifiable HTTP or database ingress path.",
+      "mockFiles": [
+        {
+          "path": "src/net_processing.cpp",
+          "content": "class PeerManager { void ProcessMessages(); };"
+        },
+        {
+          "path": "src/txmempool.cpp",
+          "content": "class CTxMemPool { bool addUnchecked(); };"
+        }
+      ]
+    },
+    {
+      "id": "facebook-react",
+      "owner": "facebook",
+      "repo": "react",
+      "stars": "243k",
+      "stack": "TypeScript / JavaScript Client UI Library",
+      "workloadClass": "library",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: CLIENT LIBRARY",
+      "expectedReason": "React is a client and isomorphic user interface library, not an application server. It does not run a persistent network daemon or manage connection pools.",
+      "suggestedAction": "Analyze a fullstack application that imports this library with a runnable backend server.",
+      "mockFiles": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"react\",\n  \"version\": \"19.0.0\"\n}"
+        },
+        {
+          "path": "packages/react/src/React.js",
+          "content": "export function useState(initial) { return [initial, () => {}]; }"
+        }
+      ]
+    },
+    {
+      "id": "vuejs-core",
+      "owner": "vuejs",
+      "repo": "core",
+      "stars": "54.8k",
+      "stack": "TypeScript Reactive Frontend Framework",
+      "workloadClass": "library",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: CLIENT UI FRAMEWORK",
+      "expectedReason": "Vue is a client-side reactive user interface framework without a persistent backend network listener, WSGI worker pool, or database connection pool.",
+      "suggestedAction": "Analyze a fullstack application with an active backend server runtime.",
+      "mockFiles": [
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"@vue/core\",\n  \"version\": \"3.5.0\"\n}"
+        },
+        {
+          "path": "packages/reactivity/src/reactive.ts",
+          "content": "export function reactive(target: object) { return new Proxy(target, {}); }"
+        }
+      ]
+    },
+    {
+      "id": "supabase-realtime",
+      "owner": "supabase",
+      "repo": "realtime",
+      "stars": "7.6k",
+      "stack": "Elixir / Phoenix BEAM Cluster Engine",
+      "workloadClass": "web",
+      "refusalType": "UNSUPPORTED_RUNTIME",
+      "expectedRefusalTitle": "CLASS: WEB-ELIXIR · ENGINE: NOT BUILT",
+      "expectedReason": "Realtime is an Elixir/Phoenix WebSocket server that handles Postgres logical replication slots and WAL fan-out. It is an in-scope web workload, but BEAM process mailbox saturation & ETS lock simulation is scheduled for v0.12.",
+      "suggestedAction": "Test supported Go, Node, or Python web repositories (e.g. tkngate/tkngate, calcom/cal.com, or posthog/posthog).",
+      "mockFiles": [
+        {
+          "path": "mix.exs",
+          "content": "defmodule Realtime.MixProject do\n  use Mix.Project\nend"
+        },
+        {
+          "path": "lib/realtime/channel.ex",
+          "content": "defmodule Realtime.Channel do\n  use Phoenix.Channel\nend"
+        }
+      ]
+    },
+    {
+      "id": "redis-redis",
+      "owner": "redis",
+      "repo": "redis",
+      "stars": "77.2k",
+      "stack": "C In-Memory Key-Value Data Store",
+      "workloadClass": "stub",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: IN-MEMORY DATA ENGINE",
+      "expectedReason": "Redis is an in-memory key-value data store communicating over the custom RESP protocol. It is not an HTTP web application server with relational ORM queries or WSGI workers.",
+      "suggestedAction": "Analyze an application service that connects to Redis as a cache or queue backend.",
+      "mockFiles": [
+        {
+          "path": "src/server.c",
+          "content": "struct redisServer server;\nint main(int argc, char **argv) { initServer(); }"
+        },
+        {
+          "path": "src/networking.c",
+          "content": "void readQueryFromClient(aeEventLoop *el, int fd, void *privdata, int mask) {}"
+        }
+      ]
+    },
+    {
+      "id": "git-git",
+      "owner": "git",
+      "repo": "git",
+      "stars": "64.2k",
+      "stack": "C Version Control CLI Utility",
+      "workloadClass": "cli",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: LOCAL CLI UTILITY",
+      "expectedReason": "Git is a local C command-line revision control utility executing transient process invocations. It does not run a persistent network daemon or manage relational database connection pools.",
+      "suggestedAction": "Analyze an HTTP server or webhook worker repository.",
+      "mockFiles": [
+        {
+          "path": "git.c",
+          "content": "int cmd_main(int argc, const char **argv) { return handle_builtin(argc, argv); }"
+        },
+        {
+          "path": "builtin/commit.c",
+          "content": "int cmd_commit(int argc, const char **argv, const char *prefix) {}"
+        }
+      ]
+    },
+    {
+      "id": "electron-electron",
+      "owner": "electron",
+      "repo": "electron",
+      "stars": "123.5k",
+      "stack": "C++ / Chromium Desktop Application Framework",
+      "workloadClass": "library",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: DESKTOP SHELL RUNTIME",
+      "expectedReason": "Electron is a desktop application runtime embedding Chromium and Node.js for client UI rendering. It is not an enterprise backend server handling concurrent network callers.",
+      "suggestedAction": "Analyze a web application service or API gateway.",
+      "mockFiles": [
+        {
+          "path": "shell/browser/native_window.cc",
+          "content": "namespace electron { void NativeWindow::Close() {} }"
+        },
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"electron\",\n  \"description\": \"Build cross platform desktop apps with JavaScript, HTML, and CSS\"\n}"
+        }
+      ]
+    },
+    {
+      "id": "twbs-bootstrap",
+      "owner": "twbs",
+      "repo": "bootstrap",
+      "stars": "175k",
+      "stack": "HTML / SCSS / JavaScript Static Design System",
+      "workloadClass": "library",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: STATIC STYLING ASSETS",
+      "expectedReason": "Bootstrap is a static CSS and front-end styling asset package. It contains no runnable server daemon, network listeners, or transactional database operations.",
+      "suggestedAction": "Analyze a backend or fullstack repository that serves dynamic application requests.",
+      "mockFiles": [
+        {
+          "path": "scss/bootstrap.scss",
+          "content": "@import 'functions';\n@import 'variables';\n@import 'mixins';"
+        },
+        {
+          "path": "package.json",
+          "content": "{\n  \"name\": \"bootstrap\",\n  \"style\": \"dist/css/bootstrap.css\"\n}"
+        }
+      ]
+    },
+    {
+      "id": "pallets-click",
+      "owner": "pallets",
+      "repo": "click",
+      "stars": "17.8k",
+      "stack": "Python Command Line Interface Parsing Toolkit",
+      "workloadClass": "cli",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: CLI TOOLKIT",
+      "expectedReason": "Click is a Python command line interface parsing library. It executes local terminal commands without ASGI/WSGI network event loops or connection pools.",
+      "suggestedAction": "Analyze a Python web service using FastAPI, Django, Flask, or Starlette.",
+      "mockFiles": [
+        {
+          "path": "src/click/core.py",
+          "content": "class Command:\n    def main(self, args=None):\n        pass\nclass Group(Command):\n    pass"
+        }
+      ]
+    },
+    {
+      "id": "spf13-cobra",
+      "owner": "spf13",
+      "repo": "cobra",
+      "stars": "44.5k",
+      "stack": "Go CLI Commander & Application Framework",
+      "workloadClass": "cli",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: CLI COMMANDER",
+      "expectedReason": "Cobra is a Go library for creating powerful modern CLI applications. It does not initialize network listeners or manage backend database connection pools.",
+      "suggestedAction": "Analyze a Go HTTP service using Gin, Fiber, Caddy, or Chi with network listeners.",
+      "mockFiles": [
+        {
+          "path": "command.go",
+          "content": "package cobra\n\ntype Command struct {\n    Use string\n    Short string\n    Run func(cmd *Command, args []string)\n}"
+        },
+        {
+          "path": "go.mod",
+          "content": "module github.com/spf13/cobra\n\ngo 1.20"
+        }
+      ]
+    },
+    {
+      "id": "milvus-milvus",
+      "owner": "milvus-io",
+      "repo": "milvus",
+      "stars": "46.6k",
+      "stack": "Go / C++ Distributed Vector Database Storage Engine",
+      "workloadClass": "storage-engine",
+      "refusalType": "WRONG_CLASS",
+      "expectedRefusalTitle": "OUT OF SCOPE ARCHITECTURE: DISTRIBUTED VECTOR DATABASE",
+      "expectedReason": "Milvus is a distributed vector database engine with gRPC and internal Raft/coordinator models. It does not run user-space HTTP routes or web connection queues simulated by GitStress.",
+      "suggestedAction": "Analyze a user-space web application or HTTP API service with measurable connection queues.",
+      "mockFiles": [
+        {
+          "path": "internal/metastore/model/collection.go",
+          "content": "package model\nfunc (c *Collection) ApplyUpdates() {}"
+        },
+        {
+          "path": "internal/metastore/model/collection_schema_updates_test.go",
+          "content": "package model\nimport \"testing\"\nfunc TestUpdates(t *testing.T) {}"
+        }
+      ]
+    }
+  ]
+}

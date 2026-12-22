@@ -1,5 +1,7 @@
 # Workload Classification & Architectural Refusal Engine
 
+> **Previous engine.** This page describes the model-based report that `--legacy` still prints. It is deprecated since 0.13: its user counts, latencies and headroom are estimates, not measurements. For the current scanner see the [README](../README.md) and the [rules](rules.md).
+
 ## 1. Overview & Problem Definition
 
 A recurring issue in automated performance modeling is **the illusion of universality**: tools claiming to diagnose any arbitrary GitHub repository, and then running an identical web fixture (such as a 62-user bottleneck with a +29× multiplier and a Postgres connection pool) on an operating system kernel (`torvalds/linux`) or a C++ P2P consensus node (`bitcoin/bitcoin`).

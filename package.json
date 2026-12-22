@@ -1,7 +1,7 @@
 {
   "name": "gitstress",
-  "version": "0.12.0",
-  "description": "Pure CLI and core concurrency bottleneck diagnostic engine for GitStress (npx gitstress .).",
+  "version": "0.13.0",
+  "description": "Finds the code that breaks under concurrent load, with the lines that prove it, and measures where your service saturates. For TypeScript, JavaScript, Go and Python backends.",
   "type": "module",
   "repository": {
     "type": "git",
@@ -11,31 +11,51 @@
   "bugs": {
     "url": "https://github.com/gitstress/gitstress/issues"
   },
-  "main": "src/core/analyzer.ts",
+  "main": "./dist/lib/index.js",
   "bin": {
     "gitstress": "dist/gitstress.js"
   },
   "files": [
     "dist",
-    "bin",
-    "src"
+    "skills",
+    "README.md",
+    "LICENSE",
+    "action.yml"
   ],
   "scripts": {
     "build": "node scripts/build.js",
     "prepublishOnly": "npm run build",
     "cli": "tsx ./bin/gitstress.ts",
     "verify": "tsx ./bin/gitstress.ts verify",
-    "test": "tsx ./gauntlet/runner.ts && tsx test/queuing_network_test.ts && tsx test/multiline_orm_test.ts && tsx test/dialect_intelligence_test.ts && tsx test/multi_tier_evidence_test.ts && tsx test/smart_index_test.ts && tsx test/route_exposure_test.ts"
+    "test:phase1": "tsx ./gauntlet/phase1_runner.ts",
+    "test:phase2": "tsx ./gauntlet/phase2_runner.ts",
+    "test:phase3": "tsx ./gauntlet/phase3_runner.ts",
+    "test:phase4": "tsx ./gauntlet/phase4_runner.ts",
+    "test:phase5": "tsx ./gauntlet/phase5_runner.ts",
+    "test:phase6": "tsx ./gauntlet/phase6_runner.ts",
+    "test": "node scripts/run_tests.js",
+    "gauntlet:snapshot": "tsx ./gauntlet/snapshot.ts",
+    "test:gauntlet": "tsx ./gauntlet/runner.ts",
+    "docs": "tsx ./scripts/gen_docs.ts",
+    "test:legacy": "node scripts/run_tests.js legacy"
   },
   "keywords": [
-    "gitstress",
-    "cli",
-    "bottleneck",
     "concurrency",
-    "queuing-network",
-    "mean-value-analysis",
-    "postgres",
-    "demand-propagation"
+    "performance",
+    "static-analysis",
+    "load-testing",
+    "database-index",
+    "connection-pool",
+    "n-plus-one",
+    "event-loop",
+    "cli",
+    "github-action",
+    "agent-skill",
+    "prisma",
+    "drizzle",
+    "django",
+    "sqlalchemy",
+    "golang"
   ],
   "author": "kilopal",
   "license": "Apache-2.0",
@@ -45,5 +65,16 @@
     "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "^5.9.3"
+  },
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

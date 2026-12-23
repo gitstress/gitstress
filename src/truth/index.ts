@@ -19,4 +19,7 @@ export { fetchRepoTarball, parseTarGz, RepoFetchError } from './tarball';
 export type { RepoArchive, TarballOptions } from './tarball';
 export { renderScan, renderMeasure, renderStage } from './format';
 export { renderBrief, type BriefOptions } from './format_brief';
+export { proveIndexes, renderProofs } from './prove';
+export type { Postgres, Proof, ProveResult, Verdict } from './prove';
+export { loadPostgres } from './pglite';
 export type { Finding, Evidence, Severity, CapacityInput, Coverage, ScanResult } from './types';

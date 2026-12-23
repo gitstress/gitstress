@@ -33,6 +33,8 @@ export interface Finding {
   assumptions: string[];
   impact: string;
   fix: { summary: string; code?: string };
+  /** The search of an index finding, in the names of the database, so that a database can be asked about it (`gitstress prove`). */
+  query?: { table: string; columns: string[]; schema: string; dialect: string | null };
   /** A concrete command that confirms or refutes the finding. */
   check?: string;
   /** Stable id: rule + file + normalized source line. Survives line shifts; used by baselines and SARIF. */

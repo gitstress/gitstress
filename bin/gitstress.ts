@@ -17,7 +17,10 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { AGENTS, install, uninstall, type AgentId } from '../src/agents/install';
 import { ChangedScanError, scanChanged } from '../src/truth/changed';
-import { scanDirectory, scanGitHubRepo, VERSION } from '../src/truth/scan';
+import { collectDirectory, scanDirectory, scanFiles, scanGitHubRepo, shouldKeep, VERSION } from '../src/truth/scan';
+import { loadPostgres } from '../src/truth/pglite';
+import { proveIndexes, renderProofs } from '../src/truth/prove';
+import { fetchRepoTarball } from '../src/truth/tarball';
 import { isLocalTarget, measure, type MeasureResult } from '../src/truth/measure';
 import { compare, summarize, type SavedMeasurement } from '../src/truth/measure_compare';
 import { renderBrief } from '../src/truth/format_brief';
@@ -36,6 +39,9 @@ USAGE
                                               Remote repos are downloaded as one archive (GITHUB_TOKEN for private).
   gitstress measure <url>                     Ramp concurrency against a running service and report
                                               where throughput stops scaling (aliases: verify, bench).
+  gitstress prove <dir | owner/repo>          Let PostgreSQL judge the findings about missing indexes: it runs your SQL
+                                              migrations in memory and asks the planner. Needs one more package:
+                                              npx -p gitstress -p @electric-sql/pglite gitstress prove .
   gitstress rules                             List the rules.
   gitstress install                           Teach your coding agents to check the backend code they write
                                               (Claude Code, Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI).
@@ -264,6 +270,25 @@ async function runMeasure(p: Parsed): Promise<number> {
   return failed ? 1 : 0;
 }
 
+async function runProve(p: Parsed): Promise<number> {
+  const target = p.positional[1] || '.', resolved = path.resolve(target), json = p.flags.has('--json');
+  const open = await loadPostgres();
+  if (!open) { console.error('PostgreSQL in memory is one more package (27 MB):\n\n  npx -p gitstress -p @electric-sql/pglite gitstress prove .\n'); return 2; }
+  let files: Array<{ path: string; content: string }>;
+  if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) files = collectDirectory(resolved);
+  else {
+    const slug = parseRepoSlug(target);
+    if (!slug) { console.error(`Not a directory or GitHub repository: ${target}`); return 2; }
+    files = (await fetchRepoTarball(slug.owner, slug.repo, { ref: str(p, '--ref'), token: process.env.GITHUB_TOKEN || undefined, keep: shouldKeep })).files;
+  }
+  const scan = scanFiles(target, files), live = !json && Boolean(process.stderr.isTTY);
+  const result = await proveIndexes(files, scan.findings, open, { onProgress: live ? (i, n) => process.stderr.write(`\r  Asking PostgreSQL, ${i + 1} of ${n} `) : undefined });
+  if (live) process.stderr.write('\r\x1b[K');
+  console.log(json ? JSON.stringify(result, null, 2) : renderProofs(result, target));
+  // a wrong finding is a mistake of GitStress, not of the project
+  return 0;
+}
+
 function listRules(): number {
   const w = Math.max(...RULE_CATALOG.map(r => r.id.length));
   for (const r of RULE_CATALOG) console.log(`${r.id.padEnd(w)}  ${r.summary}`);
@@ -307,6 +332,7 @@ async function main(): Promise<number> {
 
   const cmd = p.positional[0];
   if (cmd === 'measure' || cmd === 'verify' || cmd === 'bench') return runMeasure(p);
+  if (cmd === 'prove') return runProve(p);
   if (cmd === 'rules') return listRules();
   if (cmd === 'install' || cmd === 'uninstall') return runInstall(p, cmd === 'uninstall');
   if (cmd === 'scan') return runScan(p, p.positional[1] || '.');

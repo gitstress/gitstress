@@ -27,6 +27,8 @@ export interface Finding {
   line: number;
   symbol: string | null;
   evidence: Evidence[];
+  /** The whole way from the web address to the line, call by call, where it could be followed. */
+  trace?: Array<{ label: string; file: string; line: number }>;
   facts: string[];
   assumptions: string[];
   impact: string;
@@ -51,6 +53,8 @@ export interface CapacityInput {
 export interface Coverage {
   /** Rules that had something to look at: their language, and for index rules their schema, is in the repository. */
   rulesApplied: string[];
+  /** Web and database frameworks in use. */
+  frameworks: string[];
   /** ORM schemas that were read. */
   schemas: string[];
   /** SQL statements written by hand. No rule reads them. */

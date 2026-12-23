@@ -35,6 +35,13 @@ function code(f: Finding): Array<{ n: string; text: string; hit: boolean }> {
   return some.map(l => ({ ...l, text: l.text.slice(Number.isFinite(indent) ? indent : 0) }));
 }
 
+/** "GET /orders → OrderController.list → OrderRepository.findByCode": the way of a request, at most five stops. */
+export function way(f: Finding): string {
+  const stops = (f.trace ?? []).filter(s => !/^(?:for each|searches) /.test(s.label)).flatMap(s => s.label.split(' → ')).map(s => s.replace(/\(.*$/, '()'));
+  if (!f.trace?.[0]?.label.includes(' → ')) return '';
+  return (stops.length > 5 ? [...stops.slice(0, 2), '…', ...stops.slice(-2)] : stops).join(' → ');
+}
+
 /** "Java (41 files) and Kotlin (3 files)" */
 export const unread = (r: ScanResult): string => r.coverage.unreadLanguages.slice(0, 2).map(l => `${l.name} (${l.files} ${l.files === 1 ? 'file' : 'files'})`).join(' and ');
 
@@ -65,14 +72,14 @@ export function renderBrief(r: ScanResult, o: BriefOptions = {}): string {
       out.push(l.hit ? `  ${c('31', '▶')}${l.n.padStart(6)} ${c('31', '│')} ${c('1', text)}` : c('90', `   ${l.n.padStart(6)} │ ${text}`));
     }
     out.push('');
-    for (const [name, text] of [['Why', f.impact], ['Fix', f.fix.summary]] as const) wrap(firstSentence(text), room).forEach((t, k) => out.push(`  ${c(name === 'Fix' ? '1;32' : '1', (k ? '' : name).padEnd(8))}${t}`));
+    for (const [name, text] of [['Path', way(f)], ['Why', firstSentence(f.impact)], ['Fix', firstSentence(f.fix.summary)]] as const) if (text) wrap(text, room).forEach((t, k) => out.push(`  ${c(name === 'Fix' ? '1;32' : '1', (k ? '' : name).padEnd(8))}${t}`));
   });
 
   out.push('', `  ${c('90', '─'.repeat(width - 4))}`, '');
   const say = (text: string, style = '90') => wrap(text, width - 4).forEach(t => out.push(`  ${c(style, t)}`));
   if (total > show) say(`And ${total - show} more.`);
-  if (r.changedSince) { /* only the change was looked at */ } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Go and Python.`, '33');
-  else if (!r.filesScanned) say('There is no TypeScript, JavaScript, Go or Python code here, and nothing else is read.', '33');
+  if (r.changedSince) { /* only the change was looked at */ } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Python, Go, Java, C#, PHP and Ruby.`, '33');
+  else if (!r.filesScanned) say('There is no code here in a language that the rules read.', '33');
   if (r.coverage.databaseUnchecked) {
     const how = [r.coverage.unreadLibraries.join(', '), r.coverage.sqlStatements ? `${r.coverage.sqlStatements} handwritten SQL ${r.coverage.sqlStatements === 1 ? 'query' : 'queries'}` : ''].filter(Boolean).join(' and ');
     say(`Database not checked: ${how}, which no rule can read yet.`, '33');

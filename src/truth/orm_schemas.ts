@@ -11,7 +11,7 @@ import { lineAt, matchBracket, objectKeys, type SourceFile } from './source';
 
 export interface OrmColumn { name: string; indexed: boolean; foreignKey: boolean; relation: boolean; /** enum / boolean / choices column */ lowCardinality?: boolean }
 export interface OrmTable {
-  orm: 'drizzle' | 'django' | 'sqlalchemy';
+  orm: 'drizzle' | 'django' | 'sqlalchemy' | 'jpa' | 'laravel' | 'efcore' | 'rails' | 'gorm' | 'typeorm';
   name: string; // class / variable name used in queries
   dbName: string;
   file: string;
@@ -19,7 +19,7 @@ export interface OrmTable {
   columns: Map<string, OrmColumn>;
   indexes: string[][];
   dialect: 'postgresql' | 'mysql' | 'sqlite' | 'unknown';
-  /** Django: query aliases (author_id → author). */
+  /** Django: query aliases (author_id → author). JPA, GORM, TypeORM: database column → name in the code. */
   aliases?: Map<string, string>;
 }
 

@@ -150,3 +150,156 @@ requests.get/post/… without timeout= inside a request handler.
 
 Does not fire on: `timeout=` given, `**kwargs`, code outside handlers, `async def` (covered by python/blocking-in-async).
 
+## gorm/unindexed-filter
+<a id="gorm-unindexed-filter"></a>
+
+**GORM query on unindexed columns** · Go
+
+A `Where("column = ?")` chain filters on columns that no index in the struct tags covers.
+
+Does not fire on: conditions with `OR`, functions or `LIKE`, chains with scopes or joins, structs that are not known to be tables, indexes in SQL files, bool and status-like columns.
+
+## typeorm/unindexed-filter
+<a id="typeorm-unindexed-filter"></a>
+
+**TypeORM query on unindexed columns** · TypeScript
+
+`find`, `findOne` or `findBy` filters on columns that no `@Index`, `@Unique` or key covers.
+
+Does not fire on: query builders, `Like` and `Not`, conditions on relations, indexes in migrations, enum, boolean and status-like columns.
+
+## spring/query-in-loop
+<a id="spring-query-in-loop"></a>
+
+**One query per item (Spring)** · Java
+
+A loop hands its item to a repository, EntityManager or JdbcTemplate query, directly or through other methods and files.
+
+Does not fire on: loops that stop early (`return`, `break`), batches, lists of a fixed size, calls whose target is not certain, cached methods, `saveAll` / `findAllById`.
+
+## jpa/lazy-load-in-loop
+<a id="jpa-lazy-load-in-loop"></a>
+
+**JPA relation loaded per item** · Java
+
+A loop over entities reads a lazy relation, so each item sends a query of its own.
+
+Does not fire on: relations named in a `join fetch`, `@EntityGraph`, `@BatchSize` or `@Fetch` anywhere, projects that set `default_batch_fetch_size`, reading only the id.
+
+## jpa/unindexed-filter
+<a id="jpa-unindexed-filter"></a>
+
+**Spring Data query on unindexed columns** · Java
+
+A method such as `findByEmail` filters on columns that no key, unique constraint or index covers.
+
+Does not fire on: `@Query` methods, methods nobody calls, `Or` conditions, `Like`/`Containing`, foreign keys unless the database is PostgreSQL, indexes in `@Table`, Flyway SQL or Liquibase XML, projects with Liquibase YAML.
+
+## spring/http-client-no-timeout
+<a id="spring-http-client-no-timeout"></a>
+
+**Java HTTP client without a timeout** · Java
+
+`new RestTemplate()` or a `java.net.http` request without a timeout.
+
+Does not fire on: classes that set any timeout or request factory, `RestTemplateBuilder`.
+
+## laravel/query-in-loop
+<a id="laravel-query-in-loop"></a>
+
+**One query per item (Laravel)** · PHP
+
+A loop hands its item to an Eloquent or DB query, directly or through other methods and files.
+
+Does not fire on: loops that stop early, chunks, lists of a fixed size, relations started from an object, cached methods.
+
+## laravel/lazy-load-in-loop
+<a id="laravel-lazy-load-in-loop"></a>
+
+**Eloquent relation loaded per item** · PHP
+
+A loop over models reads a relation that the query of the list did not load.
+
+Does not fire on: relations in `with()`, `load()` or `$with`, queries with unknown scopes, lists that are assigned twice, projects with automatic eager loading.
+
+## laravel/unindexed-filter
+<a id="laravel-unindexed-filter"></a>
+
+**Eloquent query on unindexed columns** · PHP
+
+A `where()` chain filters on columns that no index in the migrations covers.
+
+Does not fire on: chains with scopes, closures, `orWhere` or raw SQL, foreign keys unless the database is PostgreSQL, enum, boolean and status-like columns.
+
+## php/http-client-no-timeout
+<a id="php-http-client-no-timeout"></a>
+
+**PHP HTTP client without a timeout** · PHP
+
+curl or Guzzle without a timeout: both wait for ever by default.
+
+Does not fire on: classes that set any timeout, clients whose options come from a variable, the HTTP client of Laravel (30 seconds).
+
+## efcore/query-in-loop
+<a id="efcore-query-in-loop"></a>
+
+**One query per item (Entity Framework)** · C#
+
+A loop hands its item to a DbSet query, directly or through other methods and files.
+
+Does not fire on: loops that stop early, chunks, lists of a fixed size, calls through interfaces with several implementations, cached methods.
+
+## efcore/unindexed-filter
+<a id="efcore-unindexed-filter"></a>
+
+**Entity Framework query on unindexed columns** · C#
+
+A LINQ filter uses columns that no index in the model snapshot covers.
+
+Does not fire on: projects without a model snapshot, `||`, functions on columns, conditions on relations, bool and status-like columns.
+
+## dotnet/http-client-per-request
+<a id="dotnet-http-client-per-request"></a>
+
+**A new HttpClient per request** · C#
+
+A method that serves requests creates an `HttpClient`.
+
+Does not fire on: static and cached clients, `IHttpClientFactory`, clients with a shared handler, code without a known request.
+
+## dotnet/sync-over-async
+<a id="dotnet-sync-over-async"></a>
+
+**Blocking on an async call** · C#
+
+`.Result`, `.Wait()` or `.GetAwaiter().GetResult()` on an `…Async` call while a request is served.
+
+Does not fire on: code without a known request, `await`, tasks that are stored first.
+
+## rails/query-in-loop
+<a id="rails-query-in-loop"></a>
+
+**One query per item (Rails)** · Ruby
+
+A loop hands its item to an ActiveRecord query, directly or through other methods and files.
+
+Does not fire on: `find_in_batches`, `each_slice`, loops that stop early, lists of a fixed size, relations started from an object, cached methods.
+
+## rails/lazy-load-in-loop
+<a id="rails-lazy-load-in-loop"></a>
+
+**ActiveRecord relation loaded per item** · Ruby
+
+A loop over records reads a relation that the query of the list did not load.
+
+Does not fire on: `includes`, `preload`, `eager_load`, queries with unknown scopes, lists that are assigned twice, views.
+
+## rails/unindexed-filter
+<a id="rails-unindexed-filter"></a>
+
+**ActiveRecord query on unindexed columns** · Ruby
+
+`where` or `find_by` uses columns that no index in `db/schema.rb` covers.
+
+Does not fire on: conditions as SQL text, joins, scopes, models with a default scope, boolean and status-like columns.
+

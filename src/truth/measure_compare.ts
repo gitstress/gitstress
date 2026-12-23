@@ -7,7 +7,11 @@
 
 import type { MeasureResult } from './measure';
 
-export interface RunSummary { peakThroughput: number | null; saturatesAt: number | null; stopReason: string }
+export interface RunSummary {
+  peakThroughput: number | null; saturatesAt: number | null; stopReason: string;
+  /** The whole curve, so that a saved file can be looked at later. Files from before 0.13 do not have it. */
+  stages?: MeasureResult['stages']; verdict?: string; warnings?: string[];
+}
 
 export interface SavedMeasurement {
   tool: 'gitstress';
@@ -27,7 +31,7 @@ const median = (xs: Array<number | null>): number | null => {
 };
 
 export function summarize(results: MeasureResult[], version: string, commit?: string): SavedMeasurement {
-  const runs = results.map(r => ({ peakThroughput: r.peak ? Math.round(r.peak.throughput) : null, saturatesAt: r.saturatesAt, stopReason: r.stopReason }));
+  const runs = results.map(r => ({ peakThroughput: r.peak ? Math.round(r.peak.throughput) : null, saturatesAt: r.saturatesAt, stopReason: r.stopReason, verdict: r.verdict, warnings: r.warnings, stages: r.stages }));
   return {
     tool: 'gitstress',
     kind: 'measurement',

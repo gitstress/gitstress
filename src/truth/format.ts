@@ -36,6 +36,7 @@ export function renderScan(r: ScanResult): string {
       for (const l of e.lines) out.push(`  ${l}`);
     }
     out.push(`       ${bold('Proven:')}`);
+    if (f.trace && f.trace.length > 1) { out.push('         The way there:'); f.trace.forEach((s, i) => out.push(`           ${i + 1}. ${s.label}  ${s.file}:${s.line}`)); }
     for (const fact of f.facts) out.push(`         • ${fact}`);
     out.push(`       ${bold('Assumes:')}`);
     for (const a of f.assumptions) out.push(dim(`         • ${a}`));

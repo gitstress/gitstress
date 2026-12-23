@@ -24,7 +24,7 @@ Point it at a repo. Get the exact line, the proof and the fix.
 npx gitstress .
 ```
 
-No account, no config, and your code stays on your computer. It reads TypeScript, JavaScript, Python and Go.
+No account, no config, and your code stays on your computer. It reads TypeScript, JavaScript, Python, Go, Java, C#, PHP and Ruby.
 
 <div align="center"><img src="docs/media/cli.webp" width="720" alt="npx gitstress in a terminal: two problems, each with its line, why it matters and the fix"></div>
 
@@ -32,13 +32,31 @@ No account, no config, and your code stays on your computer. It reads TypeScript
 
 | | |
 |---|---|
-| **Searches without an index** | Prisma, Drizzle, Django, SQLAlchemy. Fast with 100 rows, slow with 100,000 |
+| **Searches without an index** | Fast with 100 rows, slow with 100,000 |
 | **One query per item** | A database call inside a loop |
 | **Code that freezes the server** | Hashing, file reads or `time.sleep` while everybody waits |
 | **Locks held too long** | One slow client holds up all the others |
 | **Connections that pile up** | A new client per request, bodies never closed, no timeouts |
 
-[All 16 rules](docs/rules.md), and what each one deliberately leaves alone.
+It knows the frameworks:
+
+| | |
+|---|---|
+| **TypeScript, JavaScript** | Next.js, NestJS, Express, Prisma, Drizzle, TypeORM |
+| **Python** | FastAPI, Django, Flask, SQLAlchemy |
+| **Go** | net/http, Gin, Echo, Chi, GORM |
+| **Java** | Spring Boot, JAX-RS, JPA and Hibernate |
+| **C#** | ASP.NET Core, Entity Framework Core |
+| **PHP** | Laravel, Eloquent |
+| **Ruby** | Rails, ActiveRecord |
+
+For Java, C#, PHP and Ruby it follows a request from its address through your classes, and prints every step on the way:
+
+```text
+Path    POST /orders/many → OrderController.many → OrderServiceImpl.many → Pricing.price() → Pricing.lookup()
+```
+
+[All 33 rules](docs/rules.md), and what each one deliberately leaves alone.
 
 ## Let your AI use it
 
@@ -130,6 +148,23 @@ HIGH   Item is filtered on owner_id, which no index covers
 | [`go/sql-pool-defaults`](docs/rules.md#go-sql-pool-defaults) | No SetMaxOpenConns / SetMaxIdleConns: unlimited connections, 2 kept idle. | repos that call SetMaxOpenConns and SetMaxIdleConns anywhere; SQLite gets SQLite-specific advice |
 | [`python/blocking-in-async`](docs/rules.md#python-blocking-in-async) | requests, time.sleep, urlopen, subprocess or psycopg2 inside a coroutine. | sync `def`, `asyncio.to_thread`/`run_in_executor`, nested sync helpers |
 | [`python/requests-no-timeout`](docs/rules.md#python-requests-no-timeout) | requests.get/post/… without timeout= inside a request handler. | `timeout=` given, `**kwargs`, code outside handlers, `async def` (covered by python/blocking-in-async) |
+| [`gorm/unindexed-filter`](docs/rules.md#gorm-unindexed-filter) | A `Where("column = ?")` chain filters on columns that no index in the struct tags covers. | conditions with `OR`, functions or `LIKE`, chains with scopes or joins, structs that are not known to be tables, indexes in SQL files, bool and status-like columns |
+| [`typeorm/unindexed-filter`](docs/rules.md#typeorm-unindexed-filter) | `find`, `findOne` or `findBy` filters on columns that no `@Index`, `@Unique` or key covers. | query builders, `Like` and `Not`, conditions on relations, indexes in migrations, enum, boolean and status-like columns |
+| [`spring/query-in-loop`](docs/rules.md#spring-query-in-loop) | A loop hands its item to a repository, EntityManager or JdbcTemplate query, directly or through other methods and files. | loops that stop early (`return`, `break`), batches, lists of a fixed size, calls whose target is not certain, cached methods, `saveAll` / `findAllById` |
+| [`jpa/lazy-load-in-loop`](docs/rules.md#jpa-lazy-load-in-loop) | A loop over entities reads a lazy relation, so each item sends a query of its own. | relations named in a `join fetch`, `@EntityGraph`, `@BatchSize` or `@Fetch` anywhere, projects that set `default_batch_fetch_size`, reading only the id |
+| [`jpa/unindexed-filter`](docs/rules.md#jpa-unindexed-filter) | A method such as `findByEmail` filters on columns that no key, unique constraint or index covers. | `@Query` methods, methods nobody calls, `Or` conditions, `Like`/`Containing`, foreign keys unless the database is PostgreSQL, indexes in `@Table`, Flyway SQL or Liquibase XML, projects with Liquibase YAML |
+| [`spring/http-client-no-timeout`](docs/rules.md#spring-http-client-no-timeout) | `new RestTemplate()` or a `java.net.http` request without a timeout. | classes that set any timeout or request factory, `RestTemplateBuilder` |
+| [`laravel/query-in-loop`](docs/rules.md#laravel-query-in-loop) | A loop hands its item to an Eloquent or DB query, directly or through other methods and files. | loops that stop early, chunks, lists of a fixed size, relations started from an object, cached methods |
+| [`laravel/lazy-load-in-loop`](docs/rules.md#laravel-lazy-load-in-loop) | A loop over models reads a relation that the query of the list did not load. | relations in `with()`, `load()` or `$with`, queries with unknown scopes, lists that are assigned twice, projects with automatic eager loading |
+| [`laravel/unindexed-filter`](docs/rules.md#laravel-unindexed-filter) | A `where()` chain filters on columns that no index in the migrations covers. | chains with scopes, closures, `orWhere` or raw SQL, foreign keys unless the database is PostgreSQL, enum, boolean and status-like columns |
+| [`php/http-client-no-timeout`](docs/rules.md#php-http-client-no-timeout) | curl or Guzzle without a timeout: both wait for ever by default. | classes that set any timeout, clients whose options come from a variable, the HTTP client of Laravel (30 seconds) |
+| [`efcore/query-in-loop`](docs/rules.md#efcore-query-in-loop) | A loop hands its item to a DbSet query, directly or through other methods and files. | loops that stop early, chunks, lists of a fixed size, calls through interfaces with several implementations, cached methods |
+| [`efcore/unindexed-filter`](docs/rules.md#efcore-unindexed-filter) | A LINQ filter uses columns that no index in the model snapshot covers. | projects without a model snapshot, `||`, functions on columns, conditions on relations, bool and status-like columns |
+| [`dotnet/http-client-per-request`](docs/rules.md#dotnet-http-client-per-request) | A method that serves requests creates an `HttpClient`. | static and cached clients, `IHttpClientFactory`, clients with a shared handler, code without a known request |
+| [`dotnet/sync-over-async`](docs/rules.md#dotnet-sync-over-async) | `.Result`, `.Wait()` or `.GetAwaiter().GetResult()` on an `…Async` call while a request is served. | code without a known request, `await`, tasks that are stored first |
+| [`rails/query-in-loop`](docs/rules.md#rails-query-in-loop) | A loop hands its item to an ActiveRecord query, directly or through other methods and files. | `find_in_batches`, `each_slice`, loops that stop early, lists of a fixed size, relations started from an object, cached methods |
+| [`rails/lazy-load-in-loop`](docs/rules.md#rails-lazy-load-in-loop) | A loop over records reads a relation that the query of the list did not load. | `includes`, `preload`, `eager_load`, queries with unknown scopes, lists that are assigned twice, views |
+| [`rails/unindexed-filter`](docs/rules.md#rails-unindexed-filter) | `where` or `find_by` uses columns that no index in `db/schema.rb` covers. | conditions as SQL text, joins, scopes, models with a default scope, boolean and status-like columns |
 <!-- rules:end -->
 
 Severity is **high** when the code runs on a request path: Next.js route handlers, `pages/api`, Express/Fastify/Koa/Hono routes, tRPC procedures, NestJS controllers, server actions, Remix/SvelteKit loaders, Go handlers, Python route decorators and Django/DRF views. Same-file helpers called from those count too.

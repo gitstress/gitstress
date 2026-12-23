@@ -15,17 +15,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `gitstress install` teaches coding agents to check the backend code they write (Claude Code, Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI). It writes one skill file per folder those agents read, updates its own unedited copies, and never touches an edited one without `--force`. `--agent`, `--global`, `--dry-run`; `gitstress uninstall` removes it.
 - `--changed` reports only findings that are new compared with the default branch, or with `--base <ref>`. Both versions are scanned, so a finding caused in another file (an index removed from the schema) is still reported.
 - `gitstress measure <url>` (aliases `verify`, `bench`): closed-loop concurrency ramp against a running service. Reports measured saturation (N* = peak throughput × fastest latency before queueing), error and SLO limits located by bisection, and a Little's Law check for load-generator bottlenecks. Refuses non-local targets without `--allow-remote`.
-- 16 rules (see `docs/rules.md`):
+- 33 rules (see `docs/rules.md`):
   - Query indexes: `prisma/unindexed-filter`, `drizzle/unindexed-filter`, `django/unindexed-filter`, `sqlalchemy/unindexed-filter`. Each reads the schema, and skips filters on low-cardinality columns, negations and text search, and anything it cannot prove (OR trees, relation traversals, unknown fields).
   - Node.js: `js/sequential-db-await-in-loop`, `node/client-per-request`, `node/blocking-call-in-handler`, `node/sync-crypto`.
   - Go: `go/default-transport-idle-pool`, `go/http-client-no-timeout`, `go/http-server-no-timeouts`, `go/response-body-not-closed`, `go/blocking-under-lock`, `go/sql-pool-defaults`.
   - Python: `python/blocking-in-async`, `python/requests-no-timeout`.
+  - Java: `spring/query-in-loop`, `jpa/lazy-load-in-loop`, `jpa/unindexed-filter`, `spring/http-client-no-timeout`.
+  - C#: `efcore/query-in-loop`, `efcore/unindexed-filter`, `dotnet/http-client-per-request`, `dotnet/sync-over-async`.
+  - PHP: `laravel/query-in-loop`, `laravel/lazy-load-in-loop`, `laravel/unindexed-filter`, `php/http-client-no-timeout`.
+  - Ruby: `rails/query-in-loop`, `rails/lazy-load-in-loop`, `rails/unindexed-filter`.
+  - `gorm/unindexed-filter` for Go and `typeorm/unindexed-filter` for TypeScript.
+- A prover for Java, C#, PHP and Ruby. It reads classes, resolves calls by type (also through an interface with one implementation), and searches the shortest way from a web address to every method. A query in a loop is reported only when the item of the loop is handed on to the query, through up to three calls in other files. The steps are in `trace` of each finding and in the output as `Path`.
+- Tables are read from JPA annotations, Laravel migrations in their order, the model snapshot of Entity Framework, `db/schema.rb`, GORM and TypeORM models, and `CREATE TABLE` and `CREATE INDEX` in SQL files.
 - Request-path detection: Next.js route handlers and `pages/api`, Express/Fastify/Koa/Hono routes, tRPC procedures, NestJS controllers, Express handlers declared as methods, server actions, Remix/SvelteKit loaders, Go handlers, Python route decorators and Django/DRF views, plus same-file helpers they call. Severity is high only on a request path.
 - In a terminal, a scan now fits on one screen: how many problems, the worst three, why and how to fix them. `--details` prints everything. Pipes, files and coding agents always get everything; `--brief` gives them the short view.
-- Projects mostly in languages that no rule reads (Java, PHP, Ruby, Rust, C# and others) are no longer called free of problems: the scan says that it cannot judge them.
-- `coverage` in every result: which rules fit the code, and which database queries no rule could read (handwritten SQL, TypeORM, Sequelize, GORM and others). "No findings" no longer hides that the database went unchecked.
+- Projects mostly in languages that no rule reads (Rust, Kotlin, Elixir and others) are no longer called free of problems: the scan says that it cannot judge them.
+- `coverage` in every result: which rules fit the code, and which database queries no rule could read (handwritten SQL, Sequelize, MyBatis and others). "No findings" no longer hides that the database went unchecked.
 - Code that never serves traffic (migrations, seeds, scripts, CLIs, Django management commands, test utilities) is excluded from findings and counted in `nonServing`.
 - CI: `--format sarif|github|json`, `--output`, `--fail-on high|medium|low`, `--baseline` / `--write-baseline` (fingerprints survive line shifts), `--rules`, inline `gitstress-ignore` comments, and a GitHub Action (`action.yml`).
+- `measure --save file` keeps the whole curve; gitstress.com can show it.
 - `measure --repeat N --save file --compare file --fail-on-drop pct`: medians over runs, capacity-regression gate.
 - `gitstress rules` lists the rules; `docs/rules.md` and the README table are generated from the rule catalog and checked in CI.
 - Tests: rule precision cases including look-alikes that must not fire (94 cases), output formats and CLI exit codes, `--changed` and `install` on real git repositories, `measure` against servers with known capacity, and a tar reader test using `git archive` output.

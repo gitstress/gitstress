@@ -32,22 +32,31 @@ function splitTopLevel(code: string, open: number, close: number): string[] {
   return parts.map(p => p.trim()).filter(Boolean);
 }
 
+/** The name in the database, where the code uses another one. */
+const dbColumn = (t: OrmTable, c: string) => [...(t.orm === 'jpa' ? t.aliases ?? [] : [])].find(([, name]) => name === c)?.[0] ?? c;
+
 function fixFor(t: OrmTable, cols: string[]): string {
   switch (t.orm) {
     case 'drizzle': return `export const ${t.name} = pgTable('${t.dbName}', { /* … */ }, (t) => [\n  index('${t.dbName}_${cols.join('_')}_idx').on(${cols.map(c => `t.${c}`).join(', ')}),\n]);`;
     case 'django': return `class ${t.name}(models.Model):\n    # …\n    class Meta:\n        indexes = [models.Index(fields=[${cols.map(c => `'${c}'`).join(', ')}])]`;
+    case 'jpa': return `@Table(indexes = @Index(columnList = "${cols.map(c => dbColumn(t, c)).join(', ')}"))\npublic class ${t.name} { … }`;
+    case 'laravel': return `Schema::table('${t.dbName}', function (Blueprint $table) {\n    $table->index(${cols.length === 1 ? `'${cols[0]}'` : `[${cols.map(c => `'${c}'`).join(', ')}]`});\n});`;
+    case 'efcore': return `modelBuilder.Entity<${t.name}>().HasIndex(x => ${cols.length === 1 ? `x.${cols[0]}` : `new { ${cols.map(c => `x.${c}`).join(', ')} }`});`;
+    case 'gorm': return `${cols.map(c => `${c} … \`gorm:"index:idx_${t.dbName}_${cols.join('_')}"\``).join('\n')}`;
+    case 'typeorm': return cols.length === 1 ? `@Index()\n${cols[0]}: …` : `@Index([${cols.map(c => `'${c}'`).join(', ')}])\nexport class ${t.name} { … }`;
+    case 'rails': return `add_index :${t.dbName}, ${cols.length === 1 ? `:${cols[0]}` : `[${cols.map(c => `:${c}`).join(', ')}]`}, algorithm: :concurrently`;
     default: return cols.length === 1
       ? `${cols[0]} = Column(..., index=True)  # or mapped_column(..., index=True) / Field(index=True)`
       : `__table_args__ = (Index('ix_${t.dbName}_${cols.join('_')}', ${cols.map(c => `'${c}'`).join(', ')}),)`;
   }
 }
 
-function finding(ruleId: string, t: OrmTable, cols: string[], file: SourceFile, at: number, onPath: boolean, staffOnly = false): Finding {
+export function unindexedFinding(ruleId: string, t: OrmTable, cols: string[], file: SourceFile, at: number, onPath: boolean, staffOnly = false): Finding {
   const line = lineAt(file.code, at);
   const indexList = t.indexes.length ? t.indexes.map(ix => `[${ix.join(', ')}]`).join(', ') : 'none';
   const unique = [...t.columns.values()].filter(c => c.indexed && c.name !== 'pk').map(c => c.name);
   const fkCol = cols.find(c => t.columns.get(c)?.foreignKey);
-  const dbCols = cols.map(c => (t.orm === 'django' && t.columns.get(c)?.foreignKey ? `${c}_id` : c));
+  const dbCols = cols.map(c => (t.orm === 'django' && t.columns.get(c)?.foreignKey ? `${c}_id` : dbColumn(t, c)));
   const rare = staffOnly || isLowTrafficPath(file.path);
   return {
     ruleId,
@@ -64,7 +73,7 @@ function finding(ruleId: string, t: OrmTable, cols: string[], file: SourceFile, 
     facts: [
       `\`${(file.lines[line - 1] ?? '').trim().slice(0, 110)}\` filters ${t.name} on ${cols.map(c => `\`${c}\``).join(', ')}.`,
       `${t.name} (${t.file}:${t.line}) has no primary key, unique constraint or index whose first column is ${cols.map(c => `\`${c}\``).join(' or ')}.`,
-      ...(fkCol && t.orm !== 'django' && t.dialect !== 'mysql' ? [`\`${fkCol}\` is a foreign key; PostgreSQL and SQLite do not index foreign keys automatically.`] : []),
+      ...(fkCol && t.orm !== 'django' && t.orm !== 'rails' && t.dialect !== 'mysql' ? [`\`${fkCol}\` is a foreign key; PostgreSQL and SQLite do not index foreign keys automatically.`] : []),
       ...(onPath ? ['The query runs while serving a request.'] : []),
       ...(staffOnly ? ['The endpoint requires an admin or staff user, so it rarely runs concurrently and is rated low.'] : rare ? ['The path looks like an admin, support or scheduled-job route, which rarely runs concurrently, so this is rated low.'] : [])
     ],
@@ -115,7 +124,7 @@ export function drizzleUnindexedFilter(files: SourceFile[], tables: Map<string, 
       const line = lineAt(code, open);
       if (seen.has(line)) continue;
       seen.add(line);
-      findings.push(finding('drizzle/unindexed-filter', t, cols, file, open, inRanges(req, open)));
+      findings.push(unindexedFinding('drizzle/unindexed-filter', t, cols, file, open, inRanges(req, open)));
     }
   }
   return findings;
@@ -158,7 +167,7 @@ export function djangoUnindexedFilter(files: SourceFile[], tables: Map<string, O
       if (uniq.every(c => t.columns.get(c)?.lowCardinality || looksLowCardinality(c))) continue;
       const line = lineAt(code, m.index!);
       const def = pyDefAt(defs, line);
-      findings.push(finding('django/unindexed-filter', t, uniq, file, m.index!, !!def && pyIsHandler(def, file)));
+      findings.push(unindexedFinding('django/unindexed-filter', t, uniq, file, m.index!, !!def && pyIsHandler(def, file)));
     }
   }
   return findings;
@@ -184,7 +193,7 @@ export function sqlalchemyUnindexedFilter(files: SourceFile[], tables: Map<strin
       if (seen.has(line)) return;
       seen.add(line);
       const def = pyDefAt(defs, line);
-      findings.push(finding('sqlalchemy/unindexed-filter', t, cols, file, at, !!def && (pyIsHandler(def, file) || def.isAsync && /\bDepends\s*\(/.test(def.params)), !!def && /\bDepends\s*\(\s*\w*(?:admin|superuser|staff)/i.test(def.params + def.decorators.join(' '))));
+      findings.push(unindexedFinding('sqlalchemy/unindexed-filter', t, cols, file, at, !!def && (pyIsHandler(def, file) || def.isAsync && /\bDepends\s*\(/.test(def.params)), !!def && /\bDepends\s*\(\s*\w*(?:admin|superuser|staff)/i.test(def.params + def.decorators.join(' '))));
     };
 
     for (const m of code.matchAll(/\.(where|filter)\s*\(/g)) {

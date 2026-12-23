@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { findCapacityInputs } from './capacity';
 import { coverageOf, unreadLanguage } from './coverage';
+import { readWorlds } from './frameworks';
 import { applyMigrationIndexes, isMigrationPath } from './migration_indexes';
 import { parseDjango, parseDrizzle, parseSqlAlchemy } from './orm_schemas';
 import { parsePrismaSchema } from './prisma_schema';
@@ -19,7 +20,11 @@ import { goBlockingUnderLock, goSqlPoolDefaults } from './rules/go_sync';
 import { goDefaultTransport } from './rules/go_transport';
 import { nodeBlockingCallInHandler, nodeClientPerRequest } from './rules/node_request_path';
 import { djangoUnindexedFilter, drizzleUnindexedFilter, sqlalchemyUnindexedFilter } from './rules/orm_unindexed';
+import { outgoingCalls } from './rules/outgoing_calls';
 import { prismaUnindexedFilter } from './rules/prisma_unindexed';
+import { gormUnindexedFilter, parseGorm, parseTypeOrm, typeormUnindexedFilter } from './rules/gorm_typeorm';
+import { lazyLoadInLoop, queryInLoop } from './rules/query_flow';
+import { unindexedFilters } from './rules/table_filters';
 import { pythonRequestsNoTimeout } from './rules/py_requests';
 import { isGoTestHelper, isNonServingPath, isTestPath, makeSourceFile, type SourceFile } from './source';
 import { fetchRepoTarball } from './tarball';
@@ -30,8 +35,8 @@ export const VERSION = '0.13.0';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'out', 'coverage', 'vendor', 'target',
   '__pycache__', '.venv', 'venv', 'env', 'site-packages', '.turbo', '.cache', '.svelte-kit', '.nuxt', 'third_party']);
-const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|go|py|prisma)$/i;
-const CONFIG_FILE = /(^|\/)(\.env\.example|\.env\.sample|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|settings\.py)$/i;
+const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|go|py|prisma|java|cs|php|rb)$/i;
+const CONFIG_FILE = /(^|\/)(\.env\.example|\.env\.sample|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|settings\.py|application[^/]*\.(?:ya?ml|properties)|config\/database\.yml)$|(?:changelog|liquibase)[^/]*\/.*\.(?:xml|ya?ml|json)$/i;
 const MAX_BYTES = 512 * 1024;
 
 export interface ScanOptions {
@@ -75,6 +80,7 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
   const drizzle = parseDrizzle(files);
   const django = parseDjango(files);
   const sqlalchemy = parseSqlAlchemy(files);
+  const worlds = readWorlds(files), gorm = parseGorm(files), typeorm = parseTypeOrm(files);
   applyMigrationIndexes(files, prisma, [drizzle, django, sqlalchemy]);
 
   const all: Finding[] = [
@@ -93,7 +99,10 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
     ...goBlockingUnderLock(files),
     ...goSqlPoolDefaults(files),
     ...pythonBlockingInAsync(files),
-    ...pythonRequestsNoTimeout(files)
+    ...pythonRequestsNoTimeout(files),
+    ...gormUnindexedFilter(files, gorm),
+    ...typeormUnindexedFilter(files, typeorm),
+    ...worlds.flatMap(w => [...queryInLoop(w), ...lazyLoadInLoop(w), ...unindexedFilters(w), ...outgoingCalls(w)])
   ];
 
   let suppressed = 0;
@@ -123,14 +132,14 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
   findings.sort((a, b) => order[a.severity] - order[b.severity] || (a.certainty === 'proven' ? -1 : 1) - (b.certainty === 'proven' ? -1 : 1) || a.file.localeCompare(b.file) || a.line - b.line);
 
   const langs = new Set(files.map(f => f.lang));
-  const missing = ['ts', 'go', 'py'].filter(l => !langs.has(l as any));
-  const schemas = [prisma && 'Prisma', drizzle.size && 'Drizzle', django.size && 'Django', sqlalchemy.size && 'SQLAlchemy'].filter((s): s is string => Boolean(s));
+  const read = [['ts', 'TypeScript/JavaScript'], ['go', 'Go'], ['py', 'Python'], ['java', 'Java'], ['cs', 'C#'], ['php', 'PHP'], ['rb', 'Ruby']].filter(([l]) => langs.has(l as SourceFile['lang'])).map(([, n]) => n);
+  const schemas = [prisma && 'Prisma', drizzle.size && 'Drizzle', django.size && 'Django', sqlalchemy.size && 'SQLAlchemy', gorm.size && 'GORM', typeorm.size && 'TypeORM', ...worlds.map(w => [...w.models.values()].some(m => [...m.table.columns.values()].some(c => !c.indexed)) && { java: 'JPA', cs: 'EFCore', php: 'Laravel', rb: 'Rails' }[w.lang])].filter((s): s is string => Boolean(s));
   const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles);
   const limits = [
     'Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.',
-    `Languages covered: TypeScript/JavaScript, Go, Python.${missing.length ? ` No ${missing.join('/')} files found.` : ''}`,
-    schemas.length ? `Query-index rules ran against these schemas: ${schemas.join(', ')}.` : 'No Prisma, Drizzle, Django or SQLAlchemy schema found, so query-index rules did not run.',
-    'Not yet covered: TypeORM, Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class; call graphs across files (a helper called from a handler counts as off the request path); Rust, PHP, Ruby, Java, Elixir.'
+    `Languages covered: TypeScript/JavaScript, Go, Python, Java, C#, PHP, Ruby.${read.length ? ` Found here: ${read.join(', ')}.` : ''}`,
+    schemas.length ? `Query-index rules ran against these schemas: ${schemas.join(', ')}.` : 'No schema of Prisma, Drizzle, Django, SQLAlchemy, GORM, TypeORM, JPA, Entity Framework, Laravel or Rails found, so query-index rules did not run.',
+    'Not yet covered: Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class; in TypeScript, Go and Python, calls across files (a helper in another file counts as off the request path); Rust, Kotlin, Elixir.'
   ];
 
   return {
@@ -158,7 +167,9 @@ export function shouldKeep(rel: string, size: number): boolean {
   for (const seg of parts.slice(0, -1)) {
     if (SKIP_DIRS.has(seg) || (seg.startsWith('.') && seg !== '.github')) return false;
   }
-  return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || (/\.sql$/i.test(rel) && isMigrationPath(rel));
+  // C# migrations repeat the whole model each time; the snapshot has the last one
+  if (/\.Designer\.cs$|(^|\/)Migrations\/(?!.*ModelSnapshot\.cs$).*\.cs$/i.test(rel)) return false;
+  return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || (/\.sql$/i.test(rel) && (isMigrationPath(rel) || /(^|\/)(?:sql|db|database|schema|ddl|init|resources)\/|schema|ddl|init|create/i.test(rel)));
 }
 
 /** Counts the source files of other languages, outside of dependencies and tests. */

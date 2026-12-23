@@ -12,6 +12,7 @@ const SUITES = {
   default: [
     'test/scan_rules_test.ts',
     'test/scan_rules_more_test.ts',
+    'test/frameworks_test.ts',
     'test/formats_test.ts',
     'test/agents_test.ts',
     'test/tarball_test.ts',

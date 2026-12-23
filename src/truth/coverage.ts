@@ -5,6 +5,7 @@
  * that usually breaks first (the database) is written in a way no rule can read.
  */
 
+import { frameworksOf } from './frameworks';
 import { isNonServingPath, lineAt, type SourceFile } from './source';
 import type { Coverage } from './types';
 
@@ -13,13 +14,14 @@ const SQL = /["'`]\s*(?:SELECT\s[\s\S]{1,600}?\sFROM\s|INSERT\s+(?:IGNORE\s+)?IN
 
 /** Database libraries whose models and queries no rule reads. */
 const UNREAD: Array<[name: string, lang: SourceFile['lang'], pattern: RegExp]> = [
-  ...([['TypeORM', 'typeorm'], ['Sequelize', 'sequelize'], ['Knex', 'knex'], ['Mongoose', 'mongoose'], ['Kysely', 'kysely'], ['MikroORM', '@mikro-orm/core'], ['Objection', 'objection']] as const)
+  ...([['Sequelize', 'sequelize'], ['Knex', 'knex'], ['Mongoose', 'mongoose'], ['Kysely', 'kysely'], ['MikroORM', '@mikro-orm/core'], ['Objection', 'objection']] as const)
     .map(([name, module]): [string, SourceFile['lang'], RegExp] => [name, 'ts', new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
-  ['GORM', 'go', /"gorm\.io\/gorm"/], ['ent', 'go', /"entgo\.io\/ent"/], ['Bun', 'go', /"github\.com\/uptrace\/bun"/],
+  ['ent', 'go', /"entgo\.io\/ent"/], ['Bun', 'go', /"github\.com\/uptrace\/bun"/],
+  ['MyBatis', 'java', /import\s+(?:org\.apache\.ibatis|com\.baomidou\.mybatisplus)\./], ['Dapper', 'cs', /using\s+Dapper\b/], ['Doctrine', 'php', /use\s+Doctrine\\ORM/],
   ['Peewee', 'py', /^\s*(?:from|import)\s+peewee\b/m], ['Tortoise ORM', 'py', /^\s*(?:from|import)\s+tortoise\b/m], ['MongoEngine', 'py', /^\s*(?:from|import)\s+mongoengine\b/m]
 ];
 
-const LANGUAGES: Record<string, string> = { java: 'Java', kt: 'Kotlin', scala: 'Scala', groovy: 'Groovy', clj: 'Clojure', php: 'PHP', rb: 'Ruby', rs: 'Rust', cs: 'C#', fs: 'F#', vb: 'Visual Basic', ex: 'Elixir', exs: 'Elixir', erl: 'Erlang', c: 'C', cc: 'C++', cpp: 'C++', cxx: 'C++', swift: 'Swift', dart: 'Dart', zig: 'Zig', hs: 'Haskell', lua: 'Lua', pl: 'Perl', cr: 'Crystal', ml: 'OCaml', nim: 'Nim' };
+const LANGUAGES: Record<string, string> = { kt: 'Kotlin', scala: 'Scala', groovy: 'Groovy', clj: 'Clojure', rs: 'Rust', fs: 'F#', vb: 'Visual Basic', ex: 'Elixir', exs: 'Elixir', erl: 'Erlang', c: 'C', cc: 'C++', cpp: 'C++', cxx: 'C++', swift: 'Swift', dart: 'Dart', zig: 'Zig', hs: 'Haskell', lua: 'Lua', pl: 'Perl', cr: 'Crystal', ml: 'OCaml', nim: 'Nim' };
 /** The language of a source file that no rule reads, or null. */
 export const unreadLanguage = (path: string): string | null => LANGUAGES[/\.(\w+)$/.exec(path)?.[1].toLowerCase() ?? ''] ?? null;
 
@@ -27,8 +29,8 @@ export function coverageOf(files: SourceFile[], schemas: string[], rules: string
   const langs = new Set(files.map(f => f.lang));
   const applies = (id: string): boolean => {
     const [family] = id.split('/');
-    if (family === 'prisma' || family === 'drizzle' || family === 'django' || family === 'sqlalchemy') return schemas.some(s => s.toLowerCase() === family);
-    return langs.has(({ js: 'ts', node: 'ts', go: 'go', python: 'py' } as Record<string, SourceFile['lang']>)[family]);
+    if (family === 'prisma' || family === 'drizzle' || family === 'django' || family === 'sqlalchemy' || id.endsWith('/unindexed-filter')) return schemas.some(s => s.toLowerCase() === family);
+    return langs.has(({ js: 'ts', node: 'ts', go: 'go', python: 'py', spring: 'java', jpa: 'java', dotnet: 'cs', efcore: 'cs', php: 'php', laravel: 'php', rails: 'rb' } as Record<string, SourceFile['lang']>)[family]);
   };
 
   let sqlStatements = 0;
@@ -42,8 +44,12 @@ export function coverageOf(files: SourceFile[], schemas: string[], rules: string
       sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
     }
   }
-  const unreadLanguages = [...unreadFiles].map(([name, n]) => ({ name, files: n })).sort((a, b) => b.files - a.files), readable = files.filter(f => f.lang === 'ts' || f.lang === 'go' || f.lang === 'py').length;
+  // in use, but its tables were not found: then nothing was checked
+  const frameworks = frameworksOf(files);
+  for (const [name, schema] of [['GORM', 'GORM'], ['TypeORM', 'TypeORM'], ['JPA', 'JPA'], ['Entity Framework', 'EFCore'], ['Laravel', 'Laravel'], ['Rails', 'Rails']]) if (frameworks.includes(name) && !schemas.includes(schema)) unread.add(name === 'Laravel' ? 'Eloquent' : name === 'Rails' ? 'ActiveRecord' : name);
+  const unreadLanguages = [...unreadFiles].map(([name, n]) => ({ name, files: n })).sort((a, b) => b.files - a.files), readable = files.filter(f => f.lang !== 'other' && f.lang !== 'prisma').length;
   return {
+    frameworks,
     unreadLanguages,
     mostlyUnread: unreadLanguages.reduce((n, l) => n + l.files, 0) > readable,
     rulesApplied: rules.filter(applies),

@@ -6,13 +6,17 @@
  * and offset → line conversion. Rules only report what these helpers can point at.
  */
 
-export type Lang = 'ts' | 'go' | 'py' | 'prisma' | 'other';
+import { isProgramLang, lex, type ProgramLang } from './program';
+
+export type Lang = 'ts' | 'go' | 'py' | 'prisma' | 'other' | ProgramLang;
 
 export interface SourceFile {
   path: string;
   content: string;
   /** Same length as content; comments replaced by spaces (newlines kept). */
   code: string;
+  /** Java, C#, PHP, Ruby: also without the contents of strings, at the same offsets. */
+  bare?: string;
   lang: Lang;
   lines: string[];
 }
@@ -22,13 +26,17 @@ export function langOf(path: string): Lang {
   if (/\.go$/i.test(path)) return 'go';
   if (/\.py$/i.test(path)) return 'py';
   if (/\.prisma$/i.test(path)) return 'prisma';
+  if (/\.java$/i.test(path)) return 'java';
+  if (/\.cs$/i.test(path)) return 'cs';
+  if (/\.php$/i.test(path)) return 'php';
+  if (/\.rb$/i.test(path)) return 'rb';
   return 'other';
 }
 
 export function isTestPath(p: string): boolean {
   return /(^|\/)(__(?:\w+_)?tests__|__mocks__|__fixtures__|tests?|testing|spec|fixtures?|e2e|testdata|examples?|cypress|playwright|\.storybook|stories)\//i.test(p) ||
     /[._-](test|spec|stories)\.[a-z]+$/i.test(p) || /_test\.go$/i.test(p) || /(^|\/)test_[^/]+\.py$/i.test(p) ||
-    /(^|\/)conftest\.py$/i.test(p) || /(^|\/)(jest|vitest)\.[\w.-]*(config|setup|teardown)\.[cm]?[jt]s$/i.test(p);
+    /(^|\/)conftest\.py$/i.test(p) || /(?:Tests?|IT|Spec|TestCase)\.(?:java|cs|php)$/.test(p) || /(^|\/)[\w.]*(?:\.|_)?(?:Unit|Integration|Functional|E2E)?\.?Tests?\//.test(p) || /(^|\/)(?:factories|database\/factories)\//.test(p) || /(^|\/)(jest|vitest)\.[\w.-]*(config|setup|teardown)\.[cm]?[jt]s$/i.test(p);
 }
 
 /** Go helpers shared by tests: only test code imports "testing", whatever the file is called. */
@@ -54,12 +62,14 @@ export function isNonServingPath(p: string): boolean {
     /(^|\/)revisions\/(.*\/)?versions\//i.test(p) || // Alembic under a custom folder name
 
     /(^|\/)(seed|seeds|seeder)[\w.-]*\.(t|j)sx?$/i.test(p) ||
+    /(^|\/)(?:app\/Console|lib\/tasks|db|Migrations|DataSeeding|SeedData)\/.*\.(?:php|rb|cs|java)$/.test(p) ||
     /(^|\/)(manage|setup|noxfile|fabfile)\.py$/i.test(p);
 }
 
 export function makeSourceFile(path: string, content: string): SourceFile {
   const p = path.replace(/\\/g, '/');
   const lang = langOf(p);
+  if (isProgramLang(lang)) return { path: p, content, ...lex(content, lang), lang, lines: content.split(/\r?\n/) };
   return { path: p, content, code: stripComments(content, lang), lang, lines: content.split(/\r?\n/) };
 }
 
@@ -138,10 +148,13 @@ export function matchBracket(code: string, open: number): number {
   return -1;
 }
 
+/** Start of every line of the text that was asked about last: rules ask about one file many times. */
+let lines: { of: string; starts: number[] } = { of: '', starts: [0] };
 export function lineAt(code: string, offset: number): number {
-  let line = 1;
-  for (let i = 0; i < offset && i < code.length; i++) if (code[i] === '\n') line++;
-  return line;
+  if (lines.of !== code) { const starts = [0]; for (let i = code.indexOf('\n'); i >= 0; i = code.indexOf('\n', i + 1)) starts.push(i + 1); lines = { of: code, starts }; }
+  let low = 0, high = lines.starts.length;
+  while (high - low > 1) { const mid = (low + high) >> 1; if (lines.starts[mid] <= offset) low = mid; else high = mid; }
+  return low + 1;
 }
 
 export function snippet(file: SourceFile, line: number, before = 0, after = 0): string[] {

@@ -37,8 +37,9 @@ function code(f: Finding): Array<{ n: string; text: string; hit: boolean }> {
 
 /** "GET /orders → OrderController.list → OrderRepository.findByCode": the way of a request, at most five stops. */
 export function way(f: Finding): string {
-  const stops = (f.trace ?? []).filter(s => !/^(?:for each|searches) /.test(s.label)).flatMap(s => s.label.split(' → ')).map(s => s.replace(/\(.*$/, '()'));
+  const stops = (f.trace ?? []).filter(s => !/^(?:for each|searches) /.test(s.label)).flatMap(s => s.label.split(' → ')).filter(s => !s.startsWith('route to ')).map(s => s.replace(/\(.*$/, '()'));
   if (!f.trace?.[0]?.label.includes(' → ')) return '';
+  if (stops.length < 2) return '';
   return (stops.length > 5 ? [...stops.slice(0, 2), '…', ...stops.slice(-2)] : stops).join(' → ');
 }
 

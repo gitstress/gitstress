@@ -50,7 +50,13 @@ The corrected rules were then run once on 10 repositories they had never seen: 2
 - Endpoints that require an admin user are rated low.
 - `go/response-body-not-closed` also reports responses that are discarded (`client.Do(req)` as a statement), and `go/default-transport-idle-pool` stays silent there, because a larger pool cannot help.
 
-Both reviews were done by an AI model reading the source. Every verdict and its reason is in the gitstress-benchmark corpus.
+The rules for Java, C#, PHP, Ruby and GORM were checked in the same way on 17 projects. Many of these were also used while writing the rules, so this is not an independent measurement. In two random samples 59 of 71 findings were factually right, and 24 mattered in practice. The causes of the wrong ones are fixed, each with a test:
+- Work handed to a job or another thread, and the loader of a cache, no longer count as something a request waits for.
+- `LIKE`, a primary key at the end of a chain, polymorphic relations, lists of at most 25 items, and relations loaded with `with` in the same chain are left alone.
+- Indexes that Laravel migrations write as SQL are read. When a migration builds an index from variables, every column it names counts as indexed.
+- Rare actions such as imports and deletions are rated low.
+
+All reviews were done by an AI model reading the source. Every verdict and its reason is in the gitstress-benchmark corpus.
 
 ### Fixed
 - Gauntlet phases now run the analyzer on frozen snapshots of real repositories instead of checking fixture fields against themselves. Earlier "100/100 verified" claims were not backed by those tests. The legacy gauntlet moved to `npm run test:legacy`; real-repository precision is now measured in the gitstress-benchmark corpus.

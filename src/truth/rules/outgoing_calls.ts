@@ -61,8 +61,9 @@ export function outgoingCalls(w: World): Finding[] {
         for (const x of body.matchAll(/\b(\w+Async)\s*(?:<[^<>()]*>)?\s*\(/g)) {
           const open = m.open + x.index! + x[0].length - 1, close = matchBracket(bare, open); if (close < 0) continue;
           const after = /^\s*(?:\.ConfigureAwait\s*\(\s*false\s*\))?\s*\.\s*(Result\b|Wait\s*\(|GetAwaiter\s*\(\s*\)\s*\.\s*GetResult)/.exec(bare.slice(close + 1, close + 120)); if (!after) continue;
-          add(m, m.open + x.index!, { ruleId: 'dotnet/sync-over-async', severity: way.rare ? 'low' : 'medium', certainty: 'proven', mark: `${x[1]}(…).${after[1].replace(/\s*\($/, '()').split('(')[0]}`, title: `${x[1]}() blocks a thread until it is finished`,
-            facts: [`\`.${after[1].split(/[\s(]/)[0]}\` holds a thread of the pool while \`${x[1]}\` waits, and \`${x[1]}\` needs another one to go on.`], assumptions: ['Many requests run at the same time.'], impact: 'Each request takes two threads instead of none. When the pool is used up, new threads come at one or two per second, and every request of the server waits.',
+          const blocks = after[1].startsWith('Result') ? 'Result' : after[1].startsWith('Wait') ? 'Wait()' : 'GetAwaiter().GetResult()';
+          add(m, m.open + x.index!, { ruleId: 'dotnet/sync-over-async', severity: way.rare ? 'low' : 'medium', certainty: 'proven', mark: `${x[1]}(…).${blocks}`, title: `${x[1]}() blocks a thread until it is finished`,
+            facts: [`\`.${blocks}\` holds a thread of the pool while \`${x[1]}\` waits, and \`${x[1]}\` needs another one to go on.`], assumptions: ['Many requests run at the same time.'], impact: 'Each request takes two threads instead of none. When the pool is used up, new threads come at one or two per second, and every request of the server waits.',
             fix: { summary: 'Make the method async and await the call.', code: `await ${x[1]}(…)` }, check: 'Load the endpoint and watch `dotnet-counters monitor System.Runtime`: the queue of the thread pool grows while the processor is idle.' });
         }
       }

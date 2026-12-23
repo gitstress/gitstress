@@ -97,7 +97,7 @@ Real output from [a small server that hashes on the main thread](https://github.
 
 - **Every finding shows its proof**: the lines, what follows from them, and what the scanner cannot see.
 - **No invented numbers.** Load numbers come only from `measure`.
-- **It is tested on 39 popular projects**, and we [publish what it got wrong](https://gitstress.com/benchmark), not only what it got right.
+- **It is tested on 56 popular projects**, and we [publish what it got wrong](https://gitstress.com/benchmark), not only what it got right.
 - **The fixes are measured** on several computers, with exact confidence intervals: [gitstress-benchmark](https://github.com/gitstress/gitstress-benchmark).
 
 <details>

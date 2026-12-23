@@ -150,6 +150,13 @@ function laravelTables(p: Program): Map<string, { columns: Map<string, OrmColumn
         t.columns.set(first, column(first, { indexed: /->(?:unique|index|primary)\(/.test(chain) || !!old?.indexed, foreignKey: /->(?:constrained|references)\(/.test(chain) || !!old?.foreignKey, lowCardinality: /^(?:boolean|enum|tinyInteger)$/.test(kind) }));
       }
     }
+    // an index written as SQL
+    for (const s of f.code.slice(0, end).matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX\b[^(;]*?\bON\s+[\\"`]*(\w+)[\\"`]*\s*(?:USING\s+\w+\s*)?\(([^()]*)\)/gi)) out.get(s[1])?.indexes.push({ name: 'sql', cols: s[2].split(',').map(c => /\w+/.exec(c)?.[0] ?? '') });
+    // an index built from variables, often in a loop over a list: which columns get one cannot be told, so all that are named here count
+    if (/->(?:index|unique)\(\s*\$|CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*(?:\$|['"]\s*\.)|Schema::(?:connection\([^)]*\)->)?table\(\s*\$[\s\S]*?->(?:index|unique)\(/i.test(f.code.slice(0, end))) {
+      const named = new Set([...f.code.matchAll(/['"](\w+)['"]/g)].map(x => x[1]));
+      for (const n of named) { const t = out.get(n); if (t) for (const c of named) if (t.columns.has(c)) t.indexes.push({ name: 'dynamic', cols: [c] }); }
+    }
   }
   return out;
 }

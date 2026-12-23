@@ -14,6 +14,8 @@ import type { Evidence, Finding } from '../types';
 interface Loop { at: number; from: number; to: number; item: string; source: string; sourceAt: number; type: string | null; real: boolean }
 const FRAMEWORK = { java: 'spring', cs: 'efcore', php: 'laravel', rb: 'rails' } as const;
 const DEPTH = 3;
+/** One line, and a mark where something is left out. */
+const short = (s: string, n: number) => { const t = s.replace(/\s*\n\s*/g, '').replace(/\s+/g, ' ').trim() || 'the collection'; return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
 const esc = (s: string) => s.replace(/[^\w]/g, '\\$&');
 const asValue = new Map<string, RegExp>();
@@ -22,6 +24,8 @@ export const mentions = (text: string, names: Iterable<string>) => { for (const 
 
 /** Collections of a fixed, small size. */
 const fixedSize = (source: string) => /^\s*(?:\[|new\s*(?:\w+)?\s*\[\s*\]\s*\{|%w|%i|array\s*\(|range\s*\(\s*\d+\s*,\s*\d+)|\b(?:List|Set)\.of\s*\(|\bArrays\.asList\s*\(|\.values\(\)\s*$|\bEnum\.GetValues|::cases\(\)|^\s*(?:self::|static::|\w+::)?[A-Z][A-Z\d_]+(?:\.\w+)?\s*$|^\s*\(?\d+\.\.\.?\d+/.test(source);
+/** At most 25, as a number in the code. */
+const fewItems = (chain: string) => /(?:->|\.)(?:limit|take|Take|setMaxResults)\s*\(\s*(?:[1-9]|1\d|2[0-5])\s*\)/.test(chain);
 const batched = (item: string, source: string) => /^\$?(?:batch|chunk|page|slice|group|partition)\w*$/i.test(item) || /(?:chunk|partition|slice|batch|grouped|groupBy|in_groups)/i.test(source)
   // lists that do not grow with the data
   || /^\$?(?:env|environment|locale|lang|language|type|kind|status|state|method|format|platform|provider|driver|channel|disk|guard|weekday|month|field|attribute|column|key|k|option|setting|permission|role|scope)$/i.test(item);
@@ -35,7 +39,7 @@ function chainBefore(bare: string, end: number, stop: number, oneLine: boolean):
     if (c === '(' || c === '[') { if (depth-- === 0) break; continue; }
     if (depth > 0) continue;
     if (/[\w.$@:?!>&%\\-]/.test(c) && !(c === '>' && bare[i - 2] === '=')) continue;
-    if (/\s/.test(c)) { const next = /^\s*(\S)/.exec(bare.slice(i, end))?.[1]; if (next === '.' || next === '-' || (next === '&' && oneLine)) continue; }
+    if (/\s/.test(c)) { const next = /^\s*(\S)/.exec(bare.slice(i, end + 2))?.[1]; if (next === '.' || next === '-' || (next === '&' && oneLine)) continue; }
     break;
   }
   return bare.slice(i, end).trim();
@@ -45,7 +49,7 @@ export function loopsOf(w: World, m: Method): Loop[] {
   const out: Loop[] = [], bare = m.cls.bare;
   if (m.open < 0) return out;
   const body = bare.slice(m.open, m.close);
-  const push = (l: Omit<Loop, 'sourceAt'> & { sourceAt?: number }) => { if (l.to > l.from && !fixedSize(l.source) && !batched(l.item, l.source)) out.push({ sourceAt: l.at, ...l }); };
+  const push = (l: Omit<Loop, 'sourceAt'> & { sourceAt?: number }) => { if (l.to > l.from && !fixedSize(l.source) && !fewItems(l.source) && !batched(l.item, l.source)) out.push({ sourceAt: l.at, ...l }); };
   if (w.lang === 'rb') {
     for (const x of body.matchAll(/\.(?:each|map|flat_map|each_with_index|find_each|each_with_object|collect|filter_map|sum|select|reject|index_with|to_h)(?:\([^()\n]*\))?[ \t]*(\{|do)[ \t]*\|[ \t]*\(?[ \t]*(\w+)[^|\n]*\|/g)) {
       const at = m.open + x.index!, from = at + x[0].length, opener = at + x[0].lastIndexOf(x[1], x[0].indexOf('|'));
@@ -108,7 +112,7 @@ export function pathTo(w: World, m: Method, at = m.at): { onPath: boolean; often
   if (!wit) return { onPath: false, often: false, rare: false, steps: [], fact: [] };
   const first = wit.steps[0];
   const rare = isLowTrafficPath(first.file) || wit.steps.some(s => /(?:Schedul|Job|Task|Setting|Admin|Setup|Install|Import|Export|Migrat|Scan|Webhook|Backup|Cleanup|Solution|Sync(?!hron)|[bB]ulk|Destroy|destroy|[dD]elet|Remove|Restore|Upgrade|Provision)/.test(s.label));
-  return { onPath: !isLowTrafficPath(first.file), rare, often: !rare && /^(?:GET|ANY|route to) /.test(wit.address), steps: [{ ...first, label: `${wit.address} → ${first.label}` }, ...wit.steps.slice(1)], fact: [`A request to \`${wit.address}\` leads here: ${wit.steps.map(s => `\`${s.label}\``).join(' → ')}.`] };
+  return { onPath: !isLowTrafficPath(first.file), rare, often: !rare && /^(?:GET|ANY|route to) /.test(wit.address), steps: [{ ...first, label: `${wit.address} → ${first.label}` }, ...wit.steps.slice(1)], fact: [`${wit.address.startsWith('route to ') ? 'A route of the application' : `A request to \`${wit.address}\``} leads here: ${wit.steps.map(s => `\`${s.label}\``).join(' → ')}.`] };
 }
 const shown = (w: World, s: Step): Evidence => { const f = w.program.files.find(x => x.path === s.file)!; return { file: s.file, line: s.line, lines: snippet(f, s.line), label: s.label }; };
 
@@ -130,14 +134,14 @@ export function queryInLoop(w: World): Finding[] {
     const file = cls.file, line = lineAt(file.code, hit.at), loopLine = lineAt(file.code, l.at), key = `${file.path}:${line}`;
     if (seen.has(key) || w.program.aside(m, l.at) === 'cached' || w.program.aside(m, hit.at) === 'cached') continue; seen.add(key);
     const way = pathTo(w, m, l.at), hidden = hit.steps.length > 1, writes = WRITES.test(hit.db.what), last = hit.steps[hit.steps.length - 1];
-    const trace: Step[] = [...way.steps, { label: `for each ${l.item} of ${l.source.replace(/\s+/g, ' ').slice(0, 40)}`, file: file.path, line: loopLine }, ...hit.steps];
+    const trace: Step[] = [...way.steps, { label: `for each ${l.item} of ${short(l.source, 40)}`, file: file.path, line: loopLine }, ...hit.steps];
     const f: Finding = {
       ruleId: `${FRAMEWORK[w.lang]}/query-in-loop`, severity: way.onPath && !way.rare && !writes ? 'medium' : 'low', certainty: 'likely',
       title: hidden ? `One query per item, hidden in ${hit.steps[0].label.replace(/\(.*$/, '()')}` : `One query per item (${hit.db.what})`,
       file: file.path, line, symbol: m.name, trace,
       evidence: [{ file: file.path, line: loopLine, lines: snippet(file, loopLine), label: 'loop' }, { file: file.path, line, lines: snippet(file, line), label: hidden ? 'call for each item' : 'query for each item' }, ...(hidden ? hit.steps.slice(1).map(s => shown(w, s)) : [])],
       facts: [
-        `The loop over \`${l.source.replace(/\s+/g, ' ').slice(0, 60)}\` hands \`${l.item}\` to ${hidden ? `\`${hit.steps[0].label}\`, and it reaches the query \`${hit.db.what}\` in ${last.file}:${last.line}` : `the query \`${hit.db.what}\``}.`,
+        `The loop over \`${short(l.source, 60)}\` hands \`${l.item}\` to ${hidden ? `\`${hit.steps[0].label}\`, and it reaches the query \`${hit.db.what}\` in ${last.file}:${last.line}` : `the query \`${hit.db.what}\``}.`,
         'Each query starts after the previous one has returned, so the loop takes the number of items × one round trip to the database.', ...way.fact
       ],
       assumptions: ['The collection can hold many items.', ...(way.onPath ? [] : ['This code runs often. No request was found that leads to it.'])],
@@ -166,7 +170,8 @@ function origin(w: World, m: Method, l: Loop): { model: string; chain: string; a
     const s = w.lang === 'php' ? /^\s*\\?(?:\w+\\)*([A-Z]\w*)::/.exec(text) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text);
     return s && w.models.has(s[1]) ? { model: s[1], chain: code.slice(at, at + text.length) } : null;
   };
-  const direct = start(l.source, 0); if (direct) return { model: direct.model, chain: l.source, after: '' };
+  const inHead = bare.indexOf(l.source, l.at), from = inHead >= 0 && inHead < l.from ? inHead : bare.lastIndexOf(l.source, l.at);
+  const direct = start(l.source, from); if (direct) return { ...direct, after: '' }; // from the code itself: in `bare` the names in quotes are blank
   const name = /^(\$\w+|@?\w+)$/.exec(l.source)?.[1]; if (!name) return null;
   const before = bare.slice(m.open, l.at), all = [...before.matchAll(new RegExp(`(?<![\\w.>])${esc(name)}\\s*=(?![=>])\\s*`, 'g'))];
   if (all.length !== 1) return null; // assigned twice: which one it is cannot be told
@@ -193,7 +198,7 @@ export function lazyLoadInLoop(w: World): Finding[] {
     } else {
       const o = origin(w, m, l); if (!o) continue;
       model = o.model; chain = o.chain + o.after;
-      if (/Scope|scoped/.test(chain)) continue;
+      if (/Scope|scoped/.test(chain) || fewItems(chain)) continue;
     }
     const known = w.models.get(model)!, inside = cls.bare.slice(l.from, l.to);
     for (const rel of known.relations.values()) {
@@ -207,7 +212,7 @@ export function lazyLoadInLoop(w: World): Finding[] {
       out.push({
         ruleId: `${w.lang === 'java' ? 'jpa' : FRAMEWORK[w.lang]}/lazy-load-in-loop`, severity: way.onPath && !way.rare ? 'medium' : 'low', certainty: 'likely',
         title: `${relation} is loaded again for every ${l.item.replace('$', '')}`, file: file.path, line, symbol: m.name,
-        trace: [...way.steps, { label: `for each ${l.item} of ${l.source.replace(/\s+/g, ' ').slice(0, 40)}`, file: file.path, line: loopLine }, { label: `reads ${relation}, which sends a query`, file: file.path, line }],
+        trace: [...way.steps, { label: `for each ${l.item} of ${short(l.source, 40)}`, file: file.path, line: loopLine }, { label: `reads ${relation}, which sends a query`, file: file.path, line }],
         evidence: [{ file: file.path, line: loopLine, lines: snippet(file, loopLine), label: 'loop' }, { file: file.path, line, lines: snippet(file, line), label: 'loads the relation' }, { file: known.cls.file.path, line: rel.line, lines: snippet(known.cls.file, rel.line), label: 'the relation' }],
         facts: [`\`${rel.name}\` is a relation of ${model} (${known.cls.file.path}:${rel.line}) that is loaded when it is read.`, `The list comes from \`${chain.replace(/\s+/g, ' ').trim().slice(0, 80)}\`, which does not load it.`, ...way.fact],
         assumptions: ['The list can hold many items.', ...(way.onPath ? [] : ['This code runs often. No request was found that leads to it.'])],

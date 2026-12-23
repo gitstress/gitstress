@@ -5796,6 +5796,16 @@ function laravelTables(p) {
         t.columns.set(first, column(first, { indexed: /->(?:unique|index|primary)\(/.test(chain) || !!old?.indexed, foreignKey: /->(?:constrained|references)\(/.test(chain) || !!old?.foreignKey, lowCardinality: /^(?:boolean|enum|tinyInteger)$/.test(kind) }));
       }
     }
+    for (const s of f.code.slice(0, end).matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX\b[^(;]*?\bON\s+[\\"`]*(\w+)[\\"`]*\s*(?:USING\s+\w+\s*)?\(([^()]*)\)/gi)) out.get(s[1])?.indexes.push({ name: "sql", cols: s[2].split(",").map((c2) => /\w+/.exec(c2)?.[0] ?? "") });
+    if (/->(?:index|unique)\(\s*\$|CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*(?:\$|['"]\s*\.)|Schema::(?:connection\([^)]*\)->)?table\(\s*\$[\s\S]*?->(?:index|unique)\(/i.test(f.code.slice(0, end))) {
+      const named = new Set([...f.code.matchAll(/['"](\w+)['"]/g)].map((x) => x[1]));
+      for (const n of named) {
+        const t = out.get(n);
+        if (t) {
+          for (const c2 of named) if (t.columns.has(c2)) t.indexes.push({ name: "dynamic", cols: [c2] });
+        }
+      }
+    }
   }
   return out;
 }
@@ -7893,6 +7903,10 @@ function sqlalchemyUnindexedFilter(files, tables) {
 // src/truth/rules/query_flow.ts
 var FRAMEWORK = { java: "spring", cs: "efcore", php: "laravel", rb: "rails" };
 var DEPTH = 3;
+var short = (s, n) => {
+  const t = s.replace(/\s*\n\s*/g, "").replace(/\s+/g, " ").trim() || "the collection";
+  return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t;
+};
 var esc = (s) => s.replace(/[^\w]/g, "\\$&");
 var asValue = /* @__PURE__ */ new Map();
 var mentions2 = (text2, names2) => {
@@ -7904,6 +7918,7 @@ var mentions2 = (text2, names2) => {
   return false;
 };
 var fixedSize = (source) => /^\s*(?:\[|new\s*(?:\w+)?\s*\[\s*\]\s*\{|%w|%i|array\s*\(|range\s*\(\s*\d+\s*,\s*\d+)|\b(?:List|Set)\.of\s*\(|\bArrays\.asList\s*\(|\.values\(\)\s*$|\bEnum\.GetValues|::cases\(\)|^\s*(?:self::|static::|\w+::)?[A-Z][A-Z\d_]+(?:\.\w+)?\s*$|^\s*\(?\d+\.\.\.?\d+/.test(source);
+var fewItems = (chain) => /(?:->|\.)(?:limit|take|Take|setMaxResults)\s*\(\s*(?:[1-9]|1\d|2[0-5])\s*\)/.test(chain);
 var batched = (item, source) => /^\$?(?:batch|chunk|page|slice|group|partition)\w*$/i.test(item) || /(?:chunk|partition|slice|batch|grouped|groupBy|in_groups)/i.test(source) || /^\$?(?:env|environment|locale|lang|language|type|kind|status|state|method|format|platform|provider|driver|channel|disk|guard|weekday|month|field|attribute|column|key|k|option|setting|permission|role|scope)$/i.test(item);
 function chainBefore(bare, end, stop, oneLine) {
   let i = end, depth = 0;
@@ -7920,7 +7935,7 @@ function chainBefore(bare, end, stop, oneLine) {
     if (depth > 0) continue;
     if (/[\w.$@:?!>&%\\-]/.test(c2) && !(c2 === ">" && bare[i - 2] === "=")) continue;
     if (/\s/.test(c2)) {
-      const next = /^\s*(\S)/.exec(bare.slice(i, end))?.[1];
+      const next = /^\s*(\S)/.exec(bare.slice(i, end + 2))?.[1];
       if (next === "." || next === "-" || next === "&" && oneLine) continue;
     }
     break;
@@ -7932,7 +7947,7 @@ function loopsOf(w, m) {
   if (m.open < 0) return out;
   const body = bare.slice(m.open, m.close);
   const push = (l) => {
-    if (l.to > l.from && !fixedSize(l.source) && !batched(l.item, l.source)) out.push({ sourceAt: l.at, ...l });
+    if (l.to > l.from && !fixedSize(l.source) && !fewItems(l.source) && !batched(l.item, l.source)) out.push({ sourceAt: l.at, ...l });
   };
   if (w.lang === "rb") {
     for (const x of body.matchAll(/\.(?:each|map|flat_map|each_with_index|find_each|each_with_object|collect|filter_map|sum|select|reject|index_with|to_h)(?:\([^()\n]*\))?[ \t]*(\{|do)[ \t]*\|[ \t]*\(?[ \t]*(\w+)[^|\n]*\|/g)) {
@@ -7995,7 +8010,7 @@ function pathTo(w, m, at = m.at) {
   if (!wit) return { onPath: false, often: false, rare: false, steps: [], fact: [] };
   const first = wit.steps[0];
   const rare = isLowTrafficPath(first.file) || wit.steps.some((s) => /(?:Schedul|Job|Task|Setting|Admin|Setup|Install|Import|Export|Migrat|Scan|Webhook|Backup|Cleanup|Solution|Sync(?!hron)|[bB]ulk|Destroy|destroy|[dD]elet|Remove|Restore|Upgrade|Provision)/.test(s.label));
-  return { onPath: !isLowTrafficPath(first.file), rare, often: !rare && /^(?:GET|ANY|route to) /.test(wit.address), steps: [{ ...first, label: `${wit.address} \u2192 ${first.label}` }, ...wit.steps.slice(1)], fact: [`A request to \`${wit.address}\` leads here: ${wit.steps.map((s) => `\`${s.label}\``).join(" \u2192 ")}.`] };
+  return { onPath: !isLowTrafficPath(first.file), rare, often: !rare && /^(?:GET|ANY|route to) /.test(wit.address), steps: [{ ...first, label: `${wit.address} \u2192 ${first.label}` }, ...wit.steps.slice(1)], fact: [`${wit.address.startsWith("route to ") ? "A route of the application" : `A request to \`${wit.address}\``} leads here: ${wit.steps.map((s) => `\`${s.label}\``).join(" \u2192 ")}.`] };
 }
 var shown = (w, s) => {
   const f = w.program.files.find((x) => x.path === s.file);
@@ -8020,7 +8035,7 @@ function queryInLoop(w) {
     if (seen2.has(key) || w.program.aside(m, l.at) === "cached" || w.program.aside(m, hit.at) === "cached") continue;
     seen2.add(key);
     const way2 = pathTo(w, m, l.at), hidden = hit.steps.length > 1, writes = WRITES.test(hit.db.what), last = hit.steps[hit.steps.length - 1];
-    const trace = [...way2.steps, { label: `for each ${l.item} of ${l.source.replace(/\s+/g, " ").slice(0, 40)}`, file: file.path, line: loopLine }, ...hit.steps];
+    const trace = [...way2.steps, { label: `for each ${l.item} of ${short(l.source, 40)}`, file: file.path, line: loopLine }, ...hit.steps];
     const f = {
       ruleId: `${FRAMEWORK[w.lang]}/query-in-loop`,
       severity: way2.onPath && !way2.rare && !writes ? "medium" : "low",
@@ -8032,7 +8047,7 @@ function queryInLoop(w) {
       trace,
       evidence: [{ file: file.path, line: loopLine, lines: snippet(file, loopLine), label: "loop" }, { file: file.path, line, lines: snippet(file, line), label: hidden ? "call for each item" : "query for each item" }, ...hidden ? hit.steps.slice(1).map((s) => shown(w, s)) : []],
       facts: [
-        `The loop over \`${l.source.replace(/\s+/g, " ").slice(0, 60)}\` hands \`${l.item}\` to ${hidden ? `\`${hit.steps[0].label}\`, and it reaches the query \`${hit.db.what}\` in ${last.file}:${last.line}` : `the query \`${hit.db.what}\``}.`,
+        `The loop over \`${short(l.source, 60)}\` hands \`${l.item}\` to ${hidden ? `\`${hit.steps[0].label}\`, and it reaches the query \`${hit.db.what}\` in ${last.file}:${last.line}` : `the query \`${hit.db.what}\``}.`,
         "Each query starts after the previous one has returned, so the loop takes the number of items \xD7 one round trip to the database.",
         ...way2.fact
       ],
@@ -8064,8 +8079,9 @@ function origin(w, m, l) {
     const s2 = w.lang === "php" ? /^\s*\\?(?:\w+\\)*([A-Z]\w*)::/.exec(text2) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text2);
     return s2 && w.models.has(s2[1]) ? { model: s2[1], chain: code2.slice(at2, at2 + text2.length) } : null;
   };
-  const direct = start(l.source, 0);
-  if (direct) return { model: direct.model, chain: l.source, after: "" };
+  const inHead = bare.indexOf(l.source, l.at), from = inHead >= 0 && inHead < l.from ? inHead : bare.lastIndexOf(l.source, l.at);
+  const direct = start(l.source, from);
+  if (direct) return { ...direct, after: "" };
   const name = /^(\$\w+|@?\w+)$/.exec(l.source)?.[1];
   if (!name) return null;
   const before = bare.slice(m.open, l.at), all = [...before.matchAll(new RegExp(`(?<![\\w.>])${esc(name)}\\s*=(?![=>])\\s*`, "g"))];
@@ -8099,7 +8115,7 @@ function lazyLoadInLoop(w) {
       if (!o) continue;
       model = o.model;
       chain = o.chain + o.after;
-      if (/Scope|scoped/.test(chain)) continue;
+      if (/Scope|scoped/.test(chain) || fewItems(chain)) continue;
     }
     const known = w.models.get(model), inside = cls.bare.slice(l.from, l.to);
     for (const rel of known.relations.values()) {
@@ -8118,7 +8134,7 @@ function lazyLoadInLoop(w) {
         file: file.path,
         line,
         symbol: m.name,
-        trace: [...way2.steps, { label: `for each ${l.item} of ${l.source.replace(/\s+/g, " ").slice(0, 40)}`, file: file.path, line: loopLine }, { label: `reads ${relation}, which sends a query`, file: file.path, line }],
+        trace: [...way2.steps, { label: `for each ${l.item} of ${short(l.source, 40)}`, file: file.path, line: loopLine }, { label: `reads ${relation}, which sends a query`, file: file.path, line }],
         evidence: [{ file: file.path, line: loopLine, lines: snippet(file, loopLine), label: "loop" }, { file: file.path, line, lines: snippet(file, line), label: "loads the relation" }, { file: known.cls.file.path, line: rel.line, lines: snippet(known.cls.file, rel.line), label: "the relation" }],
         facts: [`\`${rel.name}\` is a relation of ${model} (${known.cls.file.path}:${rel.line}) that is loaded when it is read.`, `The list comes from \`${chain.replace(/\s+/g, " ").trim().slice(0, 80)}\`, which does not load it.`, ...way2.fact],
         assumptions: ["The list can hold many items.", ...way2.onPath ? [] : ["This code runs often. No request was found that leads to it."]],
@@ -8228,13 +8244,14 @@ function outgoingCalls(w) {
           if (close < 0) continue;
           const after = /^\s*(?:\.ConfigureAwait\s*\(\s*false\s*\))?\s*\.\s*(Result\b|Wait\s*\(|GetAwaiter\s*\(\s*\)\s*\.\s*GetResult)/.exec(bare.slice(close + 1, close + 120));
           if (!after) continue;
+          const blocks = after[1].startsWith("Result") ? "Result" : after[1].startsWith("Wait") ? "Wait()" : "GetAwaiter().GetResult()";
           add(m, m.open + x.index, {
             ruleId: "dotnet/sync-over-async",
             severity: way2.rare ? "low" : "medium",
             certainty: "proven",
-            mark: `${x[1]}(\u2026).${after[1].replace(/\s*\($/, "()").split("(")[0]}`,
+            mark: `${x[1]}(\u2026).${blocks}`,
             title: `${x[1]}() blocks a thread until it is finished`,
-            facts: [`\`.${after[1].split(/[\s(]/)[0]}\` holds a thread of the pool while \`${x[1]}\` waits, and \`${x[1]}\` needs another one to go on.`],
+            facts: [`\`.${blocks}\` holds a thread of the pool while \`${x[1]}\` waits, and \`${x[1]}\` needs another one to go on.`],
             assumptions: ["Many requests run at the same time."],
             impact: "Each request takes two threads instead of none. When the pool is used up, new threads come at one or two per second, and every request of the server waits.",
             fix: { summary: "Make the method async and await the call.", code: `await ${x[1]}(\u2026)` },
@@ -9373,8 +9390,9 @@ function code(f) {
   return some.map((l) => ({ ...l, text: l.text.slice(Number.isFinite(indent) ? indent : 0) }));
 }
 function way(f) {
-  const stops = (f.trace ?? []).filter((s) => !/^(?:for each|searches) /.test(s.label)).flatMap((s) => s.label.split(" \u2192 ")).map((s) => s.replace(/\(.*$/, "()"));
+  const stops = (f.trace ?? []).filter((s) => !/^(?:for each|searches) /.test(s.label)).flatMap((s) => s.label.split(" \u2192 ")).filter((s) => !s.startsWith("route to ")).map((s) => s.replace(/\(.*$/, "()"));
   if (!f.trace?.[0]?.label.includes(" \u2192 ")) return "";
+  if (stops.length < 2) return "";
   return (stops.length > 5 ? [...stops.slice(0, 2), "\u2026", ...stops.slice(-2)] : stops).join(" \u2192 ");
 }
 var unread = (r) => r.coverage.unreadLanguages.slice(0, 2).map((l) => `${l.name} (${l.files} ${l.files === 1 ? "file" : "files"})`).join(" and ");

@@ -9,7 +9,6 @@ Point it at a repo. Get the exact line, the proof and the fix.
 
 [![npm](https://img.shields.io/npm/v/gitstress.svg?color=1c1b1a&label=npm)](https://www.npmjs.com/package/gitstress)
 [![CI](https://github.com/gitstress/gitstress/actions/workflows/ci.yml/badge.svg)](https://github.com/gitstress/gitstress/actions/workflows/ci.yml)
-[![GitStress](https://gitstress.com/api/badge/gitstress/gitstress)](https://gitstress.com/gitstress/gitstress)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-1c1b1a.svg)](LICENSE)
 
 <a href="https://gitstress.com"><img src="docs/media/website.webp" width="960" alt="Typing a repository on gitstress.com: requests queue behind a query without an index, the fix clears the queue, and each question about it is answered below"></a>

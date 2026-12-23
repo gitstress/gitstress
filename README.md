@@ -12,7 +12,7 @@ Point it at a repo. Get the exact line, the proof and the fix.
 [![GitStress](https://gitstress.com/api/badge/gitstress/gitstress)](https://gitstress.com/gitstress/gitstress)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-1c1b1a.svg)](LICENSE)
 
-<a href="https://gitstress.com"><img src="docs/media/website.webp" width="860" alt="Typing a repository on gitstress.com: the scan reads its files, finds a query without an index and shows the fix"></a>
+<a href="https://gitstress.com"><img src="docs/media/website.webp" width="960" alt="Typing a repository on gitstress.com: requests queue behind a query without an index, the fix clears the queue, and each question about it is answered below"></a>
 
 **[Try it in your browser](https://gitstress.com)**, or replace `hub` with `stress` in any GitHub URL.
 

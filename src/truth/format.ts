@@ -1,3 +1,4 @@
+import { unread } from './format_brief';
 import type { MeasureResult, Stage } from './measure';
 import type { Finding, ScanResult } from './types';
 
@@ -20,6 +21,8 @@ export function renderScan(r: ScanResult): string {
 
   if (!r.findings.length && since) {
     out.push(c('32', since.files ? 'This change adds no findings.' : 'No source files changed.'));
+  } else if (!r.findings.length && (r.coverage.mostlyUnread || !r.filesScanned)) {
+    out.push(c('33', 'Cannot judge this project: most of its code is in a language that no rule reads.'));
   } else if (!r.findings.length) {
     out.push(c('32', 'No proven concurrency problems found by the current rules.'));
     out.push(dim('That is not a capacity guarantee. See "Not covered" below, and measure the running service.'));
@@ -67,6 +70,7 @@ export function renderScan(r: ScanResult): string {
   out.push('');
   const high = r.findings.filter(f => f.severity === 'high').length;
   const hidden = [r.suppressed ? `${r.suppressed} silenced by gitstress-ignore` : '', r.baselined ? `${r.baselined} in baseline` : ''].filter(Boolean);
+  if (r.coverage.mostlyUnread) out.push(`Mostly not read: ${unread(r)}.`);
   if (r.coverage.databaseUnchecked) {
     const how = [r.coverage.unreadLibraries.join(', '), r.coverage.sqlStatements ? plural(r.coverage.sqlStatements, 'SQL statement') : ''].filter(Boolean).join(' and ');
     out.push(`Database not checked: this code uses ${how}, which no rule reads yet. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);

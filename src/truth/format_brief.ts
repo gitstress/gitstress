@@ -35,12 +35,15 @@ function code(f: Finding): Array<{ n: string; text: string; hit: boolean }> {
   return some.map(l => ({ ...l, text: l.text.slice(Number.isFinite(indent) ? indent : 0) }));
 }
 
+/** "Java (41 files) and Kotlin (3 files)" */
+export const unread = (r: ScanResult): string => r.coverage.unreadLanguages.slice(0, 2).map(l => `${l.name} (${l.files} ${l.files === 1 ? 'file' : 'files'})`).join(' and ');
+
 /** One screen: what was found, where, why it matters and what to do. `renderScan` is the full report. */
 export function renderBrief(r: ScanResult, o: BriefOptions = {}): string {
   const c = (style: string, s: string) => (o.color ? `\x1b[${style}m${s}\x1b[0m` : s);
   const width = Math.max(50, Math.min(o.columns ?? 80, 96)), room = width - 12, out: string[] = [''];
   const count = (s: Severity) => r.findings.filter(f => f.severity === s).length;
-  const facts = [`${r.filesScanned} files`, `${r.rules.length} rules`, o.seconds === undefined ? '' : `${o.seconds.toFixed(1)} s`].filter(Boolean).join(', ');
+  const facts = [`${r.filesScanned} ${r.filesScanned === 1 ? 'file' : 'files'}`, `${r.rules.length} rules`, o.seconds === undefined ? '' : `${o.seconds.toFixed(1)} s`].filter(Boolean).join(', ');
   out.push(`  ${c('1', r.target === '.' ? 'This folder' : r.target)}  ${c('90', r.changedSince ? `changes since ${r.changedSince.ref}` : facts)}`, '');
 
   const total = r.findings.length;
@@ -48,7 +51,8 @@ export function renderBrief(r: ScanResult, o: BriefOptions = {}): string {
     const marks = LEVELS.flatMap(s => Array<string>(count(s)).fill(c(MARK[s][0], MARK[s][1]))), fit = width - 4;
     out.push(`  ${marks.slice(0, fit).join('')}${marks.length > fit ? '…' : ''}`);
     out.push(`  ${c('1', `${total} ${r.changedSince ? 'new ' : ''}${total === 1 ? 'problem' : 'problems'}`)}  ${LEVELS.filter(count).map(s => c(MARK[s][0], `${count(s)} ${s}`)).join('  ')}`);
-  } else out.push(`  ${c('1;32', r.coverage.databaseUnchecked ? 'Nothing found, but not everything was checked' : r.changedSince ? 'This change adds no problems' : 'No problems found')}`);
+  } else if (!r.changedSince && (r.coverage.mostlyUnread || !r.filesScanned)) out.push(`  ${c('1;33', 'Cannot judge this project')}`);
+  else out.push(`  ${c('1;32', r.coverage.databaseUnchecked ? 'Nothing found, but not everything was checked' : r.changedSince ? 'This change adds no problems' : 'No problems found')}`);
 
   const show = o.show ?? 3;
   r.findings.slice(0, show).forEach((f, i) => {
@@ -67,6 +71,8 @@ export function renderBrief(r: ScanResult, o: BriefOptions = {}): string {
   out.push('', `  ${c('90', '─'.repeat(width - 4))}`, '');
   const say = (text: string, style = '90') => wrap(text, width - 4).forEach(t => out.push(`  ${c(style, t)}`));
   if (total > show) say(`And ${total - show} more.`);
+  if (r.changedSince) { /* only the change was looked at */ } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Go and Python.`, '33');
+  else if (!r.filesScanned) say('There is no TypeScript, JavaScript, Go or Python code here, and nothing else is read.', '33');
   if (r.coverage.databaseUnchecked) {
     const how = [r.coverage.unreadLibraries.join(', '), r.coverage.sqlStatements ? `${r.coverage.sqlStatements} handwritten SQL ${r.coverage.sqlStatements === 1 ? 'query' : 'queries'}` : ''].filter(Boolean).join(' and ');
     say(`Database not checked: ${how}, which no rule can read yet.`, '33');

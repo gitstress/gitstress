@@ -5083,7 +5083,9 @@ var UNREAD = [
   ["Tortoise ORM", "py", /^\s*(?:from|import)\s+tortoise\b/m],
   ["MongoEngine", "py", /^\s*(?:from|import)\s+mongoengine\b/m]
 ];
-function coverageOf(files, schemas, rules) {
+var LANGUAGES = { java: "Java", kt: "Kotlin", scala: "Scala", groovy: "Groovy", clj: "Clojure", php: "PHP", rb: "Ruby", rs: "Rust", cs: "C#", fs: "F#", vb: "Visual Basic", ex: "Elixir", exs: "Elixir", erl: "Erlang", c: "C", cc: "C++", cpp: "C++", cxx: "C++", swift: "Swift", dart: "Dart", zig: "Zig", hs: "Haskell", lua: "Lua", pl: "Perl", cr: "Crystal", ml: "OCaml", nim: "Nim" };
+var unreadLanguage = (path6) => LANGUAGES[/\.(\w+)$/.exec(path6)?.[1].toLowerCase() ?? ""] ?? null;
+function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map()) {
   const langs = new Set(files.map((f) => f.lang));
   const applies = (id) => {
     const [family] = id.split("/");
@@ -5092,23 +5094,26 @@ function coverageOf(files, schemas, rules) {
   };
   let sqlStatements = 0;
   let sqlExample = null;
-  const unread = /* @__PURE__ */ new Set();
+  const unread2 = /* @__PURE__ */ new Set();
   for (const f of files) {
     if (isNonServingPath(f.path)) continue;
-    for (const [name, lang, pattern] of UNREAD) if (f.lang === lang && !unread.has(name) && pattern.test(f.code)) unread.add(name);
+    for (const [name, lang, pattern] of UNREAD) if (f.lang === lang && !unread2.has(name) && pattern.test(f.code)) unread2.add(name);
     for (const m of f.code.matchAll(SQL)) {
       sqlStatements++;
       sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
     }
   }
+  const unreadLanguages = [...unreadFiles].map(([name, n]) => ({ name, files: n })).sort((a, b) => b.files - a.files), readable = files.filter((f) => f.lang === "ts" || f.lang === "go" || f.lang === "py").length;
   return {
+    unreadLanguages,
+    mostlyUnread: unreadLanguages.reduce((n, l) => n + l.files, 0) > readable,
     rulesApplied: rules.filter(applies),
     schemas,
     sqlStatements,
     sqlExample,
-    unreadLibraries: [...unread],
+    unreadLibraries: [...unread2],
     // a handful of statements next to a schema we read is normal; without one, the queries went unchecked
-    databaseUnchecked: schemas.length === 0 && (sqlStatements >= 5 || unread.size > 0)
+    databaseUnchecked: schemas.length === 0 && (sqlStatements >= 5 || unread2.size > 0)
   };
 }
 
@@ -7309,7 +7314,7 @@ function scanFiles(target, input, opts = {}) {
   const langs = new Set(files.map((f) => f.lang));
   const missing = ["ts", "go", "py"].filter((l) => !langs.has(l));
   const schemas = [prisma && "Prisma", drizzle.size && "Drizzle", django.size && "Django", sqlalchemy.size && "SQLAlchemy"].filter((s) => Boolean(s));
-  const coverage = coverageOf(files, schemas, opts.rules ?? RULES);
+  const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles);
   const limits = [
     "Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.",
     `Languages covered: TypeScript/JavaScript, Go, Python.${missing.length ? ` No ${missing.join("/")} files found.` : ""}`,
@@ -7341,7 +7346,11 @@ function shouldKeep(rel, size) {
   }
   return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || /\.sql$/i.test(rel) && isMigrationPath(rel);
 }
-function collectDirectory(root) {
+function noteUnread(rel, into) {
+  const name = unreadLanguage(rel);
+  if (name && !isTestPath(rel) && !rel.split("/").slice(0, -1).some((seg) => SKIP_DIRS.has(seg) || seg.startsWith(".") || /^(?:tests?|specs?)$/i.test(seg))) into.set(name, (into.get(name) ?? 0) + 1);
+}
+function collectDirectory(root, unreadFiles) {
   const out = [];
   const rootReal = fs2.realpathSync(root);
   const walk = (dir, depth) => {
@@ -7361,6 +7370,7 @@ function collectDirectory(root) {
         walk(full, depth + 1);
         continue;
       }
+      if (unreadFiles) noteUnread(rel, unreadFiles);
       try {
         if (!shouldKeep(rel, fs2.statSync(full).size)) continue;
         out.push({ path: rel, content: fs2.readFileSync(full, "utf8") });
@@ -7372,11 +7382,16 @@ function collectDirectory(root) {
   return out;
 }
 function scanDirectory(dir, label = dir, opts = {}) {
-  return scanFiles(label, collectDirectory(dir), opts);
+  const unreadFiles = /* @__PURE__ */ new Map(), files = collectDirectory(dir, unreadFiles);
+  return scanFiles(label, files, { ...opts, unreadFiles });
 }
 async function scanGitHubRepo(owner, repo, opts = {}) {
-  const archive = await fetchRepoTarball(owner, repo, { ref: opts.ref, token: opts.token, keep: shouldKeep, timeoutMs: opts.timeoutMs });
-  const result = scanFiles(`${owner}/${repo}`, archive.files, opts);
+  const unreadFiles = /* @__PURE__ */ new Map();
+  const archive = await fetchRepoTarball(owner, repo, { ref: opts.ref, token: opts.token, keep: (rel, size) => {
+    noteUnread(rel, unreadFiles);
+    return shouldKeep(rel, size);
+  }, timeoutMs: opts.timeoutMs });
+  const result = scanFiles(`${owner}/${repo}`, archive.files, { ...opts, unreadFiles });
   result.commit = archive.sha;
   result.repoUrl = `https://github.com/${owner}/${repo}`;
   return result;
@@ -7695,18 +7710,20 @@ function code(f) {
   const indent = Math.min(...some.filter((l) => l.text).map((l) => l.text.search(/\S/)));
   return some.map((l) => ({ ...l, text: l.text.slice(Number.isFinite(indent) ? indent : 0) }));
 }
+var unread = (r) => r.coverage.unreadLanguages.slice(0, 2).map((l) => `${l.name} (${l.files} ${l.files === 1 ? "file" : "files"})`).join(" and ");
 function renderBrief(r, o = {}) {
   const c2 = (style, s) => o.color ? `\x1B[${style}m${s}\x1B[0m` : s;
   const width = Math.max(50, Math.min(o.columns ?? 80, 96)), room = width - 12, out = [""];
   const count = (s) => r.findings.filter((f) => f.severity === s).length;
-  const facts = [`${r.filesScanned} files`, `${r.rules.length} rules`, o.seconds === void 0 ? "" : `${o.seconds.toFixed(1)} s`].filter(Boolean).join(", ");
+  const facts = [`${r.filesScanned} ${r.filesScanned === 1 ? "file" : "files"}`, `${r.rules.length} rules`, o.seconds === void 0 ? "" : `${o.seconds.toFixed(1)} s`].filter(Boolean).join(", ");
   out.push(`  ${c2("1", r.target === "." ? "This folder" : r.target)}  ${c2("90", r.changedSince ? `changes since ${r.changedSince.ref}` : facts)}`, "");
   const total = r.findings.length;
   if (total) {
     const marks = LEVELS.flatMap((s) => Array(count(s)).fill(c2(MARK[s][0], MARK[s][1]))), fit = width - 4;
     out.push(`  ${marks.slice(0, fit).join("")}${marks.length > fit ? "\u2026" : ""}`);
     out.push(`  ${c2("1", `${total} ${r.changedSince ? "new " : ""}${total === 1 ? "problem" : "problems"}`)}  ${LEVELS.filter(count).map((s) => c2(MARK[s][0], `${count(s)} ${s}`)).join("  ")}`);
-  } else out.push(`  ${c2("1;32", r.coverage.databaseUnchecked ? "Nothing found, but not everything was checked" : r.changedSince ? "This change adds no problems" : "No problems found")}`);
+  } else if (!r.changedSince && (r.coverage.mostlyUnread || !r.filesScanned)) out.push(`  ${c2("1;33", "Cannot judge this project")}`);
+  else out.push(`  ${c2("1;32", r.coverage.databaseUnchecked ? "Nothing found, but not everything was checked" : r.changedSince ? "This change adds no problems" : "No problems found")}`);
   const show = o.show ?? 3;
   r.findings.slice(0, show).forEach((f, i) => {
     const title = wrap(f.title, room), label2 = f.severity.toUpperCase();
@@ -7723,6 +7740,9 @@ function renderBrief(r, o = {}) {
   out.push("", `  ${c2("90", "\u2500".repeat(width - 4))}`, "");
   const say = (text2, style = "90") => wrap(text2, width - 4).forEach((t) => out.push(`  ${c2(style, t)}`));
   if (total > show) say(`And ${total - show} more.`);
+  if (r.changedSince) {
+  } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Go and Python.`, "33");
+  else if (!r.filesScanned) say("There is no TypeScript, JavaScript, Go or Python code here, and nothing else is read.", "33");
   if (r.coverage.databaseUnchecked) {
     const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? `${r.coverage.sqlStatements} handwritten SQL ${r.coverage.sqlStatements === 1 ? "query" : "queries"}` : ""].filter(Boolean).join(" and ");
     say(`Database not checked: ${how}, which no rule can read yet.`, "33");
@@ -7751,6 +7771,8 @@ function renderScan(r) {
   out.push("");
   if (!r.findings.length && since) {
     out.push(c("32", since.files ? "This change adds no findings." : "No source files changed."));
+  } else if (!r.findings.length && (r.coverage.mostlyUnread || !r.filesScanned)) {
+    out.push(c("33", "Cannot judge this project: most of its code is in a language that no rule reads."));
   } else if (!r.findings.length) {
     out.push(c("32", "No proven concurrency problems found by the current rules."));
     out.push(dim('That is not a capacity guarantee. See "Not covered" below, and measure the running service.'));
@@ -7794,6 +7816,7 @@ function renderScan(r) {
   out.push("");
   const high = r.findings.filter((f) => f.severity === "high").length;
   const hidden = [r.suppressed ? `${r.suppressed} silenced by gitstress-ignore` : "", r.baselined ? `${r.baselined} in baseline` : ""].filter(Boolean);
+  if (r.coverage.mostlyUnread) out.push(`Mostly not read: ${unread(r)}.`);
   if (r.coverage.databaseUnchecked) {
     const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? plural(r.coverage.sqlStatements, "SQL statement") : ""].filter(Boolean).join(" and ");
     out.push(`Database not checked: this code uses ${how}, which no rule reads yet. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);

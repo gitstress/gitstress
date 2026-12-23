@@ -58,6 +58,10 @@ export interface Coverage {
   sqlExample: { file: string; line: number } | null;
   /** Database libraries in use that no rule reads. */
   unreadLibraries: string[];
+  /** Languages in the repository that no rule reads, most files first. */
+  unreadLanguages: Array<{ name: string; files: number }>;
+  /** Most of its code is in such languages: finding nothing says nothing about it. */
+  mostlyUnread: boolean;
   /** The repository talks to a database, and none of its queries could be checked for missing indexes. */
   databaseUnchecked: boolean;
 }

@@ -7,7 +7,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { findCapacityInputs } from './capacity';
-import { coverageOf } from './coverage';
+import { coverageOf, unreadLanguage } from './coverage';
 import { applyMigrationIndexes, isMigrationPath } from './migration_indexes';
 import { parseDjango, parseDrizzle, parseSqlAlchemy } from './orm_schemas';
 import { parsePrismaSchema } from './prisma_schema';
@@ -35,6 +35,8 @@ const CONFIG_FILE = /(^|\/)(\.env\.example|\.env\.sample|docker-compose[^/]*\.ya
 const MAX_BYTES = 512 * 1024;
 
 export interface ScanOptions {
+  /** Source files in languages no rule reads, by language; counted while collecting the files. */
+  unreadFiles?: Map<string, number>;
   /** Fingerprints to hide (from a baseline file). */
   baseline?: Set<string>;
   /** Only run these rule ids. */
@@ -123,7 +125,7 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
   const langs = new Set(files.map(f => f.lang));
   const missing = ['ts', 'go', 'py'].filter(l => !langs.has(l as any));
   const schemas = [prisma && 'Prisma', drizzle.size && 'Drizzle', django.size && 'Django', sqlalchemy.size && 'SQLAlchemy'].filter((s): s is string => Boolean(s));
-  const coverage = coverageOf(files, schemas, opts.rules ?? RULES);
+  const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles);
   const limits = [
     'Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.',
     `Languages covered: TypeScript/JavaScript, Go, Python.${missing.length ? ` No ${missing.join('/')} files found.` : ''}`,
@@ -159,7 +161,13 @@ export function shouldKeep(rel: string, size: number): boolean {
   return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || (/\.sql$/i.test(rel) && isMigrationPath(rel));
 }
 
-export function collectDirectory(root: string): Array<{ path: string; content: string }> {
+/** Counts the source files of other languages, outside of dependencies and tests. */
+function noteUnread(rel: string, into: Map<string, number>) {
+  const name = unreadLanguage(rel);
+  if (name && !isTestPath(rel) && !rel.split('/').slice(0, -1).some(seg => SKIP_DIRS.has(seg) || seg.startsWith('.') || /^(?:tests?|specs?)$/i.test(seg))) into.set(name, (into.get(name) ?? 0) + 1);
+}
+
+export function collectDirectory(root: string, unreadFiles?: Map<string, number>): Array<{ path: string; content: string }> {
   const out: Array<{ path: string; content: string }> = [];
   const rootReal = fs.realpathSync(root);
   const walk = (dir: string, depth: number) => {
@@ -175,6 +183,7 @@ export function collectDirectory(root: string): Array<{ path: string; content: s
         walk(full, depth + 1);
         continue;
       }
+      if (unreadFiles) noteUnread(rel, unreadFiles);
       try {
         if (!shouldKeep(rel, fs.statSync(full).size)) continue;
         out.push({ path: rel, content: fs.readFileSync(full, 'utf8') });
@@ -186,13 +195,15 @@ export function collectDirectory(root: string): Array<{ path: string; content: s
 }
 
 export function scanDirectory(dir: string, label = dir, opts: ScanOptions = {}): ScanResult {
-  return scanFiles(label, collectDirectory(dir), opts);
+  const unreadFiles = new Map<string, number>(), files = collectDirectory(dir, unreadFiles);
+  return scanFiles(label, files, { ...opts, unreadFiles });
 }
 
 /** Download a GitHub repo archive (public, or private with a token) and scan all of it. */
 export async function scanGitHubRepo(owner: string, repo: string, opts: { ref?: string; token?: string; timeoutMs?: number } & ScanOptions = {}): Promise<ScanResult> {
-  const archive = await fetchRepoTarball(owner, repo, { ref: opts.ref, token: opts.token, keep: shouldKeep, timeoutMs: opts.timeoutMs });
-  const result = scanFiles(`${owner}/${repo}`, archive.files, opts);
+  const unreadFiles = new Map<string, number>();
+  const archive = await fetchRepoTarball(owner, repo, { ref: opts.ref, token: opts.token, keep: (rel, size) => { noteUnread(rel, unreadFiles); return shouldKeep(rel, size); }, timeoutMs: opts.timeoutMs });
+  const result = scanFiles(`${owner}/${repo}`, archive.files, { ...opts, unreadFiles });
   result.commit = archive.sha;
   result.repoUrl = `https://github.com/${owner}/${repo}`;
   return result;

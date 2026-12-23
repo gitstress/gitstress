@@ -9,6 +9,7 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { firstSentence, renderBrief, wrap } from '../src/truth/format_brief';
+import { renderScan } from '../src/truth/format';
 import { compare, summarize } from '../src/truth/measure_compare';
 import { readBaseline, toBaseline, toGithubAnnotations, toSarif } from '../src/truth/report_formats';
 import { scanFiles } from '../src/truth/scan';
@@ -49,6 +50,13 @@ assert.match(brief, /gitstress \. --details/);
 assert.match(renderBrief(scanFiles('.', [{ path: 'a.go', content: 'package a\n' }])), /No problems found/);
 const sql = Array.from({ length: 6 }, (_, i) => `const q${i} = "SELECT * FROM t WHERE a = ${i}"`).join('\n');
 assert.match(renderBrief(scanFiles('.', [{ path: 'a.go', content: `package a\n${sql}\n` }])), /not everything was checked[\s\S]*6 handwritten SQL queries/);
+// Code that nobody read must not look clean
+const java = scanFiles('demo', [{ path: 'gulpfile.js', content: 'module.exports = 1;\n' }], { unreadFiles: new Map([['Kotlin', 2], ['Java', 40]]) });
+assert.deepStrictEqual(java.coverage.unreadLanguages[0], { name: 'Java', files: 40 });
+for (const text of [renderBrief(java), renderScan(java), renderBrief(scanFiles('demo', []))]) { assert.match(text, /Cannot judge this project/); assert.ok(!/No (?:proven concurrency )?problems found/.test(text)); }
+assert.match(renderBrief(java), /Java \(40 files\) and Kotlin \(2 files\)/);
+const mixed = scanFiles('demo', [{ path: 'main.go', content: SRC }], { unreadFiles: new Map([['C', 1]]) });
+assert.strictEqual(mixed.coverage.mostlyUnread, false);
 assert.deepStrictEqual(wrap('aa bb cc', 5), ['aa bb', 'cc']);
 assert.strictEqual(firstSentence('Use http.Server with e.g. a timeout. Then test.'), 'Use http.Server with e.g. a timeout.');
 
@@ -86,6 +94,9 @@ assert.strictEqual(cli('.', '--write-baseline', 'base.json').status, 0);
 assert.strictEqual(cli('.', '--baseline', 'base.json', '--fail-on', 'low').status, 0, 'baselined findings do not fail');
 assert.strictEqual(cli('.', '--rules', 'no/such-rule').status, 2);
 assert.ok(/go\/blocking-under-lock/.test(cli('rules').stdout));
+fs.mkdirSync(path.join(tmp, 'j', 'src', 'test'), { recursive: true });
+for (const f of ['src/A.java', 'src/B.java', 'src/test/T.java']) fs.writeFileSync(path.join(tmp, 'j', f), 'class A {}\n');
+assert.match(cli('j', '--brief').stdout, /Cannot judge this project[\s\S]*Java \(2 files\)/);
 fs.rmSync(tmp, { recursive: true, force: true });
 
 console.log('\x1b[32m✔ formats, baseline, comparison and CLI exit-code tests passed\x1b[0m');

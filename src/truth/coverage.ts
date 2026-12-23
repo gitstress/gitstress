@@ -19,7 +19,11 @@ const UNREAD: Array<[name: string, lang: SourceFile['lang'], pattern: RegExp]> =
   ['Peewee', 'py', /^\s*(?:from|import)\s+peewee\b/m], ['Tortoise ORM', 'py', /^\s*(?:from|import)\s+tortoise\b/m], ['MongoEngine', 'py', /^\s*(?:from|import)\s+mongoengine\b/m]
 ];
 
-export function coverageOf(files: SourceFile[], schemas: string[], rules: string[]): Coverage {
+const LANGUAGES: Record<string, string> = { java: 'Java', kt: 'Kotlin', scala: 'Scala', groovy: 'Groovy', clj: 'Clojure', php: 'PHP', rb: 'Ruby', rs: 'Rust', cs: 'C#', fs: 'F#', vb: 'Visual Basic', ex: 'Elixir', exs: 'Elixir', erl: 'Erlang', c: 'C', cc: 'C++', cpp: 'C++', cxx: 'C++', swift: 'Swift', dart: 'Dart', zig: 'Zig', hs: 'Haskell', lua: 'Lua', pl: 'Perl', cr: 'Crystal', ml: 'OCaml', nim: 'Nim' };
+/** The language of a source file that no rule reads, or null. */
+export const unreadLanguage = (path: string): string | null => LANGUAGES[/\.(\w+)$/.exec(path)?.[1].toLowerCase() ?? ''] ?? null;
+
+export function coverageOf(files: SourceFile[], schemas: string[], rules: string[], unreadFiles: Map<string, number> = new Map()): Coverage {
   const langs = new Set(files.map(f => f.lang));
   const applies = (id: string): boolean => {
     const [family] = id.split('/');
@@ -38,7 +42,10 @@ export function coverageOf(files: SourceFile[], schemas: string[], rules: string
       sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
     }
   }
+  const unreadLanguages = [...unreadFiles].map(([name, n]) => ({ name, files: n })).sort((a, b) => b.files - a.files), readable = files.filter(f => f.lang === 'ts' || f.lang === 'go' || f.lang === 'py').length;
   return {
+    unreadLanguages,
+    mostlyUnread: unreadLanguages.reduce((n, l) => n + l.files, 0) > readable,
     rulesApplied: rules.filter(applies),
     schemas,
     sqlStatements,

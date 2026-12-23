@@ -237,12 +237,19 @@ Run `gitstress --help` for every flag, and `gitstress rules` for the rule list. 
 ## Limits
 
 - Static scan: no table sizes, traffic, latency or deployed config. It finds where code will break, not how many users it takes.
-- No call graph across files: a helper in another file that a handler calls is treated as off the request path (lower severity, never a missed finding for the index rules).
-- Not yet covered: TypeORM, Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class or mixin; Rust, PHP, Ruby, Java, Elixir.
+- Calls are followed across files in Java, C#, PHP and Ruby. In TypeScript, Python and Go a helper in another file counts as off the request path (lower severity, never a missed finding for the index rules).
+- Not yet covered: Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class or mixin; Rust, Kotlin, Elixir.
+- It is sometimes wrong. [These are the findings we checked](https://gitstress.com/benchmark), with every mistake.
 - `measure` tests one endpoint at a time from one machine. Production capacity also depends on replicas, the database shared across them, and traffic mix.
 
 ## Contributing
 
 A wrong finding is the most useful bug report: [tell us the line](https://github.com/gitstress/gitstress/issues). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md) and run `npm test`.
+
+## Support
+
+GitStress is free. If it saved you an evening:
+
+<a href="https://buymeacoffee.com/kilopal"><img src="docs/media/coffee.svg" width="232" height="60" alt="Buy me a coffee"></a>
 
 [Apache-2.0](LICENSE)

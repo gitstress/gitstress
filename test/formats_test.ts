@@ -8,6 +8,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { firstSentence, renderBrief, wrap } from '../src/truth/format_brief';
 import { compare, summarize } from '../src/truth/measure_compare';
 import { readBaseline, toBaseline, toGithubAnnotations, toSarif } from '../src/truth/report_formats';
 import { scanFiles } from '../src/truth/scan';
@@ -36,6 +37,21 @@ assert.strictEqual(ann.length, result.findings.length);
 assert.ok(ann.every(l => /^::(error|warning|notice) file=main\.go,line=\d+,title=/.test(l)), ann.join('\n'));
 assert.ok(ann.every(l => !l.slice(2).split('::')[0].includes('\n')));
 
+// The short view: one screen, no colour codes unless asked, never wider than the terminal
+const brief = renderBrief(result, { columns: 80, show: 1, command: 'gitstress .', seconds: 1 });
+assert.ok(!brief.includes('\x1b['), 'no colours by default');
+assert.ok(renderBrief(result, { color: true }).includes('\x1b[1;31m'), 'high is red');
+assert.ok(brief.split('\n').every(l => l.length <= 80), 'fits 80 columns');
+assert.match(brief, new RegExp(`${result.findings.length} problems`));
+assert.match(brief, new RegExp(`main\\.go:${result.findings[0].line}\n`));
+assert.match(brief, new RegExp(`And ${result.findings.length - 1} more\\.`));
+assert.match(brief, /gitstress \. --details/);
+assert.match(renderBrief(scanFiles('.', [{ path: 'a.go', content: 'package a\n' }])), /No problems found/);
+const sql = Array.from({ length: 6 }, (_, i) => `const q${i} = "SELECT * FROM t WHERE a = ${i}"`).join('\n');
+assert.match(renderBrief(scanFiles('.', [{ path: 'a.go', content: `package a\n${sql}\n` }])), /not everything was checked[\s\S]*6 handwritten SQL queries/);
+assert.deepStrictEqual(wrap('aa bb cc', 5), ['aa bb', 'cc']);
+assert.strictEqual(firstSentence('Use http.Server with e.g. a timeout. Then test.'), 'Use http.Server with e.g. a timeout.');
+
 // Baseline round trip hides exactly the recorded findings
 const baseline = readBaseline(JSON.stringify(toBaseline(result)));
 const again = scanFiles('demo', [{ path: 'main.go', content: SRC + 'func Other() {\n\thttp.Get("http://x")\n}\n' }], { baseline });
@@ -61,6 +77,8 @@ const probe = cli('--version');
 assert.strictEqual(probe.status, 0, `CLI must start: ${probe.stderr}`);
 assert.strictEqual(cli('.', '--fail-on', 'high').status, 1, 'high finding fails the build');
 assert.strictEqual(cli('.').status, 0, 'no gate by default');
+assert.match(cli('.').stdout, /Proven:/, 'pipes and agents get the full report');
+assert.match(cli('.', '--brief').stdout, /--details/);
 const s = cli('.', '--format', 'sarif', '--output', 'out.sarif');
 assert.strictEqual(s.status, 0, s.stderr);
 assert.strictEqual(JSON.parse(fs.readFileSync(path.join(tmp, 'out.sarif'), 'utf8')).version, '2.1.0');

@@ -4908,16 +4908,16 @@ function skipString(src, start, quote) {
   return src.length;
 }
 var PAIRS = { "(": ")", "{": "}", "[": "]" };
-function matchBracket(code, open) {
-  const opener = code[open];
+function matchBracket(code2, open) {
+  const opener = code2[open];
   const closer = PAIRS[opener];
   if (!closer) return -1;
   let depth = 0;
   let i = open;
-  while (i < code.length) {
-    const c2 = code[i];
+  while (i < code2.length) {
+    const c2 = code2[i];
     if (c2 === '"' || c2 === "'" || c2 === "`") {
-      i = skipString(code, i, c2);
+      i = skipString(code2, i, c2);
       continue;
     }
     if (c2 === opener) depth++;
@@ -4929,9 +4929,9 @@ function matchBracket(code, open) {
   }
   return -1;
 }
-function lineAt(code, offset) {
+function lineAt(code2, offset) {
   let line = 1;
-  for (let i = 0; i < offset && i < code.length; i++) if (code[i] === "\n") line++;
+  for (let i = 0; i < offset && i < code2.length; i++) if (code2[i] === "\n") line++;
   return line;
 }
 function snippet(file, line, before = 0, after = 0) {
@@ -4942,15 +4942,15 @@ function snippet(file, line, before = 0, after = 0) {
   }
   return out;
 }
-function objectKeys(code, open) {
-  const close = matchBracket(code, open);
+function objectKeys(code2, open) {
+  const close = matchBracket(code2, open);
   if (close < 0) return null;
   const keys = [];
   let i = open + 1;
   let depth = 0;
   let segStart = i;
   const flush = (end) => {
-    const seg = code.slice(segStart, end);
+    const seg = code2.slice(segStart, end);
     const trimmed = seg.trim();
     if (!trimmed) return true;
     if (trimmed.startsWith("...") || trimmed.startsWith("[")) return false;
@@ -4961,9 +4961,9 @@ function objectKeys(code, open) {
     return true;
   };
   while (i < close) {
-    const c2 = code[i];
+    const c2 = code2[i];
     if (c2 === '"' || c2 === "'" || c2 === "`") {
-      i = skipString(code, i, c2);
+      i = skipString(code2, i, c2);
       continue;
     }
     if (c2 === "(" || c2 === "{" || c2 === "[") depth++;
@@ -5014,20 +5014,20 @@ function findCapacityInputs(files, prisma) {
     }
   }
   for (const f of files) {
-    const code = f.code;
-    if (f.lang === "ts" && /from\s+['"]pg['"]|require\(\s*['"]pg['"]\s*\)/.test(code)) {
-      for (const m of code.matchAll(/new\s+(?:pg\.)?Pool\s*\(/g)) {
+    const code2 = f.code;
+    if (f.lang === "ts" && /from\s+['"]pg['"]|require\(\s*['"]pg['"]\s*\)/.test(code2)) {
+      for (const m of code2.matchAll(/new\s+(?:pg\.)?Pool\s*\(/g)) {
         const open = (m.index ?? 0) + m[0].length - 1;
-        const argOpen = code.slice(open + 1).search(/\S/) + open + 1;
-        const line = lineAt(code, m.index ?? 0);
+        const argOpen = code2.slice(open + 1).search(/\S/) + open + 1;
+        const line = lineAt(code2, m.index ?? 0);
         let max = null;
-        let provable = code[argOpen] === ")";
-        if (code[argOpen] === "{") {
-          const keys = objectKeys(code, argOpen);
+        let provable = code2[argOpen] === ")";
+        if (code2[argOpen] === "{") {
+          const keys = objectKeys(code2, argOpen);
           const mk = keys?.find((k) => k.key === "max");
           if (keys) provable = true;
           if (mk && mk.valueStart > 0) {
-            const v = code.slice(mk.valueStart).match(/^\s*(\d+)/);
+            const v = code2.slice(mk.valueStart).match(/^\s*(\d+)/);
             if (v) max = Number(v[1]);
             else provable = false;
           }
@@ -5037,13 +5037,13 @@ function findCapacityInputs(files, prisma) {
       }
     }
     if (f.lang === "py") {
-      for (const m of code.matchAll(/\bcreate_(?:async_)?engine\s*\(/g)) {
+      for (const m of code2.matchAll(/\bcreate_(?:async_)?engine\s*\(/g)) {
         const open = (m.index ?? 0) + m[0].length - 1;
-        const close = matchBracket(code, open);
+        const close = matchBracket(code2, open);
         if (close < 0) continue;
-        const args = code.slice(open, close);
+        const args = code2.slice(open, close);
         if (/poolclass\s*=\s*NullPool/.test(args)) continue;
-        const line = lineAt(code, m.index ?? 0);
+        const line = lineAt(code2, m.index ?? 0);
         const size = args.match(/pool_size\s*=\s*(\d+)/);
         const overflow = args.match(/max_overflow\s*=\s*(\d+)/);
         const k = (size ? Number(size[1]) : 5) + (overflow ? Number(overflow[1]) : 10);
@@ -5059,8 +5059,8 @@ function findCapacityInputs(files, prisma) {
       }
     }
     if (f.lang === "go") {
-      for (const m of code.matchAll(/\.SetMaxOpenConns\s*\(\s*(\d+)\s*\)/g)) {
-        out.push({ kind: "db-pool", name: "database/sql MaxOpenConns", value: Number(m[1]), source: "configured", file: f.path, line: lineAt(code, m.index ?? 0), note: "Per *sql.DB." });
+      for (const m of code2.matchAll(/\.SetMaxOpenConns\s*\(\s*(\d+)\s*\)/g)) {
+        out.push({ kind: "db-pool", name: "database/sql MaxOpenConns", value: Number(m[1]), source: "configured", file: f.path, line: lineAt(code2, m.index ?? 0), note: "Per *sql.DB." });
       }
     }
   }
@@ -5149,17 +5149,17 @@ function sqlEvents(text2, withDrops) {
   if (withDrops) for (const m of text2.matchAll(DROP)) events.push({ at: m.index, drop: m[1] });
   return events;
 }
-function alembicEvents(code) {
+function alembicEvents(code2) {
   const events = [];
   const args = (at) => {
-    const open = code.indexOf("(", at);
-    const close = matchBracket(code, open);
-    return close < 0 ? null : code.slice(open + 1, close);
+    const open = code2.indexOf("(", at);
+    const close = matchBracket(code2, open);
+    return close < 0 ? null : code2.slice(open + 1, close);
   };
   const batches = [];
-  for (const m of code.matchAll(/batch_alter_table\s*\(\s*['"](\w+)['"]/g)) batches.push({ from: m.index, table: m[1] });
+  for (const m of code2.matchAll(/batch_alter_table\s*\(\s*['"](\w+)['"]/g)) batches.push({ from: m.index, table: m[1] });
   const batchTable = (at) => batches.filter((b) => b.from < at).pop()?.table;
-  for (const m of code.matchAll(/\b(op|batch_op)\.(create_index|create_unique_constraint|create_primary_key)\s*\(/g)) {
+  for (const m of code2.matchAll(/\b(op|batch_op)\.(create_index|create_unique_constraint|create_primary_key)\s*\(/g)) {
     const a = args(m.index);
     const list = a?.match(/\[([^\]]*)\]/);
     if (!a || !list) continue;
@@ -5168,7 +5168,7 @@ function alembicEvents(code) {
     const columns = strings(list[1]);
     if (table && columns.length) events.push({ at: m.index, add: { name: before[0] ?? `${table}:${columns}`, table, columns } });
   }
-  for (const m of code.matchAll(/\bop\.create_table\s*\(\s*['"](\w+)['"]/g)) {
+  for (const m of code2.matchAll(/\bop\.create_table\s*\(\s*['"](\w+)['"]/g)) {
     const a = args(m.index);
     if (!a) continue;
     for (const c2 of a.matchAll(/\b(?:UniqueConstraint|PrimaryKeyConstraint)\s*\(([^)]*)\)/g)) {
@@ -5181,7 +5181,7 @@ function alembicEvents(code) {
       if (close > 0 && /\b(?:unique|index|primary_key)\s*=\s*True/.test(a.slice(open, close))) events.push({ at: m.index, add: { name: `${m[1]}:${c2[1]}`, table: m[1], columns: [c2[1]] } });
     }
   }
-  for (const m of code.matchAll(/\b(?:op|batch_op)\.(?:drop_index|drop_constraint)\s*\(/g)) {
+  for (const m of code2.matchAll(/\b(?:op|batch_op)\.(?:drop_index|drop_constraint)\s*\(/g)) {
     const name = strings(args(m.index) ?? "")[0];
     if (name) events.push({ at: m.index, drop: name });
   }
@@ -5236,24 +5236,24 @@ function parseDrizzle(files) {
   const dupes = /* @__PURE__ */ new Set();
   for (const f of files) {
     if (f.lang !== "ts" || !/drizzle-orm/.test(f.code)) continue;
-    const code = f.code;
-    for (const m of code.matchAll(/(?:export\s+)?const\s+(\w+)\s*=\s*(pgTable|mysqlTable|sqliteTable|\w+)\s*\(\s*['"`]([^'"`]+)['"`]\s*,\s*\{/g)) {
+    const code2 = f.code;
+    for (const m of code2.matchAll(/(?:export\s+)?const\s+(\w+)\s*=\s*(pgTable|mysqlTable|sqliteTable|\w+)\s*\(\s*['"`]([^'"`]+)['"`]\s*,\s*\{/g)) {
       const fn = m[2];
       if (!/Table$/.test(fn) && fn !== "pgTable" && fn !== "mysqlTable" && fn !== "sqliteTable") continue;
       const dialect = fn.startsWith("mysql") ? "mysql" : fn.startsWith("sqlite") ? "sqlite" : "postgresql";
       const open = m.index + m[0].length - 1;
-      const close = matchBracket(code, open);
-      const keys = objectKeys(code, open);
+      const close = matchBracket(code2, open);
+      const keys = objectKeys(code2, open);
       if (close < 0 || !keys) continue;
       const columns = /* @__PURE__ */ new Map();
       keys.forEach((k, i) => {
         const end = i + 1 < keys.length ? keys[i + 1].valueStart : close;
-        const val = k.valueStart > 0 ? code.slice(k.valueStart, end) : "";
+        const val = k.valueStart > 0 ? code2.slice(k.valueStart, end) : "";
         columns.set(k.key, { name: k.key, indexed: /\.primaryKey\(\)|\.unique\(\)/.test(val), foreignKey: /\.references\(/.test(val), relation: false, lowCardinality: /^\s*(boolean\s*\(|\w+Enum\s*\()/.test(val) });
       });
-      const callOpen = code.lastIndexOf("(", open);
-      const callClose = matchBracket(code, callOpen);
-      const extra = callClose > close ? code.slice(close, callClose) : "";
+      const callOpen = code2.lastIndexOf("(", open);
+      const callClose = matchBracket(code2, callOpen);
+      const extra = callClose > close ? code2.slice(close, callClose) : "";
       const indexes = [];
       for (const on of extra.matchAll(/\.on\(\s*([^)]*)\)/g)) {
         const cols = [...on[1].matchAll(/\w+\.(\w+)/g)].map((x) => x[1]);
@@ -5264,36 +5264,36 @@ function parseDrizzle(files) {
         if (cols.length) indexes.push(cols);
       }
       if (tables.has(m[1])) dupes.add(m[1]);
-      tables.set(m[1], { orm: "drizzle", name: m[1], dbName: m[3], file: f.path, line: lineAt(code, m.index), columns, indexes, dialect });
+      tables.set(m[1], { orm: "drizzle", name: m[1], dbName: m[3], file: f.path, line: lineAt(code2, m.index), columns, indexes, dialect });
     }
   }
   for (const d of dupes) tables.delete(d);
   return tables;
 }
 function pyClasses(file) {
-  const code = file.code;
+  const code2 = file.code;
   const out = [];
-  for (const m of code.matchAll(/^([ \t]*)class\s+(\w+)\s*(\()?/gm)) {
+  for (const m of code2.matchAll(/^([ \t]*)class\s+(\w+)\s*(\()?/gm)) {
     const indent = m[1].length;
     let bases = "";
     let headerEnd = m.index + m[0].length;
     if (m[3]) {
       const open = m.index + m[0].length - 1;
-      const close = matchBracket(code, open);
+      const close = matchBracket(code2, open);
       if (close < 0) continue;
-      bases = code.slice(open + 1, close);
+      bases = code2.slice(open + 1, close);
       headerEnd = close + 1;
     }
-    const colon = code.indexOf(":", headerEnd);
+    const colon = code2.indexOf(":", headerEnd);
     if (colon < 0) continue;
-    const bodyStart = code.indexOf("\n", colon) + 1;
+    const bodyStart = code2.indexOf("\n", colon) + 1;
     let pos = bodyStart;
     let bodyEnd = bodyStart;
     let bodyIndent = -1;
-    while (pos < code.length) {
-      const nl = code.indexOf("\n", pos);
-      const lineEnd = nl < 0 ? code.length : nl;
-      const text2 = code.slice(pos, lineEnd);
+    while (pos < code2.length) {
+      const nl = code2.indexOf("\n", pos);
+      const lineEnd = nl < 0 ? code2.length : nl;
+      const text2 = code2.slice(pos, lineEnd);
       if (text2.trim()) {
         const ind = text2.length - text2.trimStart().length;
         if (ind <= indent) break;
@@ -5305,25 +5305,25 @@ function pyClasses(file) {
     if (bodyIndent < 0) continue;
     const statements = [];
     let meta = "";
-    const body = code.slice(bodyStart, bodyEnd);
+    const body = code2.slice(bodyStart, bodyEnd);
     for (const s of body.matchAll(new RegExp(`^[ \\t]{${bodyIndent}}(\\w+)\\s*(?::([^=\\n]+))?=\\s*`, "gm"))) {
       const rhsStart = bodyStart + s.index + s[0].length;
-      const callOpen = code.slice(rhsStart).search(/[(\[]/);
-      const lineEnd = code.indexOf("\n", rhsStart);
-      let rhsEnd = lineEnd < 0 ? code.length : lineEnd;
+      const callOpen = code2.slice(rhsStart).search(/[(\[]/);
+      const lineEnd = code2.indexOf("\n", rhsStart);
+      let rhsEnd = lineEnd < 0 ? code2.length : lineEnd;
       if (callOpen >= 0 && rhsStart + callOpen < rhsEnd) {
-        const close = matchBracket(code, rhsStart + callOpen);
+        const close = matchBracket(code2, rhsStart + callOpen);
         if (close > 0) rhsEnd = Math.max(rhsEnd, close + 1);
       }
-      statements.push({ name: s[1], annotation: (s[2] ?? "").trim(), rhs: code.slice(rhsStart, rhsEnd), offset: bodyStart + s.index });
+      statements.push({ name: s[1], annotation: (s[2] ?? "").trim(), rhs: code2.slice(rhsStart, rhsEnd), offset: bodyStart + s.index });
     }
     const metaMatch = body.match(new RegExp(`^[ \\t]{${bodyIndent}}class\\s+Meta\\b[^:]*:`, "m"));
     if (metaMatch) {
       const mStart = bodyStart + metaMatch.index;
       const nextSibling = body.slice(metaMatch.index + metaMatch[0].length).search(new RegExp(`\\n[ \\t]{${bodyIndent}}\\S`));
-      meta = code.slice(mStart, nextSibling < 0 ? bodyEnd : mStart + metaMatch[0].length + nextSibling);
+      meta = code2.slice(mStart, nextSibling < 0 ? bodyEnd : mStart + metaMatch[0].length + nextSibling);
     }
-    out.push({ name: m[2], bases, file, line: lineAt(code, m.index), bodyStart, bodyEnd, statements, meta });
+    out.push({ name: m[2], bases, file, line: lineAt(code2, m.index), bodyStart, bodyEnd, statements, meta });
   }
   return out;
 }
@@ -5531,125 +5531,125 @@ function isForeignKey(model, column) {
 // src/truth/rules/context.ts
 var inRanges = (ranges, offset) => ranges.some(([a, b]) => offset >= a && offset <= b);
 var HTTP_METHOD = "GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS";
-function jsFunctionRange(code, from) {
+function jsFunctionRange(code2, from) {
   let i = from;
-  while (i < code.length && /\s/.test(code[i])) i++;
-  const exp = code.slice(i, i + 30).match(/^export\s+(?:default\s+)?/);
+  while (i < code2.length && /\s/.test(code2[i])) i++;
+  const exp = code2.slice(i, i + 30).match(/^export\s+(?:default\s+)?/);
   if (exp) i += exp[0].length;
-  const rest = code.slice(i, i + 400);
+  const rest = code2.slice(i, i + 400);
   const fn = rest.match(/^(?:async\s+)?function\b[^(]*\(/);
   if (fn) {
     const paren = i + fn[0].length - 1;
-    const close = matchBracket(code, paren);
+    const close = matchBracket(code2, paren);
     if (close < 0) return null;
-    const body = code.indexOf("{", close);
-    const end = body >= 0 ? matchBracket(code, body) : -1;
+    const body = code2.indexOf("{", close);
+    const end = body >= 0 ? matchBracket(code2, body) : -1;
     return end > 0 ? [i, end] : null;
   }
   const arrow = rest.match(/^(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[^=]+?)?=>\s*/);
   if (arrow) {
     const body = i + arrow[0].length;
-    if (code[body] === "{") {
-      const end = matchBracket(code, body);
+    if (code2[body] === "{") {
+      const end = matchBracket(code2, body);
       return end > 0 ? [i, end] : null;
     }
-    const nl = code.indexOf("\n", body);
-    return [i, nl < 0 ? code.length : nl];
+    const nl = code2.indexOf("\n", body);
+    return [i, nl < 0 ? code2.length : nl];
   }
   const wrapper = rest.match(/^[A-Za-z_$][\w$.]*\s*(?:<[^>]*>)?\s*\(/);
   if (wrapper) {
     const open = i + wrapper[0].length - 1;
-    const end = matchBracket(code, open);
+    const end = matchBracket(code2, open);
     return end > 0 ? [i, end] : null;
   }
   return null;
 }
 function jsRequestRanges(file) {
   if (file.lang !== "ts") return [];
-  const code = file.code;
+  const code2 = file.code;
   const p = file.path;
   const ranges = [];
   const add = (r) => {
     if (r) ranges.push(r);
   };
-  if (/^\s*['"]use server['"]/.test(code)) return [[0, code.length]];
+  if (/^\s*['"]use server['"]/.test(code2)) return [[0, code2.length]];
   if (/(^|\/)(app|src\/app)\/.*\/route\.(t|j)sx?$|(^|\/)route\.(t|j)s$|\+server\.(t|j)s$/.test(p)) {
-    for (const m of code.matchAll(new RegExp(`export\\s+(?:async\\s+)?function\\s+(?:${HTTP_METHOD})\\s*\\(`, "g"))) add(jsFunctionRange(code, m.index));
-    for (const m of code.matchAll(new RegExp(`export\\s+const\\s+(?:${HTTP_METHOD})\\s*(?::[^=]+)?=`, "g"))) add(jsFunctionRange(code, m.index + m[0].length));
+    for (const m of code2.matchAll(new RegExp(`export\\s+(?:async\\s+)?function\\s+(?:${HTTP_METHOD})\\s*\\(`, "g"))) add(jsFunctionRange(code2, m.index));
+    for (const m of code2.matchAll(new RegExp(`export\\s+const\\s+(?:${HTTP_METHOD})\\s*(?::[^=]+)?=`, "g"))) add(jsFunctionRange(code2, m.index + m[0].length));
   }
   if (/(^|\/)app\/routes\/|\+page\.server\.(t|j)s$|\+layout\.server\.(t|j)s$/.test(p)) {
-    for (const m of code.matchAll(/export\s+(?:async\s+)?function\s+(?:loader|action|load)\s*\(/g)) add(jsFunctionRange(code, m.index));
-    for (const m of code.matchAll(/export\s+const\s+(?:loader|action|load|actions)\s*(?::[^=]+)?=/g)) add(jsFunctionRange(code, m.index + m[0].length));
+    for (const m of code2.matchAll(/export\s+(?:async\s+)?function\s+(?:loader|action|load)\s*\(/g)) add(jsFunctionRange(code2, m.index));
+    for (const m of code2.matchAll(/export\s+const\s+(?:loader|action|load|actions)\s*(?::[^=]+)?=/g)) add(jsFunctionRange(code2, m.index + m[0].length));
   }
   if (/(^|\/)pages\/api\//.test(p)) {
-    const d = code.match(/export\s+default\s+/);
+    const d = code2.match(/export\s+default\s+/);
     if (d) {
       const at = d.index + d[0].length;
-      const named = code.slice(at).match(/^([A-Za-z_$][\w$]*)\s*;?\s*$/m);
+      const named = code2.slice(at).match(/^([A-Za-z_$][\w$]*)\s*;?\s*$/m);
       if (named && !/^(async|function)$/.test(named[1])) {
-        const decl = code.match(new RegExp(`(?:async\\s+)?function\\s+${named[1]}\\s*\\(|(?:const|let)\\s+${named[1]}\\s*(?::[^=]+)?=`));
-        if (decl) add(jsFunctionRange(code, decl[0].startsWith("const") || decl[0].startsWith("let") ? decl.index + decl[0].length : decl.index));
+        const decl = code2.match(new RegExp(`(?:async\\s+)?function\\s+${named[1]}\\s*\\(|(?:const|let)\\s+${named[1]}\\s*(?::[^=]+)?=`));
+        if (decl) add(jsFunctionRange(code2, decl[0].startsWith("const") || decl[0].startsWith("let") ? decl.index + decl[0].length : decl.index));
       } else {
-        add(jsFunctionRange(code, at));
+        add(jsFunctionRange(code2, at));
       }
     }
   }
-  for (const m of code.matchAll(/\b[\w$]+\.(?:get|post|put|patch|delete|all|options|head)\s*\(\s*(['"`])[/*]/g)) {
-    const open = code.indexOf("(", m.index);
-    const end = matchBracket(code, open);
-    if (end > 0 && /=>|\bfunction\b/.test(code.slice(open, end))) ranges.push([open, end]);
+  for (const m of code2.matchAll(/\b[\w$]+\.(?:get|post|put|patch|delete|all|options|head)\s*\(\s*(['"`])[/*]/g)) {
+    const open = code2.indexOf("(", m.index);
+    const end = matchBracket(code2, open);
+    if (end > 0 && /=>|\bfunction\b/.test(code2.slice(open, end))) ranges.push([open, end]);
   }
-  for (const m of code.matchAll(/[A-Za-z_$][\w$]*\s*\(\s*_?req(?:uest)?\s*:\s*(?:express\.)?Request\b[^,)]*,\s*_?res(?:ponse)?\s*:\s*(?:express\.)?Response\b/g)) {
-    const paren = code.indexOf("(", m.index);
-    const close = matchBracket(code, paren);
-    const body = close > 0 ? code.slice(close + 1).match(/^\s*(?::\s*[\w<>[\]\s|.]+?)?\s*\{/) : null;
+  for (const m of code2.matchAll(/[A-Za-z_$][\w$]*\s*\(\s*_?req(?:uest)?\s*:\s*(?:express\.)?Request\b[^,)]*,\s*_?res(?:ponse)?\s*:\s*(?:express\.)?Response\b/g)) {
+    const paren = code2.indexOf("(", m.index);
+    const close = matchBracket(code2, paren);
+    const body = close > 0 ? code2.slice(close + 1).match(/^\s*(?::\s*[\w<>[\]\s|.]+?)?\s*\{/) : null;
     if (!body) continue;
-    const end = matchBracket(code, close + body[0].length);
+    const end = matchBracket(code2, close + body[0].length);
     if (end > 0) ranges.push([m.index, end]);
   }
-  for (const m of code.matchAll(/\b[\w$]+\.route\s*\(\s*\{/g)) {
-    const open = code.indexOf("(", m.index);
-    const end = matchBracket(code, open);
-    if (end > 0 && /\bhandler\b/.test(code.slice(open, end))) ranges.push([open, end]);
+  for (const m of code2.matchAll(/\b[\w$]+\.route\s*\(\s*\{/g)) {
+    const open = code2.indexOf("(", m.index);
+    const end = matchBracket(code2, open);
+    if (end > 0 && /\bhandler\b/.test(code2.slice(open, end))) ranges.push([open, end]);
   }
-  for (const m of code.matchAll(/\.(?:query|mutation|subscription)\s*\(\s*(?:async\s*)?(?:\(|function\b)/g)) {
-    const open = code.indexOf("(", m.index);
-    const end = matchBracket(code, open);
+  for (const m of code2.matchAll(/\.(?:query|mutation|subscription)\s*\(\s*(?:async\s*)?(?:\(|function\b)/g)) {
+    const open = code2.indexOf("(", m.index);
+    const end = matchBracket(code2, open);
     if (end > 0) ranges.push([open, end]);
   }
-  for (const m of code.matchAll(/@(?:Get|Post|Put|Patch|Delete|All|Head|Options)\s*\(/g)) {
-    let i = matchBracket(code, code.indexOf("(", m.index));
+  for (const m of code2.matchAll(/@(?:Get|Post|Put|Patch|Delete|All|Head|Options)\s*\(/g)) {
+    let i = matchBracket(code2, code2.indexOf("(", m.index));
     if (i < 0) continue;
     i++;
     for (; ; ) {
-      const rest = code.slice(i).match(/^\s*@[\w.]+\s*/);
+      const rest = code2.slice(i).match(/^\s*@[\w.]+\s*/);
       if (!rest) break;
       i += rest[0].length;
-      if (code[i] === "(") {
-        const c2 = matchBracket(code, i);
+      if (code2[i] === "(") {
+        const c2 = matchBracket(code2, i);
         if (c2 < 0) break;
         i = c2 + 1;
       }
     }
-    const sig = code.slice(i).match(/^\s*(?:public\s+|private\s+|protected\s+)?(?:async\s+)?[A-Za-z_$][\w$]*\s*\(/);
+    const sig = code2.slice(i).match(/^\s*(?:public\s+|private\s+|protected\s+)?(?:async\s+)?[A-Za-z_$][\w$]*\s*\(/);
     if (!sig) continue;
     const paren = i + sig[0].length - 1;
-    const close = matchBracket(code, paren);
-    const body = close > 0 ? code.indexOf("{", close) : -1;
-    const end = body > 0 ? matchBracket(code, body) : -1;
+    const close = matchBracket(code2, paren);
+    const body = close > 0 ? code2.indexOf("{", close) : -1;
+    const end = body > 0 ? matchBracket(code2, body) : -1;
     if (end > 0) ranges.push([i, end]);
   }
-  return withSameFileCallees(code, ranges);
+  return withSameFileCallees(code2, ranges);
 }
-function withSameFileCallees(code, ranges) {
+function withSameFileCallees(code2, ranges) {
   if (!ranges.length) return ranges;
   const decls = [];
-  for (const m of code.matchAll(/(?:^|\n)[ \t]*(?:export\s+)?((?:async\s+)?function)\s+([A-Za-z_$][\w$]*)\s*\(/g)) {
-    const range = jsFunctionRange(code, m.index + m[0].indexOf(m[1]));
+  for (const m of code2.matchAll(/(?:^|\n)[ \t]*(?:export\s+)?((?:async\s+)?function)\s+([A-Za-z_$][\w$]*)\s*\(/g)) {
+    const range = jsFunctionRange(code2, m.index + m[0].indexOf(m[1]));
     if (range) decls.push({ name: m[2], range });
   }
-  for (const m of code.matchAll(/(?:^|\n)\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?=async\b|\(|function\b)/g)) {
-    const range = jsFunctionRange(code, m.index + m[0].length);
+  for (const m of code2.matchAll(/(?:^|\n)\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?=async\b|\(|function\b)/g)) {
+    const range = jsFunctionRange(code2, m.index + m[0].length);
     if (range) decls.push({ name: m[1], range });
   }
   const out = [...ranges];
@@ -5658,7 +5658,7 @@ function withSameFileCallees(code, ranges) {
     for (const d of decls) {
       if (inRanges(out, d.range[0] + 1)) continue;
       const call = new RegExp(`(?<![\\w$.])${d.name.replace(/\$/g, "\\$")}\\s*\\(`, "g");
-      for (const c2 of code.matchAll(call)) {
+      for (const c2 of code2.matchAll(call)) {
         if (c2.index >= d.range[0] && c2.index <= d.range[1]) continue;
         if (inRanges(out, c2.index)) {
           out.push(d.range);
@@ -5671,19 +5671,19 @@ function withSameFileCallees(code, ranges) {
   }
   return out;
 }
-function goFunctions(code) {
+function goFunctions(code2) {
   const out = [];
-  for (const m of code.matchAll(/\bfunc\b/g)) {
+  for (const m of code2.matchAll(/\bfunc\b/g)) {
     const start = m.index;
     let depth = 0;
     let body = -1;
-    for (let i = start + 4; i < code.length; i++) {
-      const c2 = code[i];
+    for (let i = start + 4; i < code2.length; i++) {
+      const c2 = code2[i];
       if (c2 === '"' || c2 === "`" || c2 === "'") {
         const q = c2;
         i++;
-        while (i < code.length && code[i] !== q) {
-          if (code[i] === "\\" && q !== "`") i++;
+        while (i < code2.length && code2[i] !== q) {
+          if (code2[i] === "\\" && q !== "`") i++;
           i++;
         }
         continue;
@@ -5694,9 +5694,9 @@ function goFunctions(code) {
         if (depth < 0) break;
       } else if (c2 === "\n" && depth === 0) break;
       else if (c2 === "{" && depth === 0) {
-        const before = code.slice(Math.max(start, i - 12), i);
+        const before = code2.slice(Math.max(start, i - 12), i);
         if (/\b(interface|struct)\s*$/.test(before)) {
-          const close2 = matchBracket(code, i);
+          const close2 = matchBracket(code2, i);
           if (close2 < 0) break;
           i = close2;
           continue;
@@ -5706,9 +5706,9 @@ function goFunctions(code) {
       } else if (c2 === ";" && depth === 0) break;
     }
     if (body < 0) continue;
-    const close = matchBracket(code, body);
+    const close = matchBracket(code2, body);
     if (close < 0) continue;
-    out.push({ start, bodyOpen: body, bodyClose: close, signature: code.slice(start, body) });
+    out.push({ start, bodyOpen: body, bodyClose: close, signature: code2.slice(start, body) });
   }
   return out;
 }
@@ -5719,8 +5719,8 @@ function goFunctionAt(funcs, offset) {
 }
 var GO_HANDLER_SIG = /http\.ResponseWriter|\*gin\.Context|echo\.Context|\*fiber\.Ctx|\*chi\.Context/;
 var goServesRequest = (signature) => GO_HANDLER_SIG.test(signature) || /^func\s*(?:\([^)]*\)\s*)?(?!RoundTrip\b)\w+\s*\(/.test(signature) && /\br\s+\*http\.Request\b/.test(signature) && !/\*http\.Response\b/.test(signature);
-function goOnRequestPath(code, funcs, offset) {
-  if (/\)\s*ServeHTTP\s*\(/.test(code)) return true;
+function goOnRequestPath(code2, funcs, offset) {
+  if (/\)\s*ServeHTTP\s*\(/.test(code2)) return true;
   for (const f of funcs) if (offset > f.bodyOpen && offset < f.bodyClose && goServesRequest(f.signature)) return true;
   return false;
 }
@@ -5800,29 +5800,29 @@ function sequentialDbAwaitInLoop(files, schema) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "ts") continue;
-    const code = file.code;
+    const code2 = file.code;
     const reported = /* @__PURE__ */ new Set();
     const requestRanges = jsRequestRanges(file);
-    for (const m of code.matchAll(LOOP)) {
+    for (const m of code2.matchAll(LOOP)) {
       const headOpen = (m.index ?? 0) + m[0].length - 1;
-      const headClose = matchBracket(code, headOpen);
+      const headClose = matchBracket(code2, headOpen);
       if (headClose < 0) continue;
-      const header = code.slice(headOpen + 1, headClose);
+      const header = code2.slice(headOpen + 1, headClose);
       if (/\+=\s*(?!1\b)[\w.]+/.test(header) || /^\s*(?:const|let|var)\s+(batch|chunk|page|group|slice)\w*\b/i.test(header)) continue;
-      const bodyOpen = code.slice(headClose + 1).search(/\S/) + headClose + 1;
-      if (code[bodyOpen] !== "{") continue;
-      const bodyClose = matchBracket(code, bodyOpen);
+      const bodyOpen = code2.slice(headClose + 1).search(/\S/) + headClose + 1;
+      if (code2[bodyOpen] !== "{") continue;
+      const bodyClose = matchBracket(code2, bodyOpen);
       if (bodyClose < 0) continue;
-      const hit = firstDirectDbAwait(code, bodyOpen + 1, bodyClose, schema);
+      const hit = firstDirectDbAwait(code2, bodyOpen + 1, bodyClose, schema);
       if (!hit) continue;
       if (/\b(return|break)\b/.test(hit.visible)) continue;
       const vars = loopVariables(header);
       if (vars.length && !vars.some((v) => mentions(hit.args, v))) continue;
       if (reported.has(hit.offset)) continue;
       reported.add(hit.offset);
-      const loopLine = lineAt(code, m.index ?? 0);
-      const awaitLine = lineAt(code, hit.offset);
-      const head = code.slice(headOpen + 1, headClose).replace(/\s+/g, " ").trim();
+      const loopLine = lineAt(code2, m.index ?? 0);
+      const awaitLine = lineAt(code2, hit.offset);
+      const head = code2.slice(headOpen + 1, headClose).replace(/\s+/g, " ").trim();
       findings.push({
         ruleId: "js/sequential-db-await-in-loop",
         severity: inRanges(requestRanges, hit.offset) ? "medium" : "low",
@@ -5853,10 +5853,10 @@ function sequentialDbAwaitInLoop(files, schema) {
   }
   return findings;
 }
-function firstDirectDbAwait(code, from, to, schema) {
-  const body = code.slice(from, to).split("");
+function firstDirectDbAwait(code2, from, to, schema) {
+  const body = code2.slice(from, to).split("");
   const nested = /(\bfunction\b[^{]*|=>\s*)\{/g;
-  const text2 = code.slice(from, to);
+  const text2 = code2.slice(from, to);
   for (const n of text2.matchAll(nested)) {
     const open = (n.index ?? 0) + n[0].length - 1;
     const close = matchBracket(text2, open);
@@ -5868,8 +5868,8 @@ function firstDirectDbAwait(code, from, to, schema) {
     const chain = a[1].replace(/\s+/g, "").split(".");
     if (!isDbCall(chain, schema)) continue;
     const opener = from + (a.index ?? 0) + a[0].length - 1;
-    const closer = code[opener] === "`" ? code.indexOf("`", opener + 1) : matchBracket(code, opener);
-    return { offset: from + (a.index ?? 0), call: `${chain.join(".")}()`, visible, args: closer > opener ? code.slice(opener, closer + 1) : "" };
+    const closer = code2[opener] === "`" ? code2.indexOf("`", opener + 1) : matchBracket(code2, opener);
+    return { offset: from + (a.index ?? 0), call: `${chain.join(".")}()`, visible, args: closer > opener ? code2.slice(opener, closer + 1) : "" };
   }
   return null;
 }
@@ -5920,13 +5920,13 @@ function nodeSyncCrypto(files) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "ts" || NON_SERVING.test(file.path)) continue;
-    const code = file.code;
+    const code2 = file.code;
     const patterns = [];
-    for (const m of code.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"](bcrypt|bcryptjs)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"](bcrypt|bcryptjs)['"]\s*\)/g)) {
+    for (const m of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"](bcrypt|bcryptjs)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"](bcrypt|bcryptjs)['"]\s*\)/g)) {
       const name = m[1] || m[3];
       patterns.push({ re: new RegExp(`\\b${name}\\.(hashSync|compareSync|genSaltSync)\\s*\\(`, "g"), lib: m[2] || m[4] });
     }
-    for (const m of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]\s*\)/g)) {
+    for (const m of code2.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]\s*\)/g)) {
       const lib = m[2] || m[4];
       const names = (m[1] || m[3]).split(",").map((s) => s.trim().split(/\s+as\s+|\s*:\s*/).pop().trim()).filter(Boolean);
       const wanted = lib.includes("crypto") ? ["pbkdf2Sync", "scryptSync"] : ["hashSync", "compareSync", "genSaltSync"];
@@ -5936,13 +5936,13 @@ function nodeSyncCrypto(files) {
         if (wanted.includes(original)) patterns.push({ re: new RegExp(`(?<![.\\w])${names[idx]}\\s*\\(`, "g"), lib });
       });
     }
-    for (const m of code.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"](?:node:)?crypto['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"](?:node:)?crypto['"]\s*\)/g)) {
+    for (const m of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"](?:node:)?crypto['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"](?:node:)?crypto['"]\s*\)/g)) {
       patterns.push({ re: new RegExp(`\\b${m[1] || m[2]}\\.(pbkdf2Sync|scryptSync)\\s*\\(`, "g"), lib: "crypto" });
     }
     const seen = /* @__PURE__ */ new Set();
     for (const { re, lib } of patterns) {
-      for (const hit of code.matchAll(re)) {
-        const line = lineAt(code, hit.index ?? 0);
+      for (const hit of code2.matchAll(re)) {
+        const line = lineAt(code2, hit.index ?? 0);
         if (seen.has(line)) continue;
         seen.add(line);
         const call = hit[0].replace(/\s*\($/, "");
@@ -6046,32 +6046,32 @@ function goHttpClientNoTimeout(files) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "go") continue;
-    const code = file.code;
-    const funcs = goFunctions(code);
+    const code2 = file.code;
+    const funcs = goFunctions(code2);
     const hits = [];
-    for (const m of code.matchAll(/(?:(\w+)\s*:?=\s*)?&?http\.Client\{/g)) {
+    for (const m of code2.matchAll(/(?:(\w+)\s*:?=\s*)?&?http\.Client\{/g)) {
       const open = m.index + m[0].length - 1;
-      const keys = objectKeys(code, open);
+      const keys = objectKeys(code2, open);
       if (!keys || keys.some((k) => k.key === "Timeout")) continue;
-      if (m[1] && new RegExp(`\\b${m[1]}\\.Timeout\\s*=`).test(code)) continue;
+      if (m[1] && new RegExp(`\\b${m[1]}\\.Timeout\\s*=`).test(code2)) continue;
       hits.push({ at: m.index, what: "http.Client{} without Timeout" });
     }
-    for (const m of code.matchAll(/\bhttp\.(Get|Post|PostForm|Head)\s*\(|\bhttp\.DefaultClient\.(Do|Get|Post|PostForm|Head)\s*\(/g)) {
+    for (const m of code2.matchAll(/\bhttp\.(Get|Post|PostForm|Head)\s*\(|\bhttp\.DefaultClient\.(Do|Get|Post|PostForm|Head)\s*\(/g)) {
       hits.push({ at: m.index, what: m[0].replace(/\s*\($/, "") });
     }
     const callerContext = /(?:NewRequestWithContext|\.WithContext)\(\s*(?!context\.(?:Background|TODO)\(\))[A-Za-z_]\w*/;
-    const fileUsesCallerContext = callerContext.test(code);
+    const fileUsesCallerContext = callerContext.test(code2);
     const reported = /* @__PURE__ */ new Set();
     for (const h of hits) {
       const fn = goFunctionAt(funcs, h.at);
-      const body = fn ? code.slice(fn.bodyOpen, fn.bodyClose) : "";
+      const body = fn ? code2.slice(fn.bodyOpen, fn.bodyClose) : "";
       if (/context\.With(Timeout|Deadline)\s*\(/.test(body)) continue;
       const isHelper = /^http\.(Get|Post|PostForm|Head)$/.test(h.what);
       if (!isHelper && (callerContext.test(body) || h.what.startsWith("http.Client{}") && fileUsesCallerContext)) continue;
-      const line = lineAt(code, h.at);
+      const line = lineAt(code2, h.at);
       if (reported.has(line)) continue;
       reported.add(line);
-      const onPath = goOnRequestPath(code, funcs, h.at);
+      const onPath = goOnRequestPath(code2, funcs, h.at);
       findings.push({
         ruleId: "go/http-client-no-timeout",
         severity: onPath ? "high" : "low",
@@ -6102,23 +6102,23 @@ function goHttpServerNoTimeouts(files) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "go") continue;
-    const code = file.code;
+    const code2 = file.code;
     const hits = [];
-    for (const m of code.matchAll(/\bhttp\.ListenAndServe(TLS)?\s*\(/g)) hits.push({ at: m.index, what: `http.ListenAndServe${m[1] ?? ""}` });
-    for (const m of code.matchAll(/(?:(\w+)\s*:?=\s*)?&?http\.Server\{/g)) {
-      const keys = objectKeys(code, m.index + m[0].length - 1);
+    for (const m of code2.matchAll(/\bhttp\.ListenAndServe(TLS)?\s*\(/g)) hits.push({ at: m.index, what: `http.ListenAndServe${m[1] ?? ""}` });
+    for (const m of code2.matchAll(/(?:(\w+)\s*:?=\s*)?&?http\.Server\{/g)) {
+      const keys = objectKeys(code2, m.index + m[0].length - 1);
       if (!keys) continue;
       if (keys.some((k) => k.key === "ReadHeaderTimeout" || k.key === "ReadTimeout")) continue;
-      if (m[1] && new RegExp(`\\b${m[1]}\\.(ReadHeaderTimeout|ReadTimeout)\\s*=`).test(code)) continue;
+      if (m[1] && new RegExp(`\\b${m[1]}\\.(ReadHeaderTimeout|ReadTimeout)\\s*=`).test(code2)) continue;
       hits.push({ at: m.index, what: "http.Server{} without ReadHeaderTimeout/ReadTimeout" });
     }
-    if (/"github\.com\/gin-gonic\/gin"/.test(code)) {
-      for (const v of code.matchAll(/(\w+)\s*:?=\s*gin\.(?:Default|New)\(\)/g)) {
-        for (const r of code.matchAll(new RegExp(`\\b${v[1]}\\.Run(TLS)?\\s*\\(`, "g"))) hits.push({ at: r.index, what: `gin ${v[1]}.Run()` });
+    if (/"github\.com\/gin-gonic\/gin"/.test(code2)) {
+      for (const v of code2.matchAll(/(\w+)\s*:?=\s*gin\.(?:Default|New)\(\)/g)) {
+        for (const r of code2.matchAll(new RegExp(`\\b${v[1]}\\.Run(TLS)?\\s*\\(`, "g"))) hits.push({ at: r.index, what: `gin ${v[1]}.Run()` });
       }
     }
     for (const h of hits) {
-      const line = lineAt(code, h.at);
+      const line = lineAt(code2, h.at);
       findings.push({
         ruleId: "go/http-server-no-timeouts",
         severity: "medium",
@@ -6145,17 +6145,17 @@ function goHttpServerNoTimeouts(files) {
   return findings;
 }
 var RESP_CALL = /(\w+)\s*,\s*\w+\s*:?=\s*(?:http\.(?:Get|Post|PostForm|Head)\s*\(|[\w.]*[Cc]lient\w*\.(?:Do|Get|Post|PostForm|Head)\s*\(|[\w.]+\.Do\s*\(\s*\w*[Rr]eq\w*\s*\))/g;
-function discardedResponses(code) {
+function discardedResponses(code2) {
   const out = [];
   const call = "(http|[\\w.]*[Cc]lient\\w*)\\.(Do|Get|Post|PostForm)[ \\t]*\\(";
-  for (const m of code.matchAll(new RegExp(`(?:^|\\n)[ \\t]*(?:go[ \\t]+|_[ \\t]*,[ \\t]*\\w+[ \\t]*:?=[ \\t]*)?${call}`, "g"))) {
+  for (const m of code2.matchAll(new RegExp(`(?:^|\\n)[ \\t]*(?:go[ \\t]+|_[ \\t]*,[ \\t]*\\w+[ \\t]*:?=[ \\t]*)?${call}`, "g"))) {
     const [, client, method] = m;
     const at = m.index + m[0].lastIndexOf(`${client}.${method}`);
     const open = m.index + m[0].length - 1;
-    const close = matchBracket(code, open);
-    if (close < 0 || !/^[ \t]*(?:\n|;|\}|$)/.test(code.slice(close + 1, close + 40))) continue;
-    const literal = client === "http" ? null : code.match(new RegExp(`(?<![\\w.])${client.replace(/\./g, "\\.")}[ \\t]*:?=[ \\t]*&?http\\.Client\\{([^}]*)\\}`));
-    const isHttp = client === "http" ? method !== "Do" : client === "http.DefaultClient" || !!literal || method === "Do" && /^\(\s*\w*[Rr]eq\w*\s*\)$/.test(code.slice(open, close + 1)) && /"net\/http"/.test(code);
+    const close = matchBracket(code2, open);
+    if (close < 0 || !/^[ \t]*(?:\n|;|\}|$)/.test(code2.slice(close + 1, close + 40))) continue;
+    const literal = client === "http" ? null : code2.match(new RegExp(`(?<![\\w.])${client.replace(/\./g, "\\.")}[ \\t]*:?=[ \\t]*&?http\\.Client\\{([^}]*)\\}`));
+    const isHttp = client === "http" ? method !== "Do" : client === "http.DefaultClient" || !!literal || method === "Do" && /^\(\s*\w*[Rr]eq\w*\s*\)$/.test(code2.slice(open, close + 1)) && /"net\/http"/.test(code2);
     if (isHttp) out.push({ at, client, timeout: !!literal && /\bTimeout\s*:/.test(literal[1]) });
   }
   return out;
@@ -6164,11 +6164,11 @@ function goResponseBodyNotClosed(files) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "go") continue;
-    const code = file.code;
-    const funcs = goFunctions(code);
-    for (const d of discardedResponses(code)) {
-      const line = lineAt(code, d.at);
-      const onPath = goOnRequestPath(code, funcs, d.at);
+    const code2 = file.code;
+    const funcs = goFunctions(code2);
+    for (const d of discardedResponses(code2)) {
+      const line = lineAt(code2, d.at);
+      const onPath = goOnRequestPath(code2, funcs, d.at);
       findings.push({
         ruleId: "go/response-body-not-closed",
         severity: d.timeout ? onPath ? "medium" : "low" : onPath ? "high" : "medium",
@@ -6194,14 +6194,14 @@ defer resp.Body.Close()` },
         check: "Count connections to that host while calling this path repeatedly (`ss -tn dst <host> | wc -l`): it grows with the number of calls instead of staying near 1."
       });
     }
-    for (const m of code.matchAll(RESP_CALL)) {
+    for (const m of code2.matchAll(RESP_CALL)) {
       const v = m[1];
       if (v === "_") continue;
       const fn = goFunctionAt(funcs, m.index);
       if (!fn) continue;
-      const callOpen = code.indexOf("(", m.index + m[1].length);
-      const callClose = matchBracket(code, callOpen);
-      const after = code.slice(callClose > 0 ? callClose : m.index, fn.bodyClose);
+      const callOpen = code2.indexOf("(", m.index + m[1].length);
+      const callClose = matchBracket(code2, callOpen);
+      const after = code2.slice(callClose > 0 ? callClose : m.index, fn.bodyClose);
       if (!new RegExp(`\\b${v}\\.(Body|StatusCode|Status|Header)\\b`).test(after)) continue;
       const closes = new RegExp(`\\b${v}\\.Body\\.Close\\s*\\(`).test(after);
       const handedOff = (
@@ -6209,8 +6209,8 @@ defer resp.Body.Close()` },
         new RegExp(`\\breturn\\b[^\\n]*[\\s,(]&?${v}\\s*(?:,|\\)|$)`, "m").test(after) || new RegExp(`[(,]\\s*&?${v}\\s*[,)]`).test(after) || new RegExp(`[=:]\\s*&?${v}\\s*$`, "m").test(after) || new RegExp(`\\w*[Cc]lose\\w*\\(\\s*${v}\\.Body\\b`).test(after) || new RegExp(`\\b${v}\\.Body\\s*\\)`).test(after) && /defer\s+\w*[Cc]lose/.test(after)
       );
       if (closes || handedOff) continue;
-      const line = lineAt(code, m.index);
-      const onPath = goOnRequestPath(code, funcs, m.index);
+      const line = lineAt(code2, m.index);
+      const onPath = goOnRequestPath(code2, funcs, m.index);
       findings.push({
         ruleId: "go/response-body-not-closed",
         severity: onPath ? "high" : "medium",
@@ -6272,18 +6272,18 @@ function channelKinds(files) {
   }
   return byDir;
 }
-function perConsumer(code, from, at, channel) {
-  for (const m of code.slice(from, at).matchAll(/\bfor\s+([^\n{]*?):?=\s*range\b[^\n{]*\{/g)) {
+function perConsumer(code2, from, at, channel) {
+  for (const m of code2.slice(from, at).matchAll(/\bfor\s+([^\n{]*?):?=\s*range\b[^\n{]*\{/g)) {
     const open = from + m.index + m[0].length - 1;
-    if (matchBracket(code, open) < at) continue;
+    if (matchBracket(code2, open) < at) continue;
     if (m[1].split(",").map((v) => v.trim()).some((v) => v && v !== "_" && new RegExp(`\\b${v}\\b`).test(channel))) return true;
   }
   return false;
 }
-function importedPackages(code) {
+function importedPackages(code2) {
   const out = /* @__PURE__ */ new Set();
-  const blocks = [...code.matchAll(/^import\s*\(([\s\S]*?)^\)/gm)].map((m) => m[1]);
-  for (const m of code.matchAll(/^import\s+([^\n(]+)$/gm)) blocks.push(m[1]);
+  const blocks = [...code2.matchAll(/^import\s*\(([\s\S]*?)^\)/gm)].map((m) => m[1]);
+  for (const m of code2.matchAll(/^import\s+([^\n(]+)$/gm)) blocks.push(m[1]);
   for (const b of blocks) {
     for (const m of b.matchAll(/(?:^|\n)\s*(?:([\w.]+)\s+)?"([^"]+)"/g)) {
       const last = m[2].replace(/\/v\d+$/, "").split("/").pop();
@@ -6292,26 +6292,26 @@ function importedPackages(code) {
   }
   return out;
 }
-function blockingSends(code, from, to, kinds) {
+function blockingSends(code2, from, to, kinds) {
   const out = [];
-  const region = code.slice(from, to);
+  const region = code2.slice(from, to);
   for (const m of region.matchAll(/([\w\]\)][\w.\[\]()]*)[ \t]*<-[ \t]*(?!-)/g)) {
     if (/^(case|return|select|go|defer|if|else|chan|range)$/.test(m[1])) continue;
     if (/^chan\b/.test(region.slice(m.index + m[0].length))) continue;
     if (/\bchan$/.test(m[1])) continue;
     const at = from + m.index;
-    const lineStart = code.lastIndexOf("\n", at) + 1;
-    const lineText = code.slice(lineStart, at);
+    const lineStart = code2.lastIndexOf("\n", at) + 1;
+    const lineText = code2.slice(lineStart, at);
     if (/\bcase\s*$/.test(lineText) || /\bcase\s+[\w.\[\]()]*$/.test(lineText)) {
-      const sel = code.lastIndexOf("select", at);
-      const open = sel >= 0 ? code.indexOf("{", sel) : -1;
-      const close = open >= 0 ? matchBracket(code, open) : -1;
-      if (close > at && /\bdefault\s*:/.test(code.slice(open, close))) continue;
+      const sel = code2.lastIndexOf("select", at);
+      const open = sel >= 0 ? code2.indexOf("{", sel) : -1;
+      const close = open >= 0 ? matchBracket(code2, open) : -1;
+      if (close > at && /\bdefault\s*:/.test(code2.slice(open, close))) continue;
     }
     const channel = m[1].replace(/\[[^\]]*\]$/, "").split(".").pop();
     const kind = kinds.get(channel);
     if (kind === "unbuffered") out.push({ at, label: "send on an unbuffered channel" });
-    else if (perConsumer(code, from, at, m[1])) out.push({ at, label: "channel send without default to each consumer" });
+    else if (perConsumer(code2, from, at, m[1])) out.push({ at, label: "channel send without default to each consumer" });
   }
   return out;
 }
@@ -6321,22 +6321,22 @@ function goBlockingUnderLock(files) {
   const channels = channelKinds(files);
   for (const file of files) {
     if (file.lang !== "go") continue;
-    const code = file.code;
-    const funcs = goFunctions(code);
+    const code2 = file.code;
+    const funcs = goFunctions(code2);
     const kinds = channels.get(file.path.slice(0, file.path.lastIndexOf("/") + 1)) ?? /* @__PURE__ */ new Map();
-    const packages = importedPackages(code);
+    const packages = importedPackages(code2);
     const hits = /* @__PURE__ */ new Map();
-    for (const m of code.matchAll(/\b([\w.]+)\.(Lock|RLock)\(\)/g)) {
+    for (const m of code2.matchAll(/\b([\w.]+)\.(Lock|RLock)\(\)/g)) {
       const mu = m[1];
       const fn = goFunctionAt(funcs, m.index);
       if (!fn) continue;
       const lockEnd = m.index + m[0].length;
       const unlockName = m[2] === "Lock" ? "Unlock" : "RUnlock";
-      const deferred = new RegExp(`^\\s*defer\\s+${mu.replace(/\./g, "\\.")}\\.${unlockName}\\(\\)`).test(code.slice(lockEnd, lockEnd + 120));
+      const deferred = new RegExp(`^\\s*defer\\s+${mu.replace(/\./g, "\\.")}\\.${unlockName}\\(\\)`).test(code2.slice(lockEnd, lockEnd + 120));
       let regionEnd;
       if (deferred) regionEnd = fn.bodyClose;
       else {
-        const u = code.slice(lockEnd, fn.bodyClose).search(new RegExp(`\\b${mu.replace(/\./g, "\\.")}\\.${unlockName}\\(\\)`));
+        const u = code2.slice(lockEnd, fn.bodyClose).search(new RegExp(`\\b${mu.replace(/\./g, "\\.")}\\.${unlockName}\\(\\)`));
         if (u < 0) continue;
         regionEnd = lockEnd + u;
       }
@@ -6346,27 +6346,27 @@ function goBlockingUnderLock(files) {
       let first = null;
       for (const b of BLOCKING) {
         b.re.lastIndex = 0;
-        for (const hit of code.slice(lockEnd, regionEnd).matchAll(b.re)) {
+        for (const hit of code2.slice(lockEnd, regionEnd).matchAll(b.re)) {
           const at = lockEnd + hit.index;
           if (b.label === "database call") {
-            const receiver = code.slice(Math.max(0, at - 60), at).match(/(\w+)$/)?.[1];
+            const receiver = code2.slice(Math.max(0, at - 60), at).match(/(\w+)$/)?.[1];
             if (receiver && packages.has(receiver)) continue;
           }
           if (held(at) && (!first || at < first.at)) first = { at, label: b.label };
         }
       }
-      for (const s of blockingSends(code, lockEnd, regionEnd, kinds)) if (held(s.at) && (!first || s.at < first.at)) first = s;
+      for (const s of blockingSends(code2, lockEnd, regionEnd, kinds)) if (held(s.at) && (!first || s.at < first.at)) first = s;
       if (!first) continue;
       const name = fn.signature.match(/func\s*(?:\([^)]*\)\s*)?(\w+)/)?.[1] ?? null;
       const list = hits.get(mu) ?? [];
       list.push({
-        lockLine: lineAt(code, m.index),
-        opLine: lineAt(code, first.at),
+        lockLine: lineAt(code2, m.index),
+        opLine: lineAt(code2, first.at),
         label: first.label,
         fn: name,
         deferred,
         kind: m[2],
-        onPath: goOnRequestPath(code, funcs, m.index),
+        onPath: goOnRequestPath(code2, funcs, m.index),
         writer: /\)\s*Write\s*\(\s*\w+\s+\[\]byte\s*\)/.test(fn.signature)
       });
       hits.set(mu, list);
@@ -6480,62 +6480,62 @@ function goDefaultTransport(files) {
   if (goFiles.some((f) => MUTATES_DEFAULT.test(f.code))) return [];
   const findings = [];
   for (const file of goFiles) {
-    const code = file.code;
+    const code2 = file.code;
     const triggers = [];
-    for (const m of code.matchAll(/(\w+)\s*:?=\s*httputil\.NewSingleHostReverseProxy\s*\(/g)) {
-      if (new RegExp(`\\b${m[1]}\\.Transport\\s*=`).test(code)) continue;
+    for (const m of code2.matchAll(/(\w+)\s*:?=\s*httputil\.NewSingleHostReverseProxy\s*\(/g)) {
+      if (new RegExp(`\\b${m[1]}\\.Transport\\s*=`).test(code2)) continue;
       triggers.push({ offset: m.index ?? 0, kind: "proxy", text: "httputil.NewSingleHostReverseProxy" });
     }
-    for (const m of code.matchAll(/&?httputil\.ReverseProxy\{/g)) {
+    for (const m of code2.matchAll(/&?httputil\.ReverseProxy\{/g)) {
       const open = (m.index ?? 0) + m[0].length - 1;
-      const keys = objectKeys(code, open);
+      const keys = objectKeys(code2, open);
       if (keys && !keys.some((k) => k.key === "Transport")) {
         triggers.push({ offset: m.index ?? 0, kind: "proxy", text: "httputil.ReverseProxy{} without Transport" });
       }
     }
-    for (const m of code.matchAll(/&?http\.Client\{/g)) {
+    for (const m of code2.matchAll(/&?http\.Client\{/g)) {
       const open = (m.index ?? 0) + m[0].length - 1;
-      if (matchBracket(code, open) < 0) continue;
-      const target = code.slice(Math.max(0, (m.index ?? 0) - 80), m.index).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1];
-      if (target && new RegExp(`(?<![\\w.])${target.replace(/\./g, "\\.")}\\.Transport\\s*=[^=]`).test(code)) continue;
-      const keys = objectKeys(code, open);
+      if (matchBracket(code2, open) < 0) continue;
+      const target = code2.slice(Math.max(0, (m.index ?? 0) - 80), m.index).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1];
+      if (target && new RegExp(`(?<![\\w.])${target.replace(/\./g, "\\.")}\\.Transport\\s*=[^=]`).test(code2)) continue;
+      const keys = objectKeys(code2, open);
       if (keys && !keys.some((k) => k.key === "Transport")) {
         triggers.push({ offset: m.index ?? 0, kind: "client", text: "http.Client{} without Transport" });
       }
     }
-    for (const m of code.matchAll(/\bhttp\.(Get|Post|PostForm|Head)\s*\(|\bhttp\.DefaultClient\b/g)) {
+    for (const m of code2.matchAll(/\bhttp\.(Get|Post|PostForm|Head)\s*\(|\bhttp\.DefaultClient\b/g)) {
       triggers.push({ offset: m.index ?? 0, kind: "helper", text: m[0].replace(/\s*\($/, "") });
     }
-    for (const m of code.matchAll(/Transport\s*:\s*http\.DefaultTransport\b(?!\s*\.)/g)) {
+    for (const m of code2.matchAll(/Transport\s*:\s*http\.DefaultTransport\b(?!\s*\.)/g)) {
       triggers.push({ offset: m.index ?? 0, kind: "explicit", text: "Transport: http.DefaultTransport" });
     }
-    for (const m of code.matchAll(/([\w.]+)[ \t]*:?=[ \t]*http\.DefaultTransport\b(?![ \t]*\.)/g)) {
+    for (const m of code2.matchAll(/([\w.]+)[ \t]*:?=[ \t]*http\.DefaultTransport\b(?![ \t]*\.)/g)) {
       const name = m[1].replace(/\./g, "\\.");
-      if (new RegExp(`(?<![\\w.])${name}\\.(?:\\(\\*?http\\.Transport\\)|Clone\\()`).test(code)) continue;
+      if (new RegExp(`(?<![\\w.])${name}\\.(?:\\(\\*?http\\.Transport\\)|Clone\\()`).test(code2)) continue;
       triggers.push({ offset: m.index ?? 0, kind: "explicit", text: `${m[1]} = http.DefaultTransport` });
     }
-    const thrownAway = discardedResponses(code);
+    const thrownAway = discardedResponses(code2);
     for (let i = triggers.length - 1; i >= 0; i--) {
       const t = triggers[i];
-      const name = t.kind === "client" ? code.slice(Math.max(0, t.offset - 80), t.offset).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1] : void 0;
-      if (thrownAway.some((d) => d.at === t.offset || d.client === name) && !(name && new RegExp(`=[ \\t]*${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\(`).test(code.replace(/_[ \t]*,[ \t]*\w+[ \t]*:?=/g, "      ")))) triggers.splice(i, 1);
+      const name = t.kind === "client" ? code2.slice(Math.max(0, t.offset - 80), t.offset).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1] : void 0;
+      if (thrownAway.some((d) => d.at === t.offset || d.client === name) && !(name && new RegExp(`=[ \\t]*${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\(`).test(code2.replace(/_[ \t]*,[ \t]*\w+[ \t]*:?=/g, "      ")))) triggers.splice(i, 1);
     }
-    const plainHttp = /["`]http:\/\//.test(code);
-    if (!plainHttp && /["`]https:\/\//.test(code)) {
+    const plainHttp = /["`]http:\/\//.test(code2);
+    if (!plainHttp && /["`]https:\/\//.test(code2)) {
       for (let i = triggers.length - 1; i >= 0; i--) if (triggers[i].kind !== "proxy") triggers.splice(i, 1);
     }
     if (!triggers.length) continue;
-    const funcs = goFunctions(code);
-    const clients = [...code.matchAll(/([\w.]+)[ \t]*:?=[ \t]*&?http\.Client\{/g)].map((m) => ({ name: m[1], from: m.index, to: matchBracket(code, m.index + m[0].length - 1) }));
-    const calledInHandler = (name) => [...code.matchAll(new RegExp(`(?<![\\w.])${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\s*\\(`, "g"))].some((u) => goOnRequestPath(code, funcs, u.index));
+    const funcs = goFunctions(code2);
+    const clients = [...code2.matchAll(/([\w.]+)[ \t]*:?=[ \t]*&?http\.Client\{/g)].map((m) => ({ name: m[1], from: m.index, to: matchBracket(code2, m.index + m[0].length - 1) }));
+    const calledInHandler = (name) => [...code2.matchAll(new RegExp(`(?<![\\w.])${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\s*\\(`, "g"))].some((u) => goOnRequestPath(code2, funcs, u.index));
     for (const t of triggers) {
       const client = clients.find((c2) => t.offset >= c2.from && t.offset <= c2.to);
-      t.inHandler = goOnRequestPath(code, funcs, t.offset) || !!client && calledInHandler(client.name);
+      t.inHandler = goOnRequestPath(code2, funcs, t.offset) || !!client && calledInHandler(client.name);
     }
     const rank = { proxy: 0, explicit: 1, client: 2, helper: 3 };
     triggers.sort((a, b) => Number(b.inHandler) - Number(a.inHandler) || rank[a.kind] - rank[b.kind] || a.offset - b.offset);
     const primary = triggers[0];
-    const line = lineAt(code, primary.offset);
+    const line = lineAt(code2, primary.offset);
     const isProxy = primary.kind === "proxy";
     const onRequestPath = isProxy || !!primary.inHandler;
     const others = triggers.slice(1, 4);
@@ -6550,7 +6550,7 @@ function goDefaultTransport(files) {
       evidence: [
         { file: file.path, line, lines: snippet(file, line), label: primary.text },
         ...others.map((t) => {
-          const l = lineAt(code, t.offset);
+          const l = lineAt(code2, t.offset);
           return { file: file.path, line: l, lines: snippet(file, l), label: t.text };
         })
       ],
@@ -6596,13 +6596,13 @@ function nodeClientPerRequest(files) {
     if (file.lang !== "ts") continue;
     const ranges = jsRequestRanges(file);
     if (!ranges.length) continue;
-    const code = file.code;
+    const code2 = file.code;
     for (const kind of CLIENTS) {
-      if (kind.requires && !kind.requires.test(code)) continue;
-      for (const m of code.matchAll(kind.re)) {
+      if (kind.requires && !kind.requires.test(code2)) continue;
+      for (const m of code2.matchAll(kind.re)) {
         const at = m.index;
         if (!inRanges(ranges, at)) continue;
-        const line = lineAt(code, at);
+        const line = lineAt(code2, at);
         const text2 = file.lines[line - 1] ?? "";
         const above = file.lines.slice(Math.max(0, line - 4), line - 1).join("\n");
         if (/\?\?=|\|\|=|globalThis|global\.|\bcache/i.test(text2) || /if\s*\(\s*!\s*[\w.$]+\s*\)/.test(above)) continue;
@@ -6641,20 +6641,20 @@ function nodeBlockingCallInHandler(files) {
     if (file.lang !== "ts") continue;
     const ranges = jsRequestRanges(file);
     if (!ranges.length) continue;
-    const code = file.code;
+    const code2 = file.code;
     const patterns = [];
     const modules = [
       { mod: /^(?:node:)?fs(?:-extra)?$/, fns: FS_SYNC, kind: "file system" },
       { mod: /^(?:node:)?child_process$/, fns: CP_SYNC, kind: "child process" },
       { mod: /^(?:node:)?zlib$/, fns: ZLIB_SYNC, kind: "compression" }
     ];
-    for (const imp of code.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([^'"]+)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    for (const imp of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([^'"]+)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const name = imp[1] || imp[3];
       const mod = imp[2] || imp[4];
       const spec = modules.find((x) => x.mod.test(mod));
       if (spec) patterns.push({ re: new RegExp(`\\b${name}\\.(${spec.fns})\\s*\\(`, "g"), kind: spec.kind });
     }
-    for (const imp of code.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+    for (const imp of code2.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const mod = imp[2] || imp[4];
       const spec = modules.find((x) => x.mod.test(mod));
       if (!spec) continue;
@@ -6665,9 +6665,9 @@ function nodeBlockingCallInHandler(files) {
     }
     const seen = /* @__PURE__ */ new Set();
     for (const { re, kind } of patterns) {
-      for (const m of code.matchAll(re)) {
+      for (const m of code2.matchAll(re)) {
         if (!inRanges(ranges, m.index)) continue;
-        const line = lineAt(code, m.index);
+        const line = lineAt(code2, m.index);
         if (seen.has(line)) continue;
         seen.add(line);
         const call = m[0].replace(/\s*\($/, "");
@@ -6698,17 +6698,17 @@ function nodeBlockingCallInHandler(files) {
 }
 
 // src/truth/rules/orm_unindexed.ts
-function splitTopLevel(code, open, close) {
+function splitTopLevel(code2, open, close) {
   const parts = [];
   let depth = 0;
   let start = open + 1;
   for (let i = open + 1; i < close; i++) {
-    const c2 = code[i];
+    const c2 = code2[i];
     if (c2 === '"' || c2 === "'" || c2 === "`") {
       const q = c2;
       i++;
-      while (i < close && code[i] !== q) {
-        if (code[i] === "\\") i++;
+      while (i < close && code2[i] !== q) {
+        if (code2[i] === "\\") i++;
         i++;
       }
       continue;
@@ -6716,11 +6716,11 @@ function splitTopLevel(code, open, close) {
     if ("([{".includes(c2)) depth++;
     else if (")]}".includes(c2)) depth--;
     else if (c2 === "," && depth === 0) {
-      parts.push(code.slice(start, i));
+      parts.push(code2.slice(start, i));
       start = i + 1;
     }
   }
-  parts.push(code.slice(start, close));
+  parts.push(code2.slice(start, close));
   return parts.map((p) => p.trim()).filter(Boolean);
 }
 function fixFor(t, cols) {
@@ -6779,22 +6779,22 @@ function drizzleUnindexedFilter(files, tables) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "ts" || !/drizzle-orm/.test(file.code)) continue;
-    const code = file.code;
+    const code2 = file.code;
     const req = jsRequestRanges(file);
     const calls = [];
-    for (const m of code.matchAll(/\.where\s*\(/g)) {
+    for (const m of code2.matchAll(/\.where\s*\(/g)) {
       const open = m.index + m[0].length - 1;
-      const close = matchBracket(code, open);
+      const close = matchBracket(code2, open);
       if (close > 0) calls.push([open, close]);
     }
-    for (const m of code.matchAll(/\bwhere\s*:\s*(?=(?:and|eq|inArray)\s*\()/g)) {
-      const open = code.indexOf("(", m.index + m[0].length);
-      const close = matchBracket(code, open);
+    for (const m of code2.matchAll(/\bwhere\s*:\s*(?=(?:and|eq|inArray)\s*\()/g)) {
+      const open = code2.indexOf("(", m.index + m[0].length);
+      const close = matchBracket(code2, open);
       if (close > 0) calls.push([open - 1, close]);
     }
     const seen = /* @__PURE__ */ new Set();
     for (const [open, close] of calls) {
-      const args = code.slice(open, close + 1);
+      const args = code2.slice(open, close + 1);
       if (/\bor\s*\(|\bsql\s*`|\b(?:i?like|ne|not|notInArray|arrayContains)\s*\(/.test(args)) continue;
       const refs = [...args.matchAll(/\b(eq|inArray|gt|gte|lt|lte|between)\s*\(\s*(\w+)\.(\w+)/g)].filter((r) => tables.has(r[2]));
       if (!refs.length) continue;
@@ -6805,7 +6805,7 @@ function drizzleUnindexedFilter(files, tables) {
       if (!cols.every((c2) => t.columns.has(c2))) continue;
       if (cols.some((c2) => leadsIndex(t, c2))) continue;
       if (cols.every((c2) => t.columns.get(c2)?.lowCardinality || looksLowCardinality(c2))) continue;
-      const line = lineAt(code, open);
+      const line = lineAt(code2, open);
       if (seen.has(line)) continue;
       seen.add(line);
       findings.push(finding("drizzle/unindexed-filter", t, cols, file, open, inRanges(req, open)));
@@ -6819,15 +6819,15 @@ function djangoUnindexedFilter(files, tables) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "py") continue;
-    const code = file.code;
+    const code2 = file.code;
     const defs = pyDefs(file);
-    for (const m of code.matchAll(/\b(\w+)\.objects\.(filter|get|exclude|get_or_create|update_or_create)\s*\(/g)) {
+    for (const m of code2.matchAll(/\b(\w+)\.objects\.(filter|get|exclude|get_or_create|update_or_create)\s*\(/g)) {
       const t = tables.get(m[1]);
       if (!t) continue;
       const open = m.index + m[0].length - 1;
-      const close = matchBracket(code, open);
+      const close = matchBracket(code2, open);
       if (close < 0) continue;
-      const args = splitTopLevel(code, open, close);
+      const args = splitTopLevel(code2, open, close);
       const cols = [];
       let provable = args.length > 0;
       for (const a of args) {
@@ -6854,7 +6854,7 @@ function djangoUnindexedFilter(files, tables) {
       const uniq = [...new Set(cols)];
       if (uniq.some((c2) => leadsIndex(t, c2))) continue;
       if (uniq.every((c2) => t.columns.get(c2)?.lowCardinality || looksLowCardinality(c2))) continue;
-      const line = lineAt(code, m.index);
+      const line = lineAt(code2, m.index);
       const def = pyDefAt(defs, line);
       findings.push(finding("django/unindexed-filter", t, uniq, file, m.index, !!def && pyIsHandler(def, file)));
     }
@@ -6867,24 +6867,24 @@ function sqlalchemyUnindexedFilter(files, tables) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "py") continue;
-    const code = file.code;
+    const code2 = file.code;
     const defs = pyDefs(file);
     const seen = /* @__PURE__ */ new Set();
     const emit2 = (t, cols, at) => {
       if (!cols.every((c2) => t.columns.has(c2) && !t.columns.get(c2).relation)) return;
       if (cols.some((c2) => leadsIndex(t, c2))) return;
       if (cols.every((c2) => t.columns.get(c2)?.lowCardinality || looksLowCardinality(c2))) return;
-      const line = lineAt(code, at);
+      const line = lineAt(code2, at);
       if (seen.has(line)) return;
       seen.add(line);
       const def = pyDefAt(defs, line);
       findings.push(finding("sqlalchemy/unindexed-filter", t, cols, file, at, !!def && (pyIsHandler(def, file) || def.isAsync && /\bDepends\s*\(/.test(def.params)), !!def && /\bDepends\s*\(\s*\w*(?:admin|superuser|staff)/i.test(def.params + def.decorators.join(" "))));
     };
-    for (const m of code.matchAll(/\.(where|filter)\s*\(/g)) {
+    for (const m of code2.matchAll(/\.(where|filter)\s*\(/g)) {
       const open = m.index + m[0].length - 1;
-      const close = matchBracket(code, open);
+      const close = matchBracket(code2, open);
       if (close < 0) continue;
-      const args = code.slice(open + 1, close);
+      const args = code2.slice(open + 1, close);
       if (/\bor_\s*\(|\bnot_\s*\(|\)\s*\|\s*\(|\btext\s*\(/.test(args)) continue;
       const refs = [...args.matchAll(/\b([A-Z]\w*)\.(\w+)\s*(==|!=|>=|<=|>|<|\.\w+(?=\s*\())/g)].filter((r) => tables.has(r[1]));
       if (!refs.length) continue;
@@ -6892,16 +6892,16 @@ function sqlalchemyUnindexedFilter(files, tables) {
       if (new Set(refs.map((r) => r[1])).size !== 1) continue;
       emit2(tables.get(refs[0][1]), [...new Set(refs.map((r) => r[2]))], m.index);
     }
-    for (const m of code.matchAll(/\.filter_by\s*\(/g)) {
-      const back = code.slice(Math.max(0, m.index - 300), m.index);
+    for (const m of code2.matchAll(/\.filter_by\s*\(/g)) {
+      const back = code2.slice(Math.max(0, m.index - 300), m.index);
       const models = [...back.matchAll(/\b(?:query|select)\s*\(\s*([A-Z]\w*)\s*\)/g)];
       const model = models.length ? models[models.length - 1][1] : null;
       const t = model ? tables.get(model) : void 0;
       if (!t) continue;
       const open = m.index + m[0].length - 1;
-      const close = matchBracket(code, open);
+      const close = matchBracket(code2, open);
       if (close < 0) continue;
-      const args = splitTopLevel(code, open, close);
+      const args = splitTopLevel(code2, open, close);
       const cols = [];
       let ok = args.length > 0;
       for (const a of args) {
@@ -7023,15 +7023,15 @@ function pythonRequestsNoTimeout(files) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "py" || !/\bimport\s+requests\b|\bfrom\s+requests\s+import/.test(file.code)) continue;
-    const code = file.code;
+    const code2 = file.code;
     const defs = pyDefs(file);
-    for (const m of code.matchAll(/\brequests\.(get|post|put|patch|delete|head|request)\s*\(/g)) {
+    for (const m of code2.matchAll(/\brequests\.(get|post|put|patch|delete|head|request)\s*\(/g)) {
       const open = m.index + m[0].length - 1;
-      const close = matchBracket(code, open);
+      const close = matchBracket(code2, open);
       if (close < 0) continue;
-      const args = code.slice(open, close);
+      const args = code2.slice(open, close);
       if (/\btimeout\s*=/.test(args) || /\*\*\w+/.test(args)) continue;
-      const line = lineAt(code, m.index);
+      const line = lineAt(code2, m.index);
       const def = pyDefAt(defs, line);
       if (!def || def.isAsync || !pyIsHandler(def, file)) continue;
       findings.push({
@@ -7499,8 +7499,8 @@ async function measure(opts) {
       res.resume();
       res.on("end", () => {
         const ms2 = performance.now() - t0;
-        const code = res.statusCode ?? 0;
-        resolve(code >= 400 ? { ms: ms2, error: `HTTP ${code}` } : { ms: ms2 });
+        const code2 = res.statusCode ?? 0;
+        resolve(code2 >= 400 ? { ms: ms2, error: `HTTP ${code2}` } : { ms: ms2 });
       });
       res.on("error", (e) => resolve({ ms: performance.now() - t0, error: e.code || "response error" }));
     });
@@ -7675,9 +7675,70 @@ function compare(base, current, failOnDropPct) {
   return { peakChangePct, saturationChangePct, dropped, text: text2 };
 }
 
+// src/truth/format_brief.ts
+var MARK = { high: ["31", "\u2588"], medium: ["33", "\u2584"], low: ["90", "\xB7"] };
+var LEVELS = ["high", "medium", "low"];
+function wrap(text2, width) {
+  const lines = [""];
+  for (const word of text2.split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1];
+    if (last && last.length + 1 + word.length > width) lines.push(word);
+    else lines[lines.length - 1] = last ? `${last} ${word}` : word;
+  }
+  return lines;
+}
+var firstSentence = (text2) => /^.*?[.!?](?=\s+[A-Z`]|$)/s.exec(text2.trim())?.[0] ?? text2.trim();
+function code(f) {
+  const shown = f.evidence.find((e) => e.lines.some((l) => new RegExp(`^\\s*${f.line} \u2502`).test(l)) && e.file === f.file) ?? f.evidence[0];
+  const lines = (shown?.lines ?? []).map((l) => /^\s*(\d+)\s*│ ?(.*)$/.exec(l)).filter((m) => m !== null).map((m) => ({ n: m[1], text: m[2].replace(/\t/g, "  ").trimEnd(), hit: Number(m[1]) === f.line }));
+  const at = Math.max(0, lines.findIndex((l) => l.hit)), some = lines.slice(Math.max(0, at - 2), at + 2);
+  const indent = Math.min(...some.filter((l) => l.text).map((l) => l.text.search(/\S/)));
+  return some.map((l) => ({ ...l, text: l.text.slice(Number.isFinite(indent) ? indent : 0) }));
+}
+function renderBrief(r, o = {}) {
+  const c2 = (style, s) => o.color ? `\x1B[${style}m${s}\x1B[0m` : s;
+  const width = Math.max(50, Math.min(o.columns ?? 80, 96)), room = width - 12, out = [""];
+  const count = (s) => r.findings.filter((f) => f.severity === s).length;
+  const facts = [`${r.filesScanned} files`, `${r.rules.length} rules`, o.seconds === void 0 ? "" : `${o.seconds.toFixed(1)} s`].filter(Boolean).join(", ");
+  out.push(`  ${c2("1", r.target === "." ? "This folder" : r.target)}  ${c2("90", r.changedSince ? `changes since ${r.changedSince.ref}` : facts)}`, "");
+  const total = r.findings.length;
+  if (total) {
+    const marks = LEVELS.flatMap((s) => Array(count(s)).fill(c2(MARK[s][0], MARK[s][1]))), fit = width - 4;
+    out.push(`  ${marks.slice(0, fit).join("")}${marks.length > fit ? "\u2026" : ""}`);
+    out.push(`  ${c2("1", `${total} ${r.changedSince ? "new " : ""}${total === 1 ? "problem" : "problems"}`)}  ${LEVELS.filter(count).map((s) => c2(MARK[s][0], `${count(s)} ${s}`)).join("  ")}`);
+  } else out.push(`  ${c2("1;32", r.coverage.databaseUnchecked ? "Nothing found, but not everything was checked" : r.changedSince ? "This change adds no problems" : "No problems found")}`);
+  const show = o.show ?? 3;
+  r.findings.slice(0, show).forEach((f, i) => {
+    const title = wrap(f.title, room), label2 = f.severity.toUpperCase();
+    out.push("", `  ${c2("90", "\u2500".repeat(width - 4))}`, "");
+    title.forEach((t, k) => out.push(`  ${k ? " ".repeat(8) : c2(`1;${MARK[f.severity][0]}`, label2.padEnd(8))}${c2("1", t)}`));
+    out.push(`  ${" ".repeat(8)}${c2("36", `${f.file}:${f.line}`)}`, "");
+    for (const l of code(f)) {
+      const text2 = l.text.length > room - 4 ? `${l.text.slice(0, room - 5)}\u2026` : l.text;
+      out.push(l.hit ? `  ${c2("31", "\u25B6")}${l.n.padStart(6)} ${c2("31", "\u2502")} ${c2("1", text2)}` : c2("90", `   ${l.n.padStart(6)} \u2502 ${text2}`));
+    }
+    out.push("");
+    for (const [name, text2] of [["Why", f.impact], ["Fix", f.fix.summary]]) wrap(firstSentence(text2), room).forEach((t, k) => out.push(`  ${c2(name === "Fix" ? "1;32" : "1", (k ? "" : name).padEnd(8))}${t}`));
+  });
+  out.push("", `  ${c2("90", "\u2500".repeat(width - 4))}`, "");
+  const say = (text2, style = "90") => wrap(text2, width - 4).forEach((t) => out.push(`  ${c2(style, t)}`));
+  if (total > show) say(`And ${total - show} more.`);
+  if (r.coverage.databaseUnchecked) {
+    const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? `${r.coverage.sqlStatements} handwritten SQL ${r.coverage.sqlStatements === 1 ? "query" : "queries"}` : ""].filter(Boolean).join(" and ");
+    say(`Database not checked: ${how}, which no rule can read yet.`, "33");
+  }
+  const hidden = [r.suppressed ? `${r.suppressed} silenced by a comment` : "", r.baselined ? `${r.baselined} in the baseline` : "", r.changedSince?.existing ? `${r.changedSince.existing} older` : ""].filter(Boolean);
+  if (hidden.length) say(`Not shown: ${hidden.join(", ")}.`);
+  const npx = o.command?.startsWith("npx ") ? "npx " : "";
+  const hints = [[total ? "All of it, with the proof" : "What was checked", `${o.command ?? `gitstress ${r.target}`} --details`], ...r.changedSince ? [] : [["Find the real limit", `${npx}gitstress measure http://localhost:3000/page`]]];
+  const label = Math.max(...hints.map((h) => h[0].length)) + 3, oneLine = hints.every((h) => label + 2 + h[1].length <= width);
+  for (const [name, command] of hints) out.push(...oneLine ? [`  ${c2("90", name.padEnd(label))}${command}`] : [`  ${c2("90", name)}`, `    ${command}`]);
+  return out.concat("").join("\n");
+}
+
 // src/truth/format.ts
 var tty = process.stdout.isTTY && !process.env.NO_COLOR;
-var c = (code, s) => tty ? `\x1B[${code}m${s}\x1B[0m` : s;
+var c = (code2, s) => tty ? `\x1B[${code2}m${s}\x1B[0m` : s;
 var bold = (s) => c("1", s);
 var dim = (s) => c("90", s);
 var sev = (f) => f.severity === "high" ? c("1;31", "HIGH  ") : f.severity === "medium" ? c("1;33", "MEDIUM") : c("36", "LOW   ");
@@ -7832,6 +7893,8 @@ USAGE
   gitstress uninstall                         Remove it again.
 
 SCAN OPTIONS
+  --details               Every finding with its proof (always, when the output is not a terminal)
+  --brief                 The short view, also when the output is not a terminal
   --changed               Only findings that are new compared with the default branch (needs git)
   --base <ref>            With --changed: compare with this branch, tag or commit instead
   --format <f>            text (default) | json | sarif | github (workflow annotations)
@@ -7992,6 +8055,9 @@ async function runScan(p, target) {
     console.error(`Unknown rule(s): ${unknown.join(", ")}. Run \`gitstress rules\`.`);
     return 2;
   }
+  const out = str(p, "--output", "-o");
+  const terminal = Boolean(process.stdout.isTTY), brief = p.flags.has("--brief") || terminal && !out && !p.flags.has("--details");
+  const started = performance.now();
   const resolved = path5.resolve(process.cwd(), target);
   let result;
   const changed = p.flags.has("--changed") || p.flags.has("--base");
@@ -8007,21 +8073,23 @@ async function runScan(p, target) {
       console.error(`Not a directory or GitHub repository: ${target}`);
       return 2;
     }
-    if (format === "text") console.error(`Downloading ${slug.owner}/${slug.repo}\u2026`);
+    const quiet = format !== "text", live = Boolean(process.stderr.isTTY);
+    if (!quiet) process.stderr.write(`${live ? "\n  " : ""}Reading ${slug.owner}/${slug.repo}\u2026${live ? "" : "\n"}`);
     result = await scanGitHubRepo(slug.owner, slug.repo, { ref: str(p, "--ref"), token: process.env.GITHUB_TOKEN || void 0, baseline, rules });
+    if (!quiet && live) process.stderr.write("\r\x1B[K\x1B[1A");
   }
   const writeBaseline = str(p, "--write-baseline");
   if (writeBaseline) {
     fs5.writeFileSync(writeBaseline, JSON.stringify(toBaseline(result), null, 2) + "\n");
     console.error(`Wrote baseline with ${result.findings.length} finding(s) to ${writeBaseline}`);
   }
-  const out = str(p, "--output", "-o");
   if (format === "json") emit(JSON.stringify(result, null, 2), out);
   else if (format === "sarif") emit(JSON.stringify(toSarif(result), null, 2), out);
   else if (format === "github") {
     const a = toGithubAnnotations(result);
     if (a) emit(a, out);
-  } else emit(renderScan(result), out);
+  } else if (brief) emit(renderBrief(result, { color: !process.env.NO_COLOR && (terminal || Boolean(process.env.FORCE_COLOR)), columns: process.stdout.columns, seconds: (performance.now() - started) / 1e3, command: `${process.env.npm_command === "exec" ? "npx " : ""}gitstress ${target}${changed ? " --changed" : ""}` }), out);
+  else emit(renderScan(result), out);
   if (!failOn || failOn === "none") return 0;
   const threshold = SEVERITY_RANK[failOn];
   return result.findings.some((f) => SEVERITY_RANK[f.severity] >= threshold) ? 1 : 0;
@@ -8169,7 +8237,7 @@ async function main() {
   if (cmd === "scan") return runScan(p, p.positional[1] || ".");
   return runScan(p, cmd || ".");
 }
-main().then((code) => process.exit(code), (err) => {
+main().then((code2) => process.exit(code2), (err) => {
   console.error(`gitstress: ${err?.message || err}`);
   process.exit(err instanceof ChangedScanError ? 2 : 1);
 });

@@ -20,6 +20,7 @@ import { ChangedScanError, scanChanged } from '../src/truth/changed';
 import { scanDirectory, scanGitHubRepo, VERSION } from '../src/truth/scan';
 import { isLocalTarget, measure, type MeasureResult } from '../src/truth/measure';
 import { compare, summarize, type SavedMeasurement } from '../src/truth/measure_compare';
+import { renderBrief } from '../src/truth/format_brief';
 import { renderMeasure, renderScan, renderStage } from '../src/truth/format';
 import { readBaseline, toBaseline, toGithubAnnotations, toSarif } from '../src/truth/report_formats';
 import { RULE_CATALOG } from '../src/truth/rules/catalog';
@@ -41,6 +42,8 @@ USAGE
   gitstress uninstall                         Remove it again.
 
 SCAN OPTIONS
+  --details               Every finding with its proof (always, when the output is not a terminal)
+  --brief                 The short view, also when the output is not a terminal
   --changed               Only findings that are new compared with the default branch (needs git)
   --base <ref>            With --changed: compare with this branch, tag or commit instead
   --format <f>            text (default) | json | sarif | github (workflow annotations)
@@ -160,6 +163,10 @@ async function runScan(p: Parsed, target: string): Promise<number> {
   const unknown = rules?.filter(r => !RULE_CATALOG.some(c => c.id === r));
   if (unknown?.length) { console.error(`Unknown rule(s): ${unknown.join(', ')}. Run \`gitstress rules\`.`); return 2; }
 
+  const out = str(p, '--output', '-o');
+  // People get one screen; agents, scripts and files get everything.
+  const terminal = Boolean(process.stdout.isTTY), brief = p.flags.has('--brief') || (terminal && !out && !p.flags.has('--details'));
+  const started = performance.now();
   const resolved = path.resolve(process.cwd(), target);
   let result: ScanResult;
   const changed = p.flags.has('--changed') || p.flags.has('--base');
@@ -169,8 +176,10 @@ async function runScan(p: Parsed, target: string): Promise<number> {
     if (changed) { console.error('--changed works on a local folder, not on a remote repository.'); return 2; }
     const slug = parseRepoSlug(target);
     if (!slug) { console.error(`Not a directory or GitHub repository: ${target}`); return 2; }
-    if (format === 'text') console.error(`Downloading ${slug.owner}/${slug.repo}…`);
+    const quiet = format !== 'text', live = Boolean(process.stderr.isTTY);
+    if (!quiet) process.stderr.write(`${live ? '\n  ' : ''}Reading ${slug.owner}/${slug.repo}…${live ? '' : '\n'}`);
     result = await scanGitHubRepo(slug.owner, slug.repo, { ref: str(p, '--ref'), token: process.env.GITHUB_TOKEN || undefined, baseline, rules });
+    if (!quiet && live) process.stderr.write('\r\x1b[K\x1b[1A');
   }
 
   const writeBaseline = str(p, '--write-baseline');
@@ -179,10 +188,10 @@ async function runScan(p: Parsed, target: string): Promise<number> {
     console.error(`Wrote baseline with ${result.findings.length} finding(s) to ${writeBaseline}`);
   }
 
-  const out = str(p, '--output', '-o');
   if (format === 'json') emit(JSON.stringify(result, null, 2), out);
   else if (format === 'sarif') emit(JSON.stringify(toSarif(result), null, 2), out);
   else if (format === 'github') { const a = toGithubAnnotations(result); if (a) emit(a, out); }
+  else if (brief) emit(renderBrief(result, { color: !process.env.NO_COLOR && (terminal || Boolean(process.env.FORCE_COLOR)), columns: process.stdout.columns, seconds: (performance.now() - started) / 1000, command: `${process.env.npm_command === 'exec' ? 'npx ' : ''}gitstress ${target}${changed ? ' --changed' : ''}` }), out);
   else emit(renderScan(result), out);
 
   if (!failOn || failOn === 'none') return 0;

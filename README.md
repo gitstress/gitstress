@@ -1,44 +1,91 @@
-# GitStress CLI
+<div align="center">
 
-> Find the code that breaks under concurrency, with proof. Then measure exactly where your service saturates.
+<img src="docs/media/logo.svg" width="72" height="72" alt="">
 
+# GitStress
+
+**Find the first line that breaks under load.**<br>
+Point it at a repo. Get the exact line, the proof and the fix.
+
+[![npm](https://img.shields.io/npm/v/gitstress.svg?color=1c1b1a&label=npm)](https://www.npmjs.com/package/gitstress)
 [![CI](https://github.com/gitstress/gitstress/actions/workflows/ci.yml/badge.svg)](https://github.com/gitstress/gitstress/actions/workflows/ci.yml)
 [![GitStress](https://gitstress.com/api/badge/gitstress/gitstress)](https://gitstress.com/gitstress/gitstress)
-[![npm](https://img.shields.io/npm/v/gitstress.svg)](https://www.npmjs.com/package/gitstress)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-1c1b1a.svg)](LICENSE)
 
-GitStress does two separate jobs and never mixes them up:
+<a href="https://gitstress.com"><img src="docs/media/website.webp" width="860" alt="Typing a repository on gitstress.com: the scan reads its files, finds a query without an index and shows the fix"></a>
 
-| | `gitstress scan` | `gitstress measure` |
-|---|---|---|
-| Input | Source code (local folder or GitHub repo) | A running HTTP endpoint you own |
-| Output | Concurrency bugs, each with the lines that prove it | Where throughput stops scaling, from real requests |
-| Numbers | None invented. Pool sizes are quoted from config | Measured: req/s, latency, saturation point |
+**[Try it in your browser](https://gitstress.com)**, or replace `hub` with `stress` in any GitHub URL.
 
-Static analysis can prove *that* a query has no index or *that* a call blocks the event loop. It cannot know your table sizes, traffic or hardware, so it never claims "dies at N users". That number comes from `measure`.
+</div>
 
----
-
-## Quickstart
+## Start
 
 ```bash
-npx gitstress .                                  # scan the current repo
-npx gitstress fastapi/full-stack-fastapi-template  # download and scan a GitHub repo (GITHUB_TOKEN for private)
-npx gitstress . --fail-on high                   # exit 1 on any high-severity finding
-npx gitstress measure http://localhost:3000/api/bookings --repeat 3
+npx gitstress .
 ```
 
-## Let your coding agent use it
+No account, no config, and your code stays on your computer. It reads TypeScript, JavaScript, Python and Go.
+
+<div align="center"><img src="docs/media/cli.webp" width="720" alt="npx gitstress in a terminal: two problems, each with its line, why it matters and the fix"></div>
+
+## What it finds
+
+| | |
+|---|---|
+| **Searches without an index** | Prisma, Drizzle, Django, SQLAlchemy. Fast with 100 rows, slow with 100,000 |
+| **One query per item** | A database call inside a loop |
+| **Code that freezes the server** | Hashing, file reads or `time.sleep` while everybody waits |
+| **Locks held too long** | One slow client holds up all the others |
+| **Connections that pile up** | A new client per request, bodies never closed, no timeouts |
+
+[All 16 rules](docs/rules.md), and what each one deliberately leaves alone.
+
+## Let your AI use it
 
 ```bash
 npx gitstress install
 ```
 
-Claude Code, Codex, Cursor, OpenCode, GitHub Copilot and Gemini CLI then check the backend code they write. After a change they run `gitstress . --changed`, which reports only what that change introduced, check each finding against the code, and fix what is real. `install` adds two small files to the project and never overwrites one you edited. [How it works](docs/agent_skills_integration.md).
+Claude Code, Codex, Cursor, OpenCode, GitHub Copilot and Gemini CLI then check the backend code they write. They run `gitstress . --changed`, which reports only what their change brought in. [How it works](docs/agent_skills_integration.md).
 
-## What a finding looks like
+## Stop problems in pull requests
 
-Real output, shortened, from scanning [`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template):
+```yaml
+- uses: actions/checkout@v4
+- uses: gitstress/gitstress@v0.13
+  with:
+    fail-on: high
+```
+
+## Find the real limit
+
+A scan can prove *that* a line breaks, never *at how many users*. For that, start your app and measure it:
+
+```bash
+npx gitstress measure http://localhost:3000/api/login
+```
+
+```
+   c=   1       7 req/s  p50   149.1 ms  p99   175.7 ms  errors 0%
+   c=   2       6 req/s  p50   310.1 ms  p99   531.7 ms  errors 0%
+   c=   4       6 req/s  p50   615.2 ms  p99   656.4 ms  errors 0%
+
+  Saturates at ~1 concurrent requests (7 req/s peak × 151 ms fastest latency = 1.0).
+```
+
+Real output from [a small server that hashes on the main thread](https://github.com/gitstress/gitstress-benchmark). More clients only wait longer.
+
+## Can you trust it?
+
+- **Every finding shows its proof**: the lines, what follows from them, and what the scanner cannot see.
+- **No invented numbers.** Load numbers come only from `measure`.
+- **It is tested on 39 popular projects**, and we [publish what it got wrong](https://gitstress.com/benchmark), not only what it got right.
+- **The fixes are measured** on several computers, with exact confidence intervals: [gitstress-benchmark](https://github.com/gitstress/gitstress-benchmark).
+
+<details>
+<summary><b>A finding with all its proof</b> (<code>--details</code>)</summary>
+
+Shortened, from [`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template):
 
 ```
 HIGH   Item is filtered on owner_id, which no index covers
@@ -59,9 +106,10 @@ HIGH   Item is filtered on owner_id, which no index covers
        Verify: EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "item" WHERE "owner_id" = $1;  -- "Seq Scan" confirms, "Index Scan" refutes
 ```
 
-Every finding separates **Proven** (true from the code alone) from **Assumes** (what the scanner cannot see), and includes a command that confirms or refutes it.
+</details>
 
-## Rules
+<details>
+<summary><b>Every rule, and what it does not report</b></summary>
 
 <!-- rules:start -->
 | Rule | Fires when | Does not fire on |
@@ -84,15 +132,16 @@ Every finding separates **Proven** (true from the code alone) from **Assumes** (
 | [`python/requests-no-timeout`](docs/rules.md#python-requests-no-timeout) | requests.get/post/… without timeout= inside a request handler. | `timeout=` given, `**kwargs`, code outside handlers, `async def` (covered by python/blocking-in-async) |
 <!-- rules:end -->
 
-Each rule has true-positive and look-alike cases in [`test/scan_rules_test.ts`](test/scan_rules_test.ts) and [`test/scan_rules_more_test.ts`](test/scan_rules_more_test.ts). Test files, comments, `node_modules`, `vendor` and build output are skipped.
-
 Severity is **high** when the code runs on a request path: Next.js route handlers, `pages/api`, Express/Fastify/Koa/Hono routes, tRPC procedures, NestJS controllers, server actions, Remix/SvelteKit loaders, Go handlers, Python route decorators and Django/DRF views. Same-file helpers called from those count too.
 
 **Capacity inputs**: the scan also reports pool sizes that bound concurrency (Prisma `connection_limit`, `pg` Pool `max`, SQLAlchemy `pool_size + max_overflow`, Go `SetMaxOpenConns`), each marked `configured` (quoted from the repo) or `default`.
 
-**Checked against real code**: every rule is run against a corpus of popular open-source repositories. Findings are then checked against the source, starting with the high-severity ones. Each verdict, its reason, who reviewed it, and what has not been reviewed yet are published in [gitstress-benchmark](https://github.com/gitstress/gitstress-benchmark).
+Each rule has cases that must be found and look-alikes that must not, in [`test/scan_rules_test.ts`](test/scan_rules_test.ts) and [`test/scan_rules_more_test.ts`](test/scan_rules_more_test.ts).
 
-## In CI
+</details>
+
+<details>
+<summary><b>More for CI</b>: baselines, SARIF, silencing a finding</summary>
 
 GitHub Action (findings appear as annotations on the pull request):
 
@@ -117,23 +166,12 @@ npx gitstress . --baseline .gitstress-baseline.json --fail-on medium   # ...and 
 
 Silence a finding with a comment on the line or the line above: `// gitstress-ignore` (all rules) or `# gitstress-ignore: go/http-server-no-timeouts`. Silence a file with `gitstress-ignore-file` in its first 5 lines. Findings are fingerprinted by rule, file and the normalized code line, so baselines survive unrelated edits.
 
-## Measuring saturation
+</details>
 
-```bash
-gitstress measure http://localhost:3000/api/checkout -X POST -d '{"cart":1}' -H 'Content-Type: application/json'
-```
+<details>
+<summary><b>More about measuring</b></summary>
 
-Concurrency doubles each stage (1, 2, 4, 8, …) until latency shows queueing, errors exceed 1%, or p99 passes `--slo`. Real output against `gitstress-benchmark/archetypes/02` (a server with 10 database connections), some stages trimmed:
-
-```
-   c=   1       9 req/s  p50   109.5 ms  p99   114.8 ms  errors 0%
-   c=   8      73 req/s  p50   109.2 ms  p99   124.0 ms  errors 0%
-   c=  16      90 req/s  p50   195.8 ms  p99   230.9 ms  errors 0%
-   c=  64      89 req/s  p50   659.2 ms  p99   858.3 ms  errors 0%
-Saturates at ~10 concurrent requests (90 req/s peak × 109 ms fastest latency = 9.8).
-```
-
-The saturation point is N* = peak throughput × the fastest latency observed before queueing (asymptotic bound analysis for closed systems). Both inputs are measured. Error and SLO limits are located by bisecting between stages. A Little's Law check (concurrency ≈ throughput × latency) warns when the load generator itself was the bottleneck.
+Concurrency doubles each stage until latency shows queueing, errors exceed 1%, or p99 passes `--slo`. The saturation point is peak throughput × the fastest latency observed before queueing; both are measured. A Little's Law check warns when the load generator itself was the bottleneck.
 
 ### Catch capacity regressions
 
@@ -146,12 +184,17 @@ Comparisons use the median of the runs, because single load tests are noisy. Run
 
 `measure` only targets localhost and private networks unless you pass `--allow-remote`. Only load-test services you own.
 
-## Library
+</details>
+
+<details>
+<summary><b>Use it as a library</b></summary>
 
 ```ts
 import { scanGitHubRepo, scanDirectory, measure, toSarif } from 'gitstress';
 const result = await scanGitHubRepo('fastapi', 'full-stack-fastapi-template');
 ```
+
+</details>
 
 ## Options
 
@@ -164,12 +207,8 @@ Run `gitstress --help` for every flag, and `gitstress rules` for the rule list. 
 - Not yet covered: TypeORM, Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class or mixin; Rust, PHP, Ruby, Java, Elixir.
 - `measure` tests one endpoint at a time from one machine. Production capacity also depends on replicas, the database shared across them, and traffic mix.
 
-## Tests
+## Contributing
 
-```bash
-npm test     # rule precision cases, formats and CLI exit codes, --changed and install on real git repositories, measure against servers of known capacity, tar reader
-```
+A wrong finding is the most useful bug report: [tell us the line](https://github.com/gitstress/gitstress/issues). To work on the code, see [CONTRIBUTING.md](CONTRIBUTING.md) and run `npm test`.
 
-## License
-
-See [LICENSE](LICENSE).
+[Apache-2.0](LICENSE)

@@ -1,0 +1,5 @@
+*.exe
+*.tmp
+.DS_Store
+*.log
+

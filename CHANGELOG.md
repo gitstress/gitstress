@@ -1,8 +1,66 @@
 # Changelog
 
-All notable changes to the GitStress CLI and core concurrency engine (`gitstress`) will be documented in this file.
+All notable changes to the GitStress CLI and core open-source concurrency engine will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.13.0] - 2026-12-22
+
+### Changed
+- **`gitstress <target>` now runs the evidence-based scanner.** Every finding quotes the code that proves it, separates what is proven from what is assumed, and includes a fix and a command that confirms or refutes it. The scan reports no "fails at N users" numbers. The previous model-based report is available with `--legacy` (deprecated).
+- **Remote repositories are downloaded as one archive** (`codeload.github.com`, or the REST tarball endpoint with `GITHUB_TOKEN`) and scanned in full; `git` is no longer required.
+- **`main` / `exports` now point to a built library** (`import { scanGitHubRepo, measure } from 'gitstress'`) with type declarations.
+
+### Added
+- `gitstress install` teaches coding agents to check the backend code they write (Claude Code, Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI). It writes one skill file per folder those agents read, updates its own unedited copies, and never touches an edited one without `--force`. `--agent`, `--global`, `--dry-run`; `gitstress uninstall` removes it.
+- `--changed` reports only findings that are new compared with the default branch, or with `--base <ref>`. Both versions are scanned, so a finding caused in another file (an index removed from the schema) is still reported.
+- `gitstress measure <url>` (aliases `verify`, `bench`): closed-loop concurrency ramp against a running service. Reports measured saturation (N* = peak throughput × fastest latency before queueing), error and SLO limits located by bisection, and a Little's Law check for load-generator bottlenecks. Refuses non-local targets without `--allow-remote`.
+- 33 rules (see `docs/rules.md`):
+  - Query indexes: `prisma/unindexed-filter`, `drizzle/unindexed-filter`, `django/unindexed-filter`, `sqlalchemy/unindexed-filter`. Each reads the schema, and skips filters on low-cardinality columns, negations and text search, and anything it cannot prove (OR trees, relation traversals, unknown fields).
+  - Node.js: `js/sequential-db-await-in-loop`, `node/client-per-request`, `node/blocking-call-in-handler`, `node/sync-crypto`.
+  - Go: `go/default-transport-idle-pool`, `go/http-client-no-timeout`, `go/http-server-no-timeouts`, `go/response-body-not-closed`, `go/blocking-under-lock`, `go/sql-pool-defaults`.
+  - Python: `python/blocking-in-async`, `python/requests-no-timeout`.
+  - Java: `spring/query-in-loop`, `jpa/lazy-load-in-loop`, `jpa/unindexed-filter`, `spring/http-client-no-timeout`.
+  - C#: `efcore/query-in-loop`, `efcore/unindexed-filter`, `dotnet/http-client-per-request`, `dotnet/sync-over-async`.
+  - PHP: `laravel/query-in-loop`, `laravel/lazy-load-in-loop`, `laravel/unindexed-filter`, `php/http-client-no-timeout`.
+  - Ruby: `rails/query-in-loop`, `rails/lazy-load-in-loop`, `rails/unindexed-filter`.
+  - `gorm/unindexed-filter` for Go and `typeorm/unindexed-filter` for TypeScript.
+- A prover for Java, C#, PHP and Ruby. It reads classes, resolves calls by type (also through an interface with one implementation), and searches the shortest way from a web address to every method. A query in a loop is reported only when the item of the loop is handed on to the query, through up to three calls in other files. The steps are in `trace` of each finding and in the output as `Path`.
+- Tables are read from JPA annotations, Laravel migrations in their order, the model snapshot of Entity Framework, `db/schema.rb`, GORM and TypeORM models, and `CREATE TABLE` and `CREATE INDEX` in SQL files.
+- Request-path detection: Next.js route handlers and `pages/api`, Express/Fastify/Koa/Hono routes, tRPC procedures, NestJS controllers, Express handlers declared as methods, server actions, Remix/SvelteKit loaders, Go handlers, Python route decorators and Django/DRF views, plus same-file helpers they call. Severity is high only on a request path.
+- In a terminal, a scan now fits on one screen: how many problems, the worst three, why and how to fix them. `--details` prints everything. Pipes, files and coding agents always get everything; `--brief` gives them the short view.
+- Projects mostly in languages that no rule reads (Rust, Kotlin, Elixir and others) are no longer called free of problems: the scan says that it cannot judge them.
+- `coverage` in every result: which rules fit the code, and which database queries no rule could read (handwritten SQL, Sequelize, MyBatis and others). "No findings" no longer hides that the database went unchecked.
+- Code that never serves traffic (migrations, seeds, scripts, CLIs, Django management commands, test utilities) is excluded from findings and counted in `nonServing`.
+- CI: `--format sarif|github|json`, `--output`, `--fail-on high|medium|low`, `--baseline` / `--write-baseline` (fingerprints survive line shifts), `--rules`, inline `gitstress-ignore` comments, and a GitHub Action (`action.yml`).
+- `measure --save file` keeps the whole curve; gitstress.com can show it.
+- `measure --repeat N --save file --compare file --fail-on-drop pct`: medians over runs, capacity-regression gate.
+- `gitstress rules` lists the rules; `docs/rules.md` and the README table are generated from the rule catalog and checked in CI.
+- Tests: rule precision cases including look-alikes that must not fire (94 cases), output formats and CLI exit codes, `--changed` and `install` on real git repositories, `measure` against servers with known capacity, and a tar reader test using `git archive` output.
+
+### Corrected before release
+Reading the source behind all 61 high-severity corpus findings showed 14 real problems, 15 wrong reports and 32 that were right but could not matter. Each cause was fixed and has a regression test:
+- `go/blocking-under-lock`: `<-done` on the line after `close(stop)` was read as a channel send; `types.Query(nil)` was read as a database call; sends on buffered channels were reported as blocking. High severity now needs a request handler or an `io.Writer`.
+- `go/default-transport-idle-pool`: no longer fires when a file only names `https://` hosts, where HTTP/2 shares one connection, or when `Transport` is assigned after the client literal. A `CheckRedirect` callback no longer counts as a request handler.
+- Index rules: filters inside Prisma `Json` columns are skipped, SQLAlchemy enum and bool columns are recognised from `Mapped[...]`, and admin, support and cron routes are rated low.
+- Go files that import `testing` are treated as test code.
+
+The corrected rules were then run once on 10 repositories they had never seen: 20 high-severity findings, 10 real, 2 wrong, 8 right but unable to matter. Both wrong ones had an index that existed only in a migration, so:
+- Index rules now also read the repository's SQL and Alembic migrations, in order, including later drops.
+- Endpoints that require an admin user are rated low.
+- `go/response-body-not-closed` also reports responses that are discarded (`client.Do(req)` as a statement), and `go/default-transport-idle-pool` stays silent there, because a larger pool cannot help.
+
+The rules for Java, C#, PHP, Ruby and GORM were checked in the same way on 17 projects. Many of these were also used while writing the rules, so this is not an independent measurement. In two random samples 59 of 71 findings were factually right, and 24 mattered in practice. The causes of the wrong ones are fixed, each with a test:
+- Work handed to a job or another thread, and the loader of a cache, no longer count as something a request waits for.
+- `LIKE`, a primary key at the end of a chain, polymorphic relations, lists of at most 25 items, and relations loaded with `with` in the same chain are left alone.
+- Indexes that Laravel migrations write as SQL are read. When a migration builds an index from variables, every column it names counts as indexed.
+- Rare actions such as imports and deletions are rated low.
+
+All reviews were done by an AI model reading the source. The verdicts, with their reasons, are listed on [gitstress.com/benchmark](https://gitstress.com/benchmark).
+
+### Fixed
+- Gauntlet phases now run the analyzer on frozen snapshots of real repositories instead of checking fixture fields against themselves. Earlier "100/100 verified" claims were not backed by those tests. The legacy gauntlet moved to `npm run test:legacy`; real-repository precision is now measured in the gitstress-benchmark corpus.
+
 ## [0.12.0] - 2026-10-28
 
 - **Engine Diagnostic Self-Calibration & Dockerfile Regex Boundary Hardening**:

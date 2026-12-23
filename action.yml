@@ -1,0 +1,61 @@
+name: GitStress
+description: Find code that breaks under concurrency. Every finding cites the code that proves it; results appear as pull request annotations.
+author: GitStress Contributors
+branding:
+  icon: activity
+  color: orange
+
+inputs:
+  path:
+    description: Directory to scan.
+    default: '.'
+  fail-on:
+    description: Fail the job if a finding at or above this severity is found (high | medium | low | none).
+    default: high
+  baseline:
+    description: Optional baseline file (from `gitstress --write-baseline`); only new findings are reported.
+    default: ''
+  upload-sarif:
+    description: Also upload SARIF to GitHub code scanning (needs `security-events: write`; free on public repos).
+    default: 'false'
+  version:
+    description: gitstress npm version to run.
+    default: '0.13'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: Scan (annotations + gate)
+      shell: bash
+      env:
+        GS_PATH: ${{ inputs.path }}
+        GS_FAIL_ON: ${{ inputs.fail-on }}
+        GS_BASELINE: ${{ inputs.baseline }}
+        GS_VERSION: ${{ inputs.version }}
+      run: |
+        args=(scan "$GS_PATH" --format github --fail-on "$GS_FAIL_ON")
+        if [ -n "$GS_BASELINE" ]; then args+=(--baseline "$GS_BASELINE"); fi
+        npx --yes "gitstress@$GS_VERSION" "${args[@]}"
+
+    - name: Write SARIF
+      if: always() && inputs.upload-sarif == 'true'
+      shell: bash
+      env:
+        GS_PATH: ${{ inputs.path }}
+        GS_BASELINE: ${{ inputs.baseline }}
+        GS_VERSION: ${{ inputs.version }}
+      run: |
+        args=(scan "$GS_PATH" --format sarif --output gitstress.sarif)
+        if [ -n "$GS_BASELINE" ]; then args+=(--baseline "$GS_BASELINE"); fi
+        npx --yes "gitstress@$GS_VERSION" "${args[@]}"
+
+    - name: Upload SARIF
+      if: always() && inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: gitstress.sarif
+        category: gitstress

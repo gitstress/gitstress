@@ -1,5 +1,7 @@
 # Live-First Dynamic GitHub Analysis & Resilient Scanner Architecture
 
+> **Previous engine.** This page describes the model-based report that `--legacy` still prints. It is deprecated since 0.13: its user counts, latencies and headroom are estimates, not measurements. For the current scanner see the [README](../README.md) and the [rules](rules.md).
+
 ## 1. Overview
 
 In GitStress version 0.11.0, the diagnostic pipeline was overhauled to be strictly **live-first**:
@@ -24,18 +26,24 @@ When an arbitrary repository slug (e.g. `medusajs/medusa` or `organization/priva
 
 To increase the GitHub API rate limit from 60 requests/hour to 5,000 requests/hour and allow auditing private repositories:
 
-### Local Development (`com/.env.local`)
-Create a `com/.env.local` file (automatically ignored by git):
+### Local Development (`.env.local`)
+Create a `.env.local` file in the repository root (ignored by git), or export the variable in your shell:
 ```env
 GITHUB_TOKEN=ghp_your_personal_access_token_here
 ```
 
-### In-Browser Session Authentication
-Users can click **Private Repo** in the top navigation bar to save their token in session storage and an encrypted cookie, allowing client queries to access authorized private organization repositories.
+## 4. Bounded Ingestion Pool & In-Flight Deduplication
 
-## 4. Anchored UI Scanner Architecture
+Under concurrent auditing load, unmetered parallel raw file ingestion risks exhausting OS socket descriptors and outbound HTTP agent connection pools. GitStress 0.12.0 hardens the ingestion engine with four complementary layers:
 
-The GitDiagram live scanner (`GitDiagramLiveScanner.tsx`) is anchored directly inside the diagnostic page hierarchy:
-- In `com/app/components/UrlBar.tsx`, disruptive inline dropdown popups have been removed. The input card remains stable while the action button shows `Scanning...`.
-- In `com/app/[owner]/[repo]/loading.tsx`, the scanner is mounted in the `.scanner-hero-wrap` container at the exact coordinates of the final view.
-- When SSR completes, `com/app/[owner]/[repo]/page.tsx` takes over the exact same geometry without layout shifts, transitioning from active telemetry scanning to the completed diagnostic state with 10x headroom synthesis.
+1. **In-Flight Request Deduplication**:
+   A process-level promise map (`inFlightRepos`) intercepts concurrent diagnosis requests for the same repository slug. When concurrent requests target the same repository, only a single network pipeline is dispatched, and all callers resolve against the shared execution promise.
+
+2. **FIFO Concurrency Semaphore**:
+   `downloadRawFiles` wraps each file download task in a bounded concurrency limiter (`fileLimiter`) capped at 10 simultaneous active requests. Requests beyond the threshold wait in an in-memory FIFO queue, preventing outbound socket pool exhaustion.
+
+3. **Granular File-Level Caching**:
+   `FILE_CACHE` maintains a 30-minute cache for individual file paths (`${owner}/${repo}@${branch}:${path}`). Repeated queries or sub-route link walks re-use cached content instantly without redundant round-trips.
+
+4. **Shared Connection Pooling**:
+   When available in the Node.js runtime, an undici `Agent` dispatcher with persistent keep-alive (`keepAliveTimeout: 30000`) and bounded connection limits (`maxSockets: 100`, `maxFreeSockets: 20`) is attached to all outbound raw CDN and Contents API requests.

@@ -1,7 +1,9 @@
 node_modules/
+.next/
+dist/
 .DS_Store
 *.log
-*.tsbuildinfo
 *.exe
-
-ROADMAP.md 
+*.bin
+*.tsbuildinfo
+__pycache__/

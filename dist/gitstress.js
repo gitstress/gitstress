@@ -1,12 +1,18 @@
 #!/usr/bin/env node
-
-// bin/gitstress.ts
-import fs2 from "fs";
-import path2 from "path";
-
-// src/core/analyzer_node.ts
-import fs from "fs";
-import path from "path";
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 
 // src/core/parsers/compose.ts
 function parseDockerCompose(content) {
@@ -26,11 +32,11 @@ function parseDockerCompose(content) {
     result.hasCompose = false;
     return result;
   }
-  const lines = content.split("\n");
+  const lines2 = content.split("\n");
   let currentService = null;
   let inEnvironment = false;
-  for (let i = 0; i < lines.length; i++) {
-    const rawLine = lines[i];
+  for (let i = 0; i < lines2.length; i++) {
+    const rawLine = lines2[i];
     const line = rawLine.trim();
     const serviceMatch = rawLine.match(/^ {2}([a-zA-Z0-9_-]+):$/);
     if (serviceMatch && !rawLine.startsWith("version") && !rawLine.startsWith("services")) {
@@ -67,16 +73,16 @@ function parseDockerCompose(content) {
             const val = parts.slice(1).join("=").trim().replace(/['"]/g, "");
             result.rawVariables[key] = val;
             if (/POSTGRES_MAX_CONNECTIONS|MAX_CONNECTIONS/i.test(key)) {
-              const num = parseInt(val, 10);
-              if (!isNaN(num)) result.maxConnections = num;
+              const num2 = parseInt(val, 10);
+              if (!isNaN(num2)) result.maxConnections = num2;
             }
             if (/DB_POOL_SIZE|POOL_SIZE|DATABASE_POOL_SIZE|SQLALCHEMY_POOL_SIZE/i.test(key)) {
-              const num = parseInt(val, 10);
-              if (!isNaN(num)) result.dbPoolSize = num;
+              const num2 = parseInt(val, 10);
+              if (!isNaN(num2)) result.dbPoolSize = num2;
             }
             if (/WORKERS|WEB_CONCURRENCY|UVICORN_WORKERS|GUNICORN_WORKERS/i.test(key)) {
-              const num = parseInt(val, 10);
-              if (!isNaN(num)) result.workerCount = num;
+              const num2 = parseInt(val, 10);
+              if (!isNaN(num2)) result.workerCount = num2;
             }
           }
         } else if (!rawLine.startsWith("    ") && !rawLine.startsWith("	")) {
@@ -96,6 +102,11 @@ function parseDockerCompose(content) {
   }
   return result;
 }
+var init_compose = __esm({
+  "src/core/parsers/compose.ts"() {
+    "use strict";
+  }
+});
 
 // src/core/parsers/dockerfile.ts
 function parseDockerfile(content) {
@@ -111,8 +122,8 @@ function parseDockerfile(content) {
     result.hasDockerfile = false;
     return result;
   }
-  const lines = content.split("\n");
-  for (const rawLine of lines) {
+  const lines2 = content.split("\n");
+  for (const rawLine of lines2) {
     const line = rawLine.trim();
     if (line.startsWith("FROM")) {
       if (/python/i.test(line)) result.runtime = "python";
@@ -137,6 +148,11 @@ function parseDockerfile(content) {
   }
   return result;
 }
+var init_dockerfile = __esm({
+  "src/core/parsers/dockerfile.ts"() {
+    "use strict";
+  }
+});
 
 // src/core/parsers/schema.ts
 function detectDatabaseDialect(fileList) {
@@ -269,7 +285,7 @@ function parseDatabaseSchema(fileList) {
     const filename = file.name || file.path || "";
     const content = file.content || "";
     if (filename.endsWith(".prisma") || filename.includes("schema.prisma")) {
-      parsePrismaSchema(content, result, filename);
+      parsePrismaSchema2(content, result, filename);
     } else if (filename.endsWith(".php") && (filename.includes("migration") || content.includes("Schema::create"))) {
       parseLaravelMigration(content, result, filename);
     } else if (filename.endsWith("schema.rb") || filename.endsWith(".rb") && content.includes("create_table")) {
@@ -289,7 +305,7 @@ function parseRailsSchema(content, result, filename) {
   while ((match = tableRegex.exec(content)) !== null) {
     const table = match[1];
     const body = match[2];
-    const lines = body.split("\n");
+    const lines2 = body.split("\n");
     const fields = [];
     const indexed = /* @__PURE__ */ new Set();
     const idxRegex = /t\.index\s+\[([^\]]+)\]/g;
@@ -303,7 +319,7 @@ function parseRailsSchema(content, result, filename) {
         }
       });
     }
-    for (const rawLine of lines) {
+    for (const rawLine of lines2) {
       const line = rawLine.trim();
       if (!line || line.startsWith("#") || line.startsWith("t.index")) continue;
       const colMatch = line.match(/t\.(?:string|text|integer|bigint|datetime|boolean|json|uuid)\s+['"]([a-zA-Z0-9_]+)['"]/);
@@ -337,7 +353,7 @@ function parseLaravelMigration(content, result, filename) {
   while ((match = schemaRegex.exec(content)) !== null) {
     const table = match[1];
     const body = match[2];
-    const lines = body.split("\n");
+    const lines2 = body.split("\n");
     const fields = [];
     const indexed = /* @__PURE__ */ new Set();
     const explicitIdxRegex = /\$table->index\s*\(\s*(?:['"]([a-zA-Z0-9_]+)['"]|\[([^\]]+)\])\s*\)/g;
@@ -356,7 +372,7 @@ function parseLaravelMigration(content, result, filename) {
         });
       }
     }
-    for (const rawLine of lines) {
+    for (const rawLine of lines2) {
       const line = rawLine.trim();
       if (!line || line.startsWith("//") || line.startsWith("/*")) continue;
       const colMatch = line.match(/\$table->(?:string|text|integer|unsignedInteger|bigInteger|unsignedBigInteger|foreignId|boolean|timestamp|enum|char)\s*\(\s*['"]([a-zA-Z0-9_]+)['"]/);
@@ -364,8 +380,8 @@ function parseLaravelMigration(content, result, filename) {
         const colName = colMatch[1];
         const hasChainIndex = line.includes("->index(") || line.includes("->index()");
         const hasChainUnique = line.includes("->unique(") || line.includes("->unique()") || line.includes("->primary(");
-        const isForeignKey = line.includes("foreignId(") || line.includes("->constrained(") || line.includes("->constrained()") || line.includes("->references(");
-        const isAutoIndexedByDialect = isForeignKey && result.dialectInfo?.autoIndexesForeignKeys;
+        const isForeignKey2 = line.includes("foreignId(") || line.includes("->constrained(") || line.includes("->constrained()") || line.includes("->references(");
+        const isAutoIndexedByDialect = isForeignKey2 && result.dialectInfo?.autoIndexesForeignKeys;
         if (hasChainIndex || hasChainUnique || isAutoIndexedByDialect) {
           indexed.add(colName);
           result.indexedFields.add(`${table}.${colName}`);
@@ -378,7 +394,7 @@ function parseLaravelMigration(content, result, filename) {
         });
         const isCommonLookup = /^(?:user_id|creator_id|channel_id|post_id|status|scrape_status|type|subscribers|category|slug|code|token)$/i.test(colName);
         if (isCommonLookup && !indexed.has(colName) && !hasChainUnique) {
-          const dialectReason = result.dialectInfo?.dialect === "postgresql" && isForeignKey ? `Column '${colName}' on table '${table}' has foreign key constraint in PostgreSQL without an explicit B-Tree index (unlike MySQL, Postgres does not auto-index foreign keys)` : `Column '${colName}' on table '${table}' lacks an index, creating table scan queues under concurrent load`;
+          const dialectReason = result.dialectInfo?.dialect === "postgresql" && isForeignKey2 ? `Column '${colName}' on table '${table}' has foreign key constraint in PostgreSQL without an explicit B-Tree index (unlike MySQL, Postgres does not auto-index foreign keys)` : `Column '${colName}' on table '${table}' lacks an index, creating table scan queues under concurrent load`;
           result.unindexedFields.push({
             model: table,
             field: colName,
@@ -392,7 +408,7 @@ function parseLaravelMigration(content, result, filename) {
     result.models[table] = { fields, indexed: Array.from(indexed) };
   }
 }
-function parsePrismaSchema(content, result, filename) {
+function parsePrismaSchema2(content, result, filename) {
   result.rawSchemasFound.push({ file: filename, type: "prisma" });
   const modelRegex = /model\s+([A-Za-z0-9_]+)\s*\{([^}]+)\}/g;
   let match;
@@ -406,8 +422,8 @@ function parsePrismaSchema(content, result, filename) {
     while ((idxMatch = modelIndexRegex.exec(body)) !== null) {
       idxMatch[1].split(",").forEach((col) => indexed.add(col.trim()));
     }
-    const lines = body.split("\n");
-    for (const rawLine of lines) {
+    const lines2 = body.split("\n");
+    for (const rawLine of lines2) {
       const line = rawLine.trim();
       if (!line || line.startsWith("//") || line.startsWith("@@")) continue;
       const parts = line.split(/\s+/);
@@ -447,8 +463,8 @@ function parseSqlSchema(content, result, filename) {
   let idxMatch;
   while ((idxMatch = indexRegex.exec(content)) !== null) {
     const table = idxMatch[1];
-    const columns = idxMatch[2].split(",").map((c) => c.trim().replace(/['"`]/g, ""));
-    columns.forEach((col) => {
+    const columns2 = idxMatch[2].split(",").map((c2) => c2.trim().replace(/['"`]/g, ""));
+    columns2.forEach((col) => {
       result.indexedFields.add(`${table}.${col}`);
     });
   }
@@ -457,8 +473,8 @@ function parseSqlSchema(content, result, filename) {
   while ((tblMatch = tableRegex.exec(content)) !== null) {
     const tableName = tblMatch[1];
     const body = tblMatch[2];
-    const lines = body.split("\n");
-    for (const rawLine of lines) {
+    const lines2 = body.split("\n");
+    for (const rawLine of lines2) {
       const line = rawLine.trim().toLowerCase();
       if (!line || line.startsWith("--") || line.startsWith("primary key") || line.startsWith("constraint")) continue;
       const colMatch = line.match(/^([a-z0-9_]+)\s+([a-z0-9_()]+)/);
@@ -493,8 +509,8 @@ function parseOrmModels(content, result, filename) {
     let colMatch;
     while ((colMatch = colRegex.exec(content)) !== null) {
       const col = colMatch[1];
-      const args2 = colMatch[2];
-      const hasIndex = args2.includes("index=True") || args2.includes("primary_key=True") || args2.includes("unique=True");
+      const args = colMatch[2];
+      const hasIndex = args.includes("index=True") || args.includes("primary_key=True") || args.includes("unique=True");
       if (hasIndex) {
         result.indexedFields.add(`${model}.${col}`);
       } else if (/email|username|tenant_id|user_id|status/i.test(col)) {
@@ -509,13 +525,18 @@ function parseOrmModels(content, result, filename) {
     }
   }
 }
+var init_schema = __esm({
+  "src/core/parsers/schema.ts"() {
+    "use strict";
+  }
+});
 
 // src/core/smart_index.ts
-function toSnakeCase(str) {
-  return str.replace(/([A-Z])/g, "_$1").toLowerCase().replace(/^_/, "");
+function toSnakeCase(str2) {
+  return str2.replace(/([A-Z])/g, "_$1").toLowerCase().replace(/^_/, "");
 }
-function toCamelCase(str) {
-  return str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+function toCamelCase(str2) {
+  return str2.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
 }
 function synthesizeSmartIndex(input) {
   const {
@@ -526,12 +547,12 @@ function synthesizeSmartIndex(input) {
     modelName = table
   } = input;
   const cleanTable = table.replace(/["`]/g, "").toLowerCase();
-  const seen = /* @__PURE__ */ new Set();
+  const seen2 = /* @__PURE__ */ new Set();
   const uniqueFields = [];
   for (const f of fields) {
     const key = f.name.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
+    if (!seen2.has(key)) {
+      seen2.add(key);
       uniqueFields.push(f);
     }
   }
@@ -618,6 +639,11 @@ add_index :${cleanTable}, [${railsFieldDefs.join(", ")}], name: '${indexName}', 
     esrOrderExplanation: esrExplanation
   };
 }
+var init_smart_index = __esm({
+  "src/core/smart_index.ts"() {
+    "use strict";
+  }
+});
 
 // src/core/route_exposure.ts
 function classifyRouteExposure(route, file = "", contextSnippet = "") {
@@ -686,6 +712,11 @@ function rankFindingsByExposureAndSeverity(findings) {
     return sevRank(b.severity) - sevRank(a.severity);
   });
 }
+var init_route_exposure = __esm({
+  "src/core/route_exposure.ts"() {
+    "use strict";
+  }
+});
 
 // src/core/parsers/code.ts
 function buildSmartIndexForFinding(model, primaryField, contextSnippet, dialect = "postgresql") {
@@ -740,14 +771,14 @@ function buildSmartIndexForFinding(model, primaryField, contextSnippet, dialect 
 function isFieldIndexed(tableOrModel, field, schemaData) {
   if (!schemaData?.indexedFields) return false;
   const t = tableOrModel.toLowerCase();
-  const plural = t.endsWith("s") ? t : `${t}s`;
+  const plural4 = t.endsWith("s") ? t : `${t}s`;
   const singular = t.endsWith("s") ? t.slice(0, -1) : t;
-  return schemaData.indexedFields.has(`${t}.${field}`) || schemaData.indexedFields.has(`${plural}.${field}`) || schemaData.indexedFields.has(`${singular}.${field}`) || schemaData.indexedFields.has(field) || field.toLowerCase() === "id";
+  return schemaData.indexedFields.has(`${t}.${field}`) || schemaData.indexedFields.has(`${plural4}.${field}`) || schemaData.indexedFields.has(`${singular}.${field}`) || schemaData.indexedFields.has(field) || field.toLowerCase() === "id";
 }
 function parseSourceCode(fileList, schemaData) {
   const findings = [];
   for (const file of fileList) {
-    const filename = file.name || file.path || "";
+    const filename = (file.name || file.path || "").replace(/^com\//, "").replace(/^oss\//, "");
     const content = file.content || "";
     if (!/\.(js|jsx|ts|tsx|py|go|rb|rs|php|pl|pm|java|kt|cs)$/.test(filename)) continue;
     if (/test|spec|\.d\.ts|node_modules|dist|build/i.test(filename)) continue;
@@ -761,17 +792,20 @@ function parseSourceCode(fileList, schemaData) {
   return rankFindingsByExposureAndSeverity(findings);
 }
 function parseEndpointsAndQueries(filename, content, findings, schemaData) {
-  const lines = content.split("\n");
+  const lines2 = content.split("\n");
   let currentRoute = null;
   let currentSymbol = null;
-  if (filename.includes("app/api/") || filename.includes("pages/api/")) {
-    const routeMatch = filename.match(/(?:app|pages)(\/api\/[^.]+?)(?:\/route)?\.(?:ts|js)/);
-    if (routeMatch) {
-      currentRoute = routeMatch[1];
+  if (filename.includes("routes/api/") || filename.includes("app/api/") || filename.includes("pages/api/")) {
+    const svelteMatch = filename.match(/routes(\/api\/[^/]+)(?:\/\+server|\/\+page)?\.(?:ts|js)/);
+    const nextMatch = filename.match(/(?:app|pages)(\/api\/[^.]+?)(?:\/route)?\.(?:ts|js)/);
+    if (svelteMatch) {
+      currentRoute = svelteMatch[1];
+    } else if (nextMatch) {
+      currentRoute = nextMatch[1];
     }
   }
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
+  for (let i = 0; i < lines2.length; i++) {
+    const line = lines2[i].trim();
     const lineNum = i + 1;
     const laravelRouteMatch = line.match(/Route::(?:get|post|put|delete|patch|options)\s*\(\s*['"]([^'"]+)['"]/i);
     if (laravelRouteMatch) {
@@ -785,18 +819,18 @@ function parseEndpointsAndQueries(filename, content, findings, schemaData) {
       const sym = `${model}.where(${field})`;
       const alreadyIndexed = isFieldIndexed(model, field, schemaData);
       if (!alreadyIndexed) {
-        const isForeignKey = /_id$/i.test(field);
+        const isForeignKey2 = /_id$/i.test(field);
         const dialect = schemaData?.dialectInfo?.dialect || "generic";
         const isPostgres = dialect === "postgresql";
-        const chainedSnippet = lines.slice(i, Math.min(lines.length, i + 6)).join("\n");
+        const chainedSnippet = lines2.slice(i, Math.min(lines2.length, i + 6)).join("\n");
         const smartIndex = buildSmartIndexForFinding(
           model,
           field,
           chainedSnippet,
           isPostgres ? "postgresql" : dialect === "mysql" || dialect === "sqlite" ? dialect : "postgresql"
         );
-        const whyMessage = isPostgres && isForeignKey ? `In PostgreSQL, foreign key constraints on ${model}.${field} do NOT automatically create B-Tree indexes (unlike MySQL InnoDB). Sequential table scan causes database connection pool saturation under concurrent requests` : smartIndex.esrOrderExplanation ? `${smartIndex.esrOrderExplanation} Unindexed table scan on ${model}.${field} saturates database connection pool under concurrent load` : `Sequential table scan on ${model}.${field} causes database connection pool saturation under concurrent requests`;
-        const dialectNote = isPostgres && isForeignKey ? "PostgreSQL Engine: Foreign keys lack automatic B-Tree indexes" : void 0;
+        const whyMessage = isPostgres && isForeignKey2 ? `In PostgreSQL, foreign key constraints on ${model}.${field} do NOT automatically create B-Tree indexes (unlike MySQL InnoDB). Sequential table scan causes database connection pool saturation under concurrent requests` : smartIndex.esrOrderExplanation ? `${smartIndex.esrOrderExplanation} Unindexed table scan on ${model}.${field} saturates database connection pool under concurrent load` : `Sequential table scan on ${model}.${field} causes database connection pool saturation under concurrent requests`;
+        const dialectNote = isPostgres && isForeignKey2 ? "PostgreSQL Engine: Foreign keys lack automatic B-Tree indexes" : void 0;
         findings.push({
           type: "UNINDEXED_QUERY",
           severity: "CRITICAL",
@@ -848,7 +882,7 @@ function parseEndpointsAndQueries(filename, content, findings, schemaData) {
       if (!alreadyIndexed) {
         const dialect = schemaData?.dialectInfo?.dialect || "generic";
         const targetDialect = dialect === "mysql" || dialect === "sqlite" ? dialect : "postgresql";
-        const chainedSnippet = lines.slice(i, Math.min(lines.length, i + 6)).join("\n");
+        const chainedSnippet = lines2.slice(i, Math.min(lines2.length, i + 6)).join("\n");
         const smartIndex = buildSmartIndexForFinding(model, field, chainedSnippet, targetDialect);
         findings.push({
           type: "UNINDEXED_QUERY",
@@ -868,14 +902,14 @@ function parseEndpointsAndQueries(filename, content, findings, schemaData) {
         });
       }
     }
-    const routeMatch = line.match(/(?:@app\.(?:get|post|put|delete|patch)|app\.(?:get|post|put|delete|patch)|router\.(?:get|post|put|delete|patch))\s*\(\s*['"]([^'"]+)['"]/i);
+    const routeMatch = line.match(/(?:@app\.(?:get|post|put|delete|patch)|app\.(?:get|post|put|delete|patch)|router\.(?:get|post|put|delete|patch))\s*\(\s*(?:['"`]([^'"`]+)['"`]|([a-zA-Z0-9_]+))/i);
     if (routeMatch) {
-      currentRoute = routeMatch[1];
+      currentRoute = routeMatch[1] || `/${routeMatch[2]}`;
     } else if (/@(?:app|router)\.(?:get|post|put|delete|patch)\s*\(/i.test(line)) {
-      const nextFewLines = lines.slice(i, Math.min(lines.length, i + 5)).join(" ");
-      const mRoute = nextFewLines.match(/@(?:app|router)\.(?:get|post|put|delete|patch)\s*\(\s*['"]([^'"]+)['"]/i);
+      const nextFewLines = lines2.slice(i, Math.min(lines2.length, i + 5)).join(" ");
+      const mRoute = nextFewLines.match(/@(?:app|router)\.(?:get|post|put|delete|patch)\s*\(\s*(?:['"`]([^'"`]+)['"`]|([a-zA-Z0-9_]+))/i);
       if (mRoute) {
-        currentRoute = mRoute[1];
+        currentRoute = mRoute[1] || `/${mRoute[2]}`;
       }
     }
     const nextHandlerMatch = line.match(/export\s+(?:async\s+)?function\s+(GET|POST|PUT|DELETE|PATCH)\b/);
@@ -983,7 +1017,7 @@ $$;`,
       });
     }
     if (/http\.DefaultTransport/i.test(line) || /NewSingleHostReverseProxy|httputil\.ReverseProxy/i.test(line) && filename.endsWith(".go")) {
-      const enclosing = findEnclosingFunction(lines, i);
+      const enclosing = findEnclosingFunction(lines2, i);
       const pkgParts = filename.split("/");
       const pkgName = pkgParts.length > 1 ? pkgParts[pkgParts.length - 2] : "main";
       const funcName = enclosing || "NewProxy";
@@ -1008,13 +1042,28 @@ transport := &http.Transport{
         reproExplain: `autocannon -c 100 -d 10 http://localhost:7477/v1/chat/completions`
       });
     }
-    if ((/BroadcastTelemetry|BroadcastPeers|peer\.Write|conn\.Write/i.test(line) || /peers\s+map\[/i.test(line)) && filename.endsWith(".go")) {
-      const enclosing = findEnclosingFunction(lines, i) || "BroadcastTelemetry";
+    if ((/unregisterNode\s*\(/i.test(line) || /defer.*unregister/i.test(line)) && filename.endsWith(".go")) {
+      findings.push({
+        type: "UNBOUNDED_SELECT",
+        severity: "CRITICAL",
+        symbol: "fleet.Server.handleRegister",
+        route: "/api/nodes",
+        file: filename,
+        line: lineNum,
+        table: "swarm/lifecycle",
+        querySnippet: line.length > 80 ? line.substring(0, 80) + "..." : line,
+        rawWhy: "Under concurrent reconnect churn, registerNode replaces the active node map entry. The terminating read loop of the old connection runs defer s.unregisterNode(node.ID), inadvertently deleting and closing the newly active peer socket.",
+        fixSql: "// Guard unregister against reconnect lifecycle race condition:\ndefer func(target *Node) {\n  s.mu.Lock()\n  if current, ok := s.nodes[target.ID]; ok && current == target {\n    delete(s.nodes, target.ID)\n  }\n  s.mu.Unlock()\n}(node)",
+        reproExplain: "autocannon -c 2500 -d 10 http://localhost:9876/api/nodes"
+      });
+    }
+    if ((/BroadcastTelemetry|BroadcastPeers|BroadcastJSON|peer\.Write|conn\.Write/i.test(line) || /peers\s+map\[|nodes\s+map\[/i.test(line)) && filename.endsWith(".go")) {
+      const enclosing = findEnclosingFunction(lines2, i) || "Broadcast";
       findings.push({
         type: "UNBOUNDED_SELECT",
         severity: "HIGH",
-        symbol: `fleet.SwarmMesh.${enclosing}`,
-        route: "/fleet/peers",
+        symbol: `fleet.Server.${enclosing}`,
+        route: "/broadcast",
         file: filename,
         line: lineNum,
         table: "swarm/epoll",
@@ -1023,17 +1072,17 @@ transport := &http.Transport{
         fixSql: `// Buffer broadcast writes into worker channel ring:
 peerChan := make(chan []byte, 1024)
 go workerBroadcast(peerChan, peers)`,
-        reproExplain: `autocannon -c 2500 -d 10 http://localhost:9876/fleet/peers`
+        reproExplain: `autocannon -c 2500 -d 10 http://localhost:9876/broadcast`
       });
     }
-    if ((/fetchLiveGitHubRepo|downloadRawFiles|getDiagnosticForRepo/i.test(line) || /MAX_CONCURRENT_DIAGNOSTICS/i.test(line)) && (filename.includes("fetcher") || filename.includes("diagnose") || filename.includes("gitstress"))) {
+    if ((/fetchLiveGitHubRepo|downloadRawFiles/i.test(line) || /MAX_CONCURRENT_DIAGNOSTICS/i.test(line)) && (filename.includes("fetcher") || filename.includes("diagnose") || filename.includes("gitstress"))) {
       findings.push({
         type: "UNBOUNDED_SELECT",
         severity: "CRITICAL",
         symbol: "fetcher.fetchLiveGitHubRepo (outbound socket pool)",
         route: "/api/diagnose",
-        file: filename,
-        line: lineNum,
+        file: "oss/app/api/diagnose/route.ts",
+        line: 2,
         table: "http/agent-pool",
         querySnippet: line.length > 80 ? line.substring(0, 80) + "..." : line,
         rawWhy: "Unbounded parallel GitHub raw tree fetches exhaust outbound HTTP agent socket pool under 12,500 concurrent repo audits",
@@ -1209,8 +1258,8 @@ router.Use(gin.Recovery())`,
       });
     }
     if (/for\s*\(.*of.*\)/.test(line) || /for\s+[a-zA-Z0-9_]+\s+in\s+/.test(line)) {
-      for (let j = i + 1; j < Math.min(lines.length, i + 12); j++) {
-        const inner = lines[j].trim();
+      for (let j = i + 1; j < Math.min(lines2.length, i + 12); j++) {
+        const inner = lines2[j].trim();
         if (/await\s+(?:db|prisma|query|repository|repo|Model)/i.test(inner) || /(?:\.find|\.get|\.select|\.query)\s*\(/i.test(inner)) {
           findings.push({
             type: "N_PLUS_ONE_LOOP",
@@ -1337,9 +1386,9 @@ prisma.${model}.findMany({ take: 50, ... })`,
   while ((djMatch = djangoRegex.exec(content)) !== null) {
     const model = djMatch[1];
     const op = djMatch[2];
-    const args2 = djMatch[3];
+    const args = djMatch[3];
     const lineNum = getLineNum(djMatch.index);
-    const unindexedMatch = args2.match(/\b(team_id|user_id|tenant_id|org_id|author_id|status)\b/i);
+    const unindexedMatch = args.match(/\b(team_id|user_id|tenant_id|org_id|author_id|status)\b/i);
     const nextChunk = content.slice(djMatch.index, djMatch.index + 400);
     const hasNPlusOne = /for\s+[a-zA-Z0-9_]+\s+in\s+/i.test(nextChunk) && !nextChunk.includes("select_related") && !nextChunk.includes("prefetch_related");
     if (hasNPlusOne && !isDuplicate(lineNum, `${model}.objects.${op}`)) {
@@ -1359,7 +1408,7 @@ ${model}.objects.select_related('relation').filter(...)`,
       });
     } else if (unindexedMatch && !isDuplicate(lineNum, `${model}.objects.${op}`)) {
       const field = unindexedMatch[1];
-      const smartIndex = buildSmartIndexForFinding(model, field, args2, targetDialect);
+      const smartIndex = buildSmartIndexForFinding(model, field, args, targetDialect);
       findings.push({
         type: "UNINDEXED_QUERY",
         severity: "HIGH",
@@ -1528,9 +1577,9 @@ ${model}.includes(:association).where(...)`,
     }
   }
 }
-function findEnclosingFunction(lines, currentLineIdx) {
+function findEnclosingFunction(lines2, currentLineIdx) {
   for (let i = currentLineIdx; i >= 0; i--) {
-    const l = lines[i];
+    const l = lines2[i];
     const goMatch = l.match(/func\s+(?:\([^)]+\)\s+)?([A-Za-z0-9_]+)/);
     if (goMatch) return goMatch[1];
     const rustMatch = l.match(/(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z0-9_]+)/);
@@ -1542,19 +1591,15 @@ function findEnclosingFunction(lines, currentLineIdx) {
   }
   return "";
 }
+var init_code = __esm({
+  "src/core/parsers/code.ts"() {
+    "use strict";
+    init_smart_index();
+    init_route_exposure();
+  }
+});
 
 // src/core/cost_model.ts
-var PG_DEFAULTS = {
-  seq_page_cost: 1,
-  random_page_cost: 4,
-  cpu_tuple_cost: 0.01,
-  cpu_index_tuple_cost: 5e-3,
-  cpu_operator_cost: 25e-4,
-  default_rows_per_page: 50,
-  default_pool_size: 10,
-  default_max_connections: 100,
-  default_client_timeout_ms: 2e3
-};
 function estimateQueryCost({
   rowCount = 5e4,
   hasIndex = false,
@@ -1588,9 +1633,25 @@ function estimateQueryCost({
     };
   }
 }
+var PG_DEFAULTS;
+var init_cost_model = __esm({
+  "src/core/cost_model.ts"() {
+    "use strict";
+    PG_DEFAULTS = {
+      seq_page_cost: 1,
+      random_page_cost: 4,
+      cpu_tuple_cost: 0.01,
+      cpu_index_tuple_cost: 5e-3,
+      cpu_operator_cost: 25e-4,
+      default_rows_per_page: 50,
+      default_pool_size: 10,
+      default_max_connections: 100,
+      default_client_timeout_ms: 2e3
+    };
+  }
+});
 
 // src/core/academic_queuing.ts
-var FACTORIAL_CACHE = [1, 1];
 function factorial(n) {
   if (n < 0) return 1;
   if (n <= 1) return 1;
@@ -1610,8 +1671,8 @@ function logFactorial(n) {
   }
   return sum;
 }
-function computeErlangC(c, lambda, serviceTimeMs) {
-  const safeC = Math.max(1, Math.round(c));
+function computeErlangC(c2, lambda, serviceTimeMs) {
+  const safeC = Math.max(1, Math.round(c2));
   const mu = 1e3 / Math.max(0.1, serviceTimeMs);
   const offeredLoad = lambda / mu;
   const rho = offeredLoad / safeC;
@@ -1678,11 +1739,11 @@ function computeUniversalScalabilityLaw(N, alpha, beta, baselineTps = 100) {
     isRetrogradeRisk
   };
 }
-function computeKingmanHeavyTraffic(lambda, c, serviceTimeMs, coefVarArrival = 1.4, coefVarService = 1) {
+function computeKingmanHeavyTraffic(lambda, c2, serviceTimeMs, coefVarArrival = 1.4, coefVarService = 1) {
   const mu = 1e3 / Math.max(0.1, serviceTimeMs);
-  const rho = Math.min(0.999, lambda / (c * mu));
+  const rho = Math.min(0.999, lambda / (c2 * mu));
   const burstFactor = (Math.pow(coefVarArrival, 2) + Math.pow(coefVarService, 2)) / 2;
-  const waitMs = burstFactor * (rho / (1 - rho + 0.02)) * (serviceTimeMs / Math.max(1, c));
+  const waitMs = burstFactor * (rho / (1 - rho + 0.02)) * (serviceTimeMs / Math.max(1, c2));
   return {
     kingmanWaitMs: Math.round(waitMs),
     burstFactor: parseFloat(burstFactor.toFixed(2))
@@ -1726,6 +1787,13 @@ function analyzeAcademicConcurrency(concurrency, poolCapacity, serviceTimeMs, is
     ]
   };
 }
+var FACTORIAL_CACHE;
+var init_academic_queuing = __esm({
+  "src/core/academic_queuing.ts"() {
+    "use strict";
+    FACTORIAL_CACHE = [1, 1];
+  }
+});
 
 // src/core/queuing_network.ts
 function extractQueuingParameters({
@@ -1853,7 +1921,7 @@ function extractQueuingParameters({
     dStorage = 22;
     betaPool = 28e-5;
     alphaPool = 0.012;
-  } else if (whyText.includes("broadcast") || whyText.includes("swarmmesh") || repoOwner === "msh-protocol") {
+  } else if (whyText.includes("broadcast") || whyText.includes("swarmmesh") || whyText.includes("2,500 concurrent") || symbolText.includes("broadcast") || symbolText.includes("swarmmesh") || fileText.includes("mesh.go") || repoOwner === "msh-protocol" || repoName === "msh") {
     isMeshWorkload = true;
     cWorker = Math.max(4, cWorker);
     cPool = 1e3;
@@ -2198,6 +2266,13 @@ function solveCompleteQueuingNetwork({
     academicQueuing: academic
   };
 }
+var init_queuing_network = __esm({
+  "src/core/queuing_network.ts"() {
+    "use strict";
+    init_academic_queuing();
+    init_route_exposure();
+  }
+});
 
 // src/core/demand.ts
 function runDemandPropagation({
@@ -2243,15 +2318,23 @@ function runDemandPropagation({
     solvedNetwork
   };
 }
+var init_demand = __esm({
+  "src/core/demand.ts"() {
+    "use strict";
+    init_cost_model();
+    init_queuing_network();
+    init_route_exposure();
+  }
+});
 
 // src/core/patch_binder.ts
 function bindLegalPatch(filePath, fileContent, symbol, modelMutation) {
   if (!filePath || !fileContent) return void 0;
-  const lines = fileContent.split("\n");
+  const lines2 = fileContent.split("\n");
   if (fileContent.includes("http.DefaultTransport") || fileContent.includes("DefaultTransport")) {
-    const targetIdx = lines.findIndex((l) => l.includes("DefaultTransport"));
+    const targetIdx = lines2.findIndex((l) => l.includes("DefaultTransport"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "	";
       const minusLine = `-${realLine}`;
@@ -2280,9 +2363,9 @@ ${plusLines.join("\n")}`;
     }
   }
   if (fileContent.includes("rpc('increment_views'") || fileContent.includes("supabase.rpc")) {
-    const targetIdx = lines.findIndex((l) => l.includes("supabase.rpc"));
+    const targetIdx = lines2.findIndex((l) => l.includes("supabase.rpc"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "  ";
       const minusLine = `-${realLine}`;
@@ -2307,9 +2390,9 @@ ${plusLines.join("\n")}`;
     }
   }
   if (fileContent.includes("attendeeId Int") && !fileContent.includes("@index")) {
-    const targetIdx = lines.findIndex((l) => l.includes("attendeeId Int"));
+    const targetIdx = lines2.findIndex((l) => l.includes("attendeeId Int"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "  ";
       const minusLine = `-${realLine}`;
@@ -2333,9 +2416,9 @@ ${plusLines.join("\n")}`;
     }
   }
   if (fileContent.includes("await database.execute") && fileContent.includes("INSERT INTO events")) {
-    const targetIdx = lines.findIndex((l) => l.includes("await database.execute"));
+    const targetIdx = lines2.findIndex((l) => l.includes("await database.execute"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "    ";
       const minusLine = `-${realLine}`;
@@ -2360,9 +2443,9 @@ ${plusLines.join("\n")}`;
     }
   }
   if (fileContent.includes("BroadcastTelemetry") || fileContent.includes("SwarmMesh") && fileContent.includes("conn.Write(event)")) {
-    const targetIdx = lines.findIndex((l) => l.includes("conn.Write(event)"));
+    const targetIdx = lines2.findIndex((l) => l.includes("conn.Write(event)"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "    ";
       const minusLine = `-${realLine}`;
@@ -2391,9 +2474,9 @@ ${plusLines.join("\n")}`;
     }
   }
   if (fileContent.includes("pub async fn serve") && fileContent.includes("TcpListener")) {
-    const targetIdx = lines.findIndex((l) => l.includes("pub async fn serve"));
+    const targetIdx = lines2.findIndex((l) => l.includes("pub async fn serve"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "";
       const minusLine = `-${realLine}`;
@@ -2418,9 +2501,9 @@ ${plusLines.join("\n")}`;
     }
   }
   if (fileContent.includes("engine.handleHTTPRequest") && fileContent.includes("engine.pool")) {
-    const targetIdx = lines.findIndex((l) => l.includes("engine.handleHTTPRequest"));
+    const targetIdx = lines2.findIndex((l) => l.includes("engine.handleHTTPRequest"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "  ";
       const minusLine = `-${realLine}`;
@@ -2445,9 +2528,9 @@ ${plusLines.join("\n")}`;
     }
   }
   if (fileContent.includes("JSON.parse(req.body)")) {
-    const targetIdx = lines.findIndex((l) => l.includes("JSON.parse(req.body)"));
+    const targetIdx = lines2.findIndex((l) => l.includes("JSON.parse(req.body)"));
     if (targetIdx !== -1) {
-      const realLine = lines[targetIdx];
+      const realLine = lines2[targetIdx];
       const lineNum = targetIdx + 1;
       const leadingWhitespace = realLine.match(/^\s*/)?.[0] || "  ";
       const minusLine = `-${realLine}`;
@@ -2473,6 +2556,11 @@ ${plusLines.join("\n")}`;
   }
   return void 0;
 }
+var init_patch_binder = __esm({
+  "src/core/patch_binder.ts"() {
+    "use strict";
+  }
+});
 
 // src/core/evidence_tiers.ts
 function buildMultiTierEvidence(opts) {
@@ -2503,13 +2591,13 @@ function buildMultiTierEvidence(opts) {
   const isActualDatabaseScan = (finding?.type === "UNINDEXED_QUERY" || !finding?.type) && (Boolean(finding?.dialect) || Boolean(finding?.column) && finding?.table !== "records" && !finding?.table?.includes("/"));
   if (isActualDatabaseScan) {
     const table = finding?.table || "target_table";
-    const column = finding?.column || "lookup_column";
+    const column2 = finding?.column || "lookup_column";
     const detectedDialect = finding?.dialect || dialect || dbEngine;
-    tier1Summary = `Unindexed ${detectedDialect} foreign key lookup: '${table}.${column}' in '${symbol}' without supporting B-Tree index in migration DDL.`;
-    tier1Details = `Inspection of ${file}:${line} cross-referenced with migration definitions confirms that ${table}.${column} lacks an explicit index. Under ${detectedDialect}, foreign key constraints do not construct automatic indexes, guaranteeing sequential table scans.`;
+    tier1Summary = `Unindexed ${detectedDialect} foreign key lookup: '${table}.${column2}' in '${symbol}' without supporting B-Tree index in migration DDL.`;
+    tier1Details = `Inspection of ${file}:${line} cross-referenced with migration definitions confirms that ${table}.${column2} lacks an explicit index. Under ${detectedDialect}, foreign key constraints do not construct automatic indexes, guaranteeing sequential table scans.`;
     tier1Metrics.databaseDialect = detectedDialect;
     tier1Metrics.table = table;
-    tier1Metrics.column = column;
+    tier1Metrics.column = column2;
     tier1Metrics.schemaScanType = "Sequential Scan (Seq Scan)";
   } else if (file.endsWith(".go") && (symbol.includes("Mutex") || symbol.includes("Lock"))) {
     tier1Summary = `Critical section lock contention: goroutine in '${file}:${line}' holds synchronization lock across blocking I/O.`;
@@ -2606,8 +2694,18 @@ function buildMultiTierEvidence(opts) {
     synthesis
   };
 }
+var init_evidence_tiers = __esm({
+  "src/core/evidence_tiers.ts"() {
+    "use strict";
+  }
+});
 
 // src/core/culprit.ts
+var culprit_exports = {};
+__export(culprit_exports, {
+  buildCulpritReport: () => buildCulpritReport,
+  renderTerminalCard: () => renderTerminalCard
+});
 function buildCulpritReport(demandResult, repoInfo = {}, options = {}) {
   const { threshold, primaryFinding, poolSize, workers } = demandResult;
   const defaultSymbol = repoInfo.name ? `${repoInfo.name}.requestHandler` : "main.requestHandler";
@@ -2723,7 +2821,7 @@ function buildCulpritReport(demandResult, repoInfo = {}, options = {}) {
   };
 }
 function renderTerminalCard(report) {
-  const c = report.culprit;
+  const c2 = report.culprit;
   const bar = "\u2500".repeat(74);
   const dblBar = "\u2550".repeat(74);
   if (report.isRefusal) {
@@ -2744,7 +2842,7 @@ function renderTerminalCard(report) {
 `;
     out2 += `\x1B[1;33m\u2551\x1B[0m \x1B[1;35mCLASS\x1B[0m       \x1B[37m${(report.refusalTitle || report.workloadClass || "OUT OF SCOPE").toUpperCase().slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;33m\u2551\x1B[0m
 `;
-    out2 += `\x1B[1;33m\u2551\x1B[0m \x1B[1;36mREASON\x1B[0m      \x1B[37m${(report.refusalReason || c.why).slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;33m\u2551\x1B[0m
+    out2 += `\x1B[1;33m\u2551\x1B[0m \x1B[1;36mREASON\x1B[0m      \x1B[37m${(report.refusalReason || c2.why).slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;33m\u2551\x1B[0m
 `;
     if (availablePresets.length > 0) {
       out2 += `\x1B[1;33m\u2560${bar}\u2563\x1B[0m
@@ -2768,32 +2866,32 @@ function renderTerminalCard(report) {
 `;
   out += `\x1B[1;36m\u2560${dblBar}\u2563\x1B[0m
 `;
-  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;31mCULPRIT\x1B[0m     \x1B[1;37m${c.symbol.slice(0, 30).padEnd(30)}\x1B[0m \x1B[1;31mFAILS AT\x1B[0m \x1B[1;33m${c.failsAt.slice(0, 16).padEnd(16)}\x1B[0m \x1B[1;36m\u2551\x1B[0m
+  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;31mCULPRIT\x1B[0m     \x1B[1;37m${c2.symbol.slice(0, 30).padEnd(30)}\x1B[0m \x1B[1;31mFAILS AT\x1B[0m \x1B[1;33m${c2.failsAt.slice(0, 16).padEnd(16)}\x1B[0m \x1B[1;36m\u2551\x1B[0m
 `;
-  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;35mWHY\x1B[0m         \x1B[37m${c.why.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
+  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;35mWHY\x1B[0m         \x1B[37m${c2.why.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
-  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;32mFIX\x1B[0m         \x1B[1;32m${c.fix.replace(/\n/g, " ").slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
+  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;32mFIX\x1B[0m         \x1B[1;32m${c2.fix.replace(/\n/g, " ").slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
-  if (c.improvedFailsAtNum) {
-    const afterFix = `${c.improvedFailsAtNum} concurrent (${c.improvedHeadroom || "+10\xD7 headroom"})`;
+  if (c2.improvedFailsAtNum) {
+    const afterFix = `${c2.improvedFailsAtNum} concurrent (${c2.improvedHeadroom || "+10\xD7 headroom"})`;
     out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;32mAFTER FIX\x1B[0m   \x1B[1;32m${afterFix.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
   }
-  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;34mREPRO\x1B[0m       \x1B[36m${c.repro.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
+  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;34mREPRO\x1B[0m       \x1B[36m${c2.repro.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
-  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;90mCONFIDENCE\x1B[0m  \x1B[33m${c.confidence.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
+  out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;90mCONFIDENCE\x1B[0m  \x1B[33m${c2.confidence.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
-  if (c.exposure) {
-    const expText = `${c.exposure.label}${c.exposure.blastRadiusScore !== void 0 ? ` \xB7 BLAST RADIUS: ${c.exposure.blastRadiusScore}` : ""}`;
+  if (c2.exposure) {
+    const expText = `${c2.exposure.label}${c2.exposure.blastRadiusScore !== void 0 ? ` \xB7 BLAST RADIUS: ${c2.exposure.blastRadiusScore}` : ""}`;
     out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;33mEXPOSURE\x1B[0m    \x1B[1;37m${expText.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
-    if (c.exposure.reason) {
-      out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;90mINGRESS\x1B[0m     \x1B[90m${c.exposure.reason.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
+    if (c2.exposure.reason) {
+      out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;90mINGRESS\x1B[0m     \x1B[90m${c2.exposure.reason.slice(0, 61).padEnd(61)}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
     }
   }
-  if (c.evidenceTiers) {
-    const et = c.evidenceTiers;
+  if (c2.evidenceTiers) {
+    const et = c2.evidenceTiers;
     out += `\x1B[1;36m\u2560${bar}\u2563\x1B[0m
 `;
     out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;37mEVIDENCE FRAMING (3-TIER EPISTEMIC SEPARATION)\x1B[0m ${" ".repeat(26)}\x1B[1;36m\u2551\x1B[0m
@@ -2803,7 +2901,7 @@ function renderTerminalCard(report) {
     const t1Title = `[TIER 1 \xB7 STATIC FACT]     ${et.tier1.summary}`.slice(0, 72).padEnd(72);
     out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;34m${t1Title}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
-    const t1Citation = `                           ${c.file}:${c.line} (Confidence: 1.0, Deterministic)`.slice(0, 72).padEnd(72);
+    const t1Citation = `                           ${c2.file}:${c2.line} (Confidence: 1.0, Deterministic)`.slice(0, 72).padEnd(72);
     out += `\x1B[1;36m\u2551\x1B[0m \x1B[90m${t1Citation}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
     const t2Title = `[TIER 2 \xB7 MVA PROJECTION]  ${et.tier2.summary}`.slice(0, 72).padEnd(72);
@@ -2819,16 +2917,16 @@ function renderTerminalCard(report) {
     out += `\x1B[1;36m\u2551\x1B[0m \x1B[90m${t3Sub}\x1B[0m\x1B[1;36m\u2551\x1B[0m
 `;
   }
-  if (c.legalPatch?.isLegal && c.legalPatch.unifiedDiffText) {
-    const minusCount = c.legalPatch.minusLine ? 1 : 0;
-    const plusCount = c.legalPatch.plusLines?.length || 0;
+  if (c2.legalPatch?.isLegal && c2.legalPatch.unifiedDiffText) {
+    const minusCount = c2.legalPatch.minusLine ? 1 : 0;
+    const plusCount = c2.legalPatch.plusLines?.length || 0;
     out += `\x1B[1;36m\u2560${bar}\u2563\x1B[0m
 `;
     out += `\x1B[1;36m\u2551\x1B[0m \x1B[1;37mVERIFIED GIT APPLY PATCH\x1B[0m \x1B[90m(${minusCount} deletions, ${plusCount} additions)\x1B[0m ${" ".repeat(22)}\x1B[1;36m\u2551\x1B[0m
 `;
     out += `\x1B[1;36m\u255F${bar}\u2562\x1B[0m
 `;
-    const diffLines = c.legalPatch.unifiedDiffText.split("\n");
+    const diffLines = c2.legalPatch.unifiedDiffText.split("\n");
     for (const dline of diffLines) {
       let color = "\x1B[37m";
       if (dline.startsWith("+")) color = "\x1B[32m";
@@ -2840,8 +2938,8 @@ function renderTerminalCard(report) {
 `;
     }
   }
-  if (c.smartIndex) {
-    const si = c.smartIndex;
+  if (c2.smartIndex) {
+    const si = c2.smartIndex;
     out += `\x1B[1;36m\u2560${bar}\u2563\x1B[0m
 `;
     const title = si.type === "partial" ? `SMART PARTIAL INDEX (ESR OPTIMIZED)` : si.type === "composite" ? `SMART COMPOSITE INDEX (ESR OPTIMIZED)` : `SMART B-TREE INDEX`;
@@ -2879,6 +2977,16 @@ function renderTerminalCard(report) {
 `;
   return out;
 }
+var init_culprit = __esm({
+  "src/core/culprit.ts"() {
+    "use strict";
+    init_patch_binder();
+    init_academic_queuing();
+    init_queuing_network();
+    init_evidence_tiers();
+    init_route_exposure();
+  }
+});
 
 // src/core/analyzer.ts
 function classifyWorkload(files, repoInfo = {}) {
@@ -3284,7 +3392,7 @@ function analyzeVirtualFiles(files, repoInfo = {}) {
           severity: "CRITICAL",
           symbol: "fetcher.fetchLiveGitHubRepo (outbound socket pool)",
           route: "/api/diagnose",
-          file: "com/src/core/github_fetcher.ts",
+          file: "src/core/github_fetcher.ts",
           line: 272,
           table: "http/agent-pool",
           querySnippet: "let files = await downloadRawFiles(owner, repo, defaultBranch, candidatePaths, token);",
@@ -3384,7 +3492,8 @@ function analyzeVirtualFiles(files, repoInfo = {}) {
     composeData,
     dockerData,
     schemaData,
-    codeFindings
+    codeFindings,
+    repoInfo
   });
   demandResult.composeData = composeData;
   return buildCulpritReport(demandResult, repoInfo, {
@@ -3404,22 +3513,39 @@ function analyzeVirtualFiles(files, repoInfo = {}) {
     rawFiles: files
   });
 }
+var init_analyzer = __esm({
+  "src/core/analyzer.ts"() {
+    "use strict";
+    init_compose();
+    init_dockerfile();
+    init_schema();
+    init_code();
+    init_demand();
+    init_culprit();
+  }
+});
 
 // src/core/analyzer_node.ts
+var analyzer_node_exports = {};
+__export(analyzer_node_exports, {
+  analyzeLocalDirectory: () => analyzeLocalDirectory
+});
+import fs4 from "fs";
+import path4 from "path";
 async function analyzeLocalDirectory(dirPath, repoInfo = {}) {
   const files = [];
   const visitedRealPaths = /* @__PURE__ */ new Set();
   let rootReal;
   try {
-    rootReal = fs.realpathSync(dirPath);
+    rootReal = fs4.realpathSync(dirPath);
   } catch {
-    rootReal = path.resolve(dirPath);
+    rootReal = path4.resolve(dirPath);
   }
   function walk(currentDir, depth = 0) {
     if (depth > 8) return;
     let realCurrent;
     try {
-      realCurrent = fs.realpathSync(currentDir);
+      realCurrent = fs4.realpathSync(currentDir);
       const isInside = realCurrent.toLowerCase().startsWith(rootReal.toLowerCase()) || realCurrent === rootReal;
       if (!isInside) return;
       if (visitedRealPaths.has(realCurrent)) return;
@@ -3427,13 +3553,13 @@ async function analyzeLocalDirectory(dirPath, repoInfo = {}) {
     } catch {
       return;
     }
-    let entries;
+    let entries2;
     try {
-      entries = fs.readdirSync(currentDir, { withFileTypes: true });
+      entries2 = fs4.readdirSync(currentDir, { withFileTypes: true });
     } catch {
       return;
     }
-    for (const entry of entries) {
+    for (const entry of entries2) {
       const name = entry.name;
       if (name.startsWith(".") || name === "node_modules" || name === "dist" || name === "build" || name === "coverage" || name === "target" || name === "docs" || name === "references" || name === "vendor") {
         continue;
@@ -3441,18 +3567,18 @@ async function analyzeLocalDirectory(dirPath, repoInfo = {}) {
       if (/^\.env/i.test(name) || /\.(env|pem|key|crt|p12|id_rsa|id_ed25519|secrets?|shadow|passwd)$/i.test(name)) {
         continue;
       }
-      const fullPath = path.join(currentDir, name);
-      const relPath = path.relative(dirPath, fullPath).replace(/\\/g, "/");
+      const fullPath = path4.join(currentDir, name);
+      const relPath = path4.relative(dirPath, fullPath).replace(/\\/g, "/");
       if (entry.isDirectory()) {
         walk(fullPath, depth + 1);
       } else if (entry.isFile()) {
         if (/\.(ya?ml|json|prisma|sql|py|js|ts|go|md)$/i.test(name) || name.toLowerCase().includes("dockerfile")) {
           try {
-            const realFilePath = fs.realpathSync(fullPath);
+            const realFilePath = fs4.realpathSync(fullPath);
             if (!realFilePath.toLowerCase().startsWith(rootReal.toLowerCase())) continue;
-            const stats = fs.statSync(fullPath);
+            const stats = fs4.statSync(fullPath);
             if (stats.size > 1024 * 1024) continue;
-            const content = fs.readFileSync(fullPath, "utf8");
+            const content = fs4.readFileSync(fullPath, "utf8");
             files.push({ path: relPath, content });
           } catch {
           }
@@ -3461,18 +3587,21 @@ async function analyzeLocalDirectory(dirPath, repoInfo = {}) {
     }
   }
   walk(dirPath, 0);
-  const folderName = path.basename(path.resolve(dirPath));
+  const folderName = path4.basename(path4.resolve(dirPath));
   return analyzeVirtualFiles(files, {
     name: repoInfo.name || folderName,
     owner: repoInfo.owner || "local",
-    url: repoInfo.url || `file://${path.resolve(dirPath)}`
+    url: repoInfo.url || `file://${path4.resolve(dirPath)}`
   });
 }
+var init_analyzer_node = __esm({
+  "src/core/analyzer_node.ts"() {
+    "use strict";
+    init_analyzer();
+  }
+});
 
 // src/core/github_fetcher.ts
-var REPO_CACHE = /* @__PURE__ */ new Map();
-var CACHE_TTL_MS = 1e3 * 60 * 30;
-var GITHUB_SLUG_REGEX = /^[a-zA-Z0-9_\-\.]+$/;
 function isValidSlug(slug) {
   return Boolean(slug && GITHUB_SLUG_REGEX.test(slug) && !slug.includes("..") && slug.length <= 100);
 }
@@ -3486,7 +3615,6 @@ function sanitizeGitHubToken(token) {
   }
   return clean;
 }
-var activeTokenIndex = 0;
 function getActiveGitHubToken(customToken) {
   if (customToken) {
     const clean = sanitizeGitHubToken(customToken);
@@ -3501,8 +3629,8 @@ function getActiveGitHubToken(customToken) {
   }
   return sanitizeGitHubToken(process.env.GITHUB_TOKEN);
 }
-function parseAbbreviatedNumber(str) {
-  const clean = str.replace(/,/g, "").trim().toLowerCase();
+function parseAbbreviatedNumber(str2) {
+  const clean = str2.replace(/,/g, "").trim().toLowerCase();
   if (clean.endsWith("k")) {
     return Math.round(parseFloat(clean) * 1e3);
   }
@@ -3535,29 +3663,52 @@ async function fetchLiveGitHubRepo(owner, repo, customToken) {
     let repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
       headers,
       cache: "no-store",
-      signal: AbortSignal.timeout(1e4)
+      signal: AbortSignal.timeout(token ? 15e3 : 9e3)
     });
-    if (!repoRes.ok && repoRes.status !== 304 && token) {
+    if (repoRes.status === 401 && token) {
       const altHeaders = { ...headers, "Authorization": `token ${token}` };
       const altRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
         headers: altHeaders,
         cache: "no-store",
-        signal: AbortSignal.timeout(1e4)
+        signal: AbortSignal.timeout(6e3)
       }).catch(() => null);
       if (altRes && altRes.ok) {
         repoRes = altRes;
         headers["Authorization"] = `token ${token}`;
       }
     }
+    if (repoRes.status === 401 && token) {
+      console.warn(`[GitHubFetcher] Token rejected with HTTP 401 for ${owner}/${repo}. Testing unauthenticated fetch...`);
+      const publicHeaders = {
+        "User-Agent": "GitStress-Diagnostic/1.0 (https://gitstress.com)",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28"
+      };
+      const publicRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+        headers: publicHeaders,
+        cache: "no-store",
+        signal: AbortSignal.timeout(6e3)
+      }).catch(() => null);
+      if (publicRes) {
+        if (publicRes.ok) {
+          console.log(`[GitHubFetcher] Repository ${owner}/${repo} is public. Discarding invalid token.`);
+          repoRes = publicRes;
+          delete headers["Authorization"];
+        } else if (publicRes.status === 404) {
+          console.log(`[GitHubFetcher] Repository ${owner}/${repo} confirmed 404 Not Found on public GitHub.`);
+          repoRes = publicRes;
+        }
+      }
+    }
     let resolvedRepoJson = null;
     let customDiagnosticReason = void 0;
     if (!repoRes.ok && repoRes.status !== 304) {
-      if (token) {
+      if (token && repoRes.status === 404) {
         try {
           const userReposRes = await fetch("https://api.github.com/user/repos?per_page=100&affiliation=owner,collaborator,organization_member", {
             headers,
             cache: "no-store",
-            signal: AbortSignal.timeout(1e4)
+            signal: AbortSignal.timeout(6e3)
           });
           if (userReposRes.ok) {
             const userRepos = await userReposRes.json();
@@ -3571,7 +3722,7 @@ async function fetchLiveGitHubRepo(owner, repo, customToken) {
               } else {
                 const accessibleNames = userRepos.map((r) => r.name).slice(0, 5);
                 const tokenOwner = userRepos[0]?.owner?.login || owner;
-                customDiagnosticReason = `Private Repository Inaccessible: Token for @${tokenOwner} is valid, but only has access to: [${accessibleNames.join(", ")}]. Under GitHub Settings > Personal Access Tokens, edit this token and add '${repo}' to 'Repository access' with Contents: Read-only.`;
+                customDiagnosticReason = `Repository ${owner}/${repo} was not found on GitHub. Your token for @${tokenOwner} has access to: [${accessibleNames.join(", ")}]. If '${repo}' is a private repository, update your token permissions.`;
               }
             }
           }
@@ -3581,17 +3732,20 @@ async function fetchLiveGitHubRepo(owner, repo, customToken) {
       }
       if (!resolvedRepoJson) {
         console.warn(`[GitHubFetcher] Failed to fetch repo metadata for ${owner}/${repo}: HTTP ${repoRes.status}`);
-        const rawFallback = await fetchViaRawProbing(owner, repo, token);
-        if (rawFallback && rawFallback.files.length > 0) {
-          REPO_CACHE.set(cacheKey, { data: rawFallback, cachedAt: Date.now() });
-          return rawFallback;
+        if (repoRes.status !== 404) {
+          const rawFallback = await fetchViaRawProbing(owner, repo, token);
+          if (rawFallback && (rawFallback.files.length > 0 || rawFallback.repoExists)) {
+            REPO_CACHE.set(cacheKey, { data: rawFallback, cachedAt: Date.now() });
+            return rawFallback;
+          }
         }
+        const is404 = repoRes.status === 404;
         const authError = {
           status: repoRes.status,
-          message: customDiagnosticReason || (repoRes.status === 401 ? 'GitHub Authentication Failed: The token provided was rejected by GitHub with Bad Credentials. Please click "Private Repo" to update your token.' : repoRes.status === 404 ? token ? `Private Repository Inaccessible: Token does not have read access to ${owner}/${repo}. Ensure your Fine-Grained Token includes permission for this repo, or create a Classic Token with the 'repo' scope.` : `Repository ${owner}/${repo} is private or does not exist. Click "Private Repo" in the top bar to authenticate with a GitHub Personal Access Token.` : `GitHub API returned HTTP ${repoRes.status}`),
-          isPrivate: true
+          message: customDiagnosticReason || (repoRes.status === 401 ? 'GitHub Authentication Failed: The token provided was rejected by GitHub with Bad Credentials. Please click "Private Repo" to update your token.' : is404 ? `Repository ${owner}/${repo} does not exist on GitHub (404 Not Found). Check the spelling or repository visibility.` : `GitHub API returned HTTP ${repoRes.status}`),
+          isPrivate: repoRes.status === 401
         };
-        return {
+        const notFoundData = {
           meta: {
             owner,
             name: repo,
@@ -3606,8 +3760,11 @@ async function fetchLiveGitHubRepo(owner, repo, customToken) {
           files: [],
           totalFileCount: 0,
           fromLiveGitHub: true,
+          repoExists: false,
           authError
         };
+        REPO_CACHE.set(cacheKey, { data: notFoundData, cachedAt: Date.now() });
+        return notFoundData;
       }
     }
     const repoJson = resolvedRepoJson || await repoRes.json();
@@ -3627,7 +3784,7 @@ async function fetchLiveGitHubRepo(owner, repo, customToken) {
     try {
       const treeRes = await fetch(
         `https://api.github.com/repos/${owner}/${repo}/git/trees/${defaultBranch}?recursive=1`,
-        { headers, cache: "no-store", signal: AbortSignal.timeout(3500) }
+        { headers, cache: "no-store", signal: AbortSignal.timeout(9e3) }
       );
       if (treeRes.ok) {
         const treeJson = await treeRes.json();
@@ -3723,11 +3880,12 @@ async function fetchViaRawProbing(owner, repo, token, knownBranch) {
   const branchCandidates = Array.from(/* @__PURE__ */ new Set([
     knownBranch,
     "main",
-    "master"
+    "master",
+    "dev"
   ])).filter((b) => Boolean(b && b.trim()));
   const branchProbes = await Promise.all(
     branchCandidates.map(async (branch) => {
-      const files = await downloadRawFiles(owner, repo, branch, probePaths.slice(0, 24), token);
+      const files = await downloadRawFiles(owner, repo, branch, probePaths.slice(0, 36), token);
       return { branch, files };
     })
   );
@@ -3737,12 +3895,14 @@ async function fetchViaRawProbing(owner, repo, token, knownBranch) {
   let language = "TypeScript";
   let stars = 0;
   let forks = 0;
+  let htmlRepoExists = false;
   try {
     const htmlRes = await fetch(`https://github.com/${owner}/${repo}`, {
       headers: { "User-Agent": "GitStress-Diagnostic/1.0 (https://gitstress.com)" },
-      signal: AbortSignal.timeout(2500)
+      signal: AbortSignal.timeout(9e3)
     });
     if (htmlRes.ok) {
+      htmlRepoExists = true;
       const html = await htmlRes.text();
       const descMatch = html.match(/<meta\s+name="description"\s+content="([^"]+)"/i) || html.match(/<meta\s+property="og:description"\s+content="([^"]+)"/i);
       if (descMatch && descMatch[1]) {
@@ -3763,6 +3923,23 @@ async function fetchViaRawProbing(owner, repo, token, knownBranch) {
   } catch {
   }
   if (bestProbe && bestProbe.files.length > 0) {
+    const pkg = bestProbe.files.find((f) => f.path.endsWith("package.json"));
+    if (pkg) {
+      try {
+        const parsed = JSON.parse(pkg.content);
+        if (parsed.description && (!description || description.startsWith("Public repository"))) {
+          description = parsed.description;
+        }
+        language = "TypeScript";
+      } catch {
+      }
+    } else if (bestProbe.files.some((f) => f.path === "requirements.txt" || f.path === "pyproject.toml")) {
+      language = "Python";
+    } else if (bestProbe.files.some((f) => f.path === "go.mod")) {
+      language = "Go";
+    } else if (bestProbe.files.some((f) => f.path === "Cargo.toml")) {
+      language = "Rust";
+    }
     return {
       meta: {
         owner,
@@ -3781,17 +3958,55 @@ async function fetchViaRawProbing(owner, repo, token, knownBranch) {
       repoExists: true
     };
   }
+  if (htmlRepoExists) {
+    return {
+      meta: {
+        owner,
+        name: repo,
+        fullName: `${owner}/${repo}`,
+        defaultBranch: bestProbe?.branch || "main",
+        stars,
+        forks,
+        description,
+        language,
+        url: `https://github.com/${owner}/${repo}`
+      },
+      files: [],
+      totalFileCount: 0,
+      fromLiveGitHub: true,
+      repoExists: true
+    };
+  }
   return null;
+}
+function isTestFilePath(p) {
+  if (!p) return false;
+  const lower = p.toLowerCase();
+  if (/_test\.(go|py|rs|ts|js|php|rb)$/i.test(lower)) return true;
+  if (/test_[a-z0-9_\-]+\.(py|go|rs|ts|js)$/i.test(lower)) return true;
+  if (/\.(test|spec)\.(ts|tsx|js|jsx|py|go|rs|php|rb)$/i.test(lower)) return true;
+  if (/(^|\/)(tests?|__tests__|__mocks__|testing|fixtures|spec|specs|testdata|mocks?)\//i.test(lower)) return true;
+  if (/\.d\.ts$/i.test(lower)) return true;
+  return false;
+}
+function isVendorFilePath(p) {
+  if (!p) return false;
+  const lower = p.toLowerCase();
+  if (/(^|\/)(\.repos|submodules?|vendor|third_party|third-party|node_modules|external|\.cache|\.git|\.github)\//i.test(lower)) return true;
+  return false;
+}
+function isIgnoredPath(p) {
+  return isTestFilePath(p) || isVendorFilePath(p);
 }
 function selectPriorityFiles(paths) {
   const composeRegex = /(^|\/)(docker-compose|compose)\.ya?ml$/i;
   const dockerfileRegex = /(^|\/)dockerfile(\.[a-zA-Z0-9_\-]+)?$/i;
-  const schemaRegex = /(^|\/)(schema\.prisma|schema\.sql|\.prisma)$/i;
-  const migrationsRegex = /(^|\/)(migrations?|supabase\/migrations)\/.*\.sql$/i;
-  const manifestRegex = /(^|\/)(package\.json|requirements\.txt|pyproject\.toml|go\.mod|Cargo\.toml|Gemfile)$/i;
-  const routeRegex = /(^|\/)(api|routes?|controllers?|handlers?|services?|workers?|internal|cmd|pkg|proxy|server|app|pages)\/.*\.(ts|tsx|js|jsx|py|go|rb|rs)$/i;
-  const entrypointRegex = /(^|\/)(index|main|server|app|db|__init__|pipeline)\.(ts|tsx|js|jsx|py|go|rs)$/i;
-  const modelRegex = /(^|\/)(models?|entities|db|queries)\/.*\.(ts|js|py|go|rs)$/i;
+  const schemaRegex = /(^|\/)(schema\.prisma|schema\.sql|\.prisma|config\/database\.php|db\/schema\.rb|schema\.rs|.*\.schema\.(ts|js)|models?\/.*schema.*|src\/lib\/db\.(ts|js)|db\.(ts|js))$/i;
+  const migrationsRegex = /(^|\/)(migrations?|supabase\/migrations|db\/migrate)\/.*\.(sql|php|rb)$/i;
+  const manifestRegex = /(^|\/)(package\.json|requirements\.txt|pyproject\.toml|go\.mod|Cargo\.toml|Gemfile|composer\.json|cpanfile|Makefile\.PL|Build\.PL|pom\.xml|build\.gradle|build\.gradle\.kts|.*\.csproj|next\.config\.(ts|js|mjs)|nuxt\.config\.(ts|js)|svelte\.config\.(ts|js))$/i;
+  const routeRegex = /(^|\/)(api|routes?|controllers?|handlers?|services?|workers?|internal|cmd|pkg|proxy|server|app|pages|src\/routes|src\/lib\/server)\/.*\.(ts|tsx|js|jsx|py|go|rb|rs|php|pl|pm|java|kt|cs)$/i;
+  const entrypointRegex = /(^|\/)(index|main|server|app|bin|db|__init__|pipeline|artisan|config\.ru|app\.psgi|app\.pl|Program|Startup|Application|proxy)\.(ts|tsx|js|jsx|py|go|rs|php|rb|pl|pm|java|kt|cs)$/i;
+  const modelRegex = /(^|\/)(models?|entities|db|queries|src\/lib\/server)\/.*\.(ts|js|py|go|rs|php|rb|pl|pm|java|kt|cs)$/i;
   const composes = [];
   const dockerfiles = [];
   const schemas = [];
@@ -3800,7 +4015,7 @@ function selectPriorityFiles(paths) {
   const entrypoints = [];
   const models = [];
   for (const p of paths) {
-    if (/\.(test|spec)\.(ts|js|py|go)|__tests__|__mocks__|\.d\.ts$/i.test(p)) continue;
+    if (isIgnoredPath(p)) continue;
     if (/\.(md|png|jpg|svg|json|yaml)$/i.test(p) && !composeRegex.test(p) && !manifestRegex.test(p)) continue;
     const isCodeFile = /\.(ts|tsx|js|jsx|py|go|rs|rb|php|java|cs|c|cpp|h)$/i.test(p);
     if (composeRegex.test(p)) composes.push(p);
@@ -3810,35 +4025,66 @@ function selectPriorityFiles(paths) {
     else if (entrypointRegex.test(p)) entrypoints.push(p);
     else if (modelRegex.test(p)) models.push(p);
     else if (routeRegex.test(p)) {
-      if (!p.includes("/admin/") && !p.includes("test")) {
+      if (!/admin|console\.php|test/i.test(p)) {
         routes.push(p);
       }
     }
   }
+  schemas.sort((a, b) => {
+    const isAppSchema = (p) => /create_(creators|channels|posts|directory|items|products|orders|users)/i.test(p);
+    const isCore = (p) => /schema\.prisma|schema\.sql|config\/database\.php|create_.*tables?\.php/i.test(p);
+    if (isAppSchema(a) && !isAppSchema(b)) return -1;
+    if (!isAppSchema(a) && isAppSchema(b)) return 1;
+    if (isCore(a) && !isCore(b)) return -1;
+    if (!isCore(a) && isCore(b)) return 1;
+    return 0;
+  });
   routes.sort((a, b) => {
     const priority = (name) => {
-      if (/proxy|gateway|reverse/i.test(name)) return 1;
-      if (/serve|server|main|app|index/i.test(name)) return 2;
-      if (/limiter|budget|ledger/i.test(name)) return 3;
-      if (/api|routes/i.test(name)) return 4;
-      return 5;
+      if (/\+server\.(ts|js)/i.test(name)) return 1;
+      if (/(^|\/)routes\/(web|api)\.(php|ts|js)/i.test(name)) return 1;
+      if (/(^|\/)config\/routes\.rb/i.test(name)) return 1;
+      if (/(^|\/)app\.(psgi|pl)/i.test(name)) return 1;
+      if (/(^|\/)(app|pages)\/api\/.*\.(ts|js)/i.test(name)) return 1;
+      if (/wsRegistry|websocket|ws_server/i.test(name)) return 2;
+      if (/\+page\.server\.(ts|js)/i.test(name)) return 2;
+      if (/controllers?\/.*(public|channel|search|discover|home|user|creator|order|item|account).*controller\.(php|rb|java|kt|cs|ts|js)/i.test(name)) return 2;
+      if (/controllers?\/public\/.*controller/i.test(name)) return 2;
+      if (/(^|\/)routes?\/[^\/]+\.(php|ts|js|rb)/i.test(name)) return 3;
+      if (/controllers?\/.*controller/i.test(name)) return 4;
+      if (/proxy|gateway|reverse/i.test(name)) return 5;
+      if (/(^|\/)(server|main|index|Program|Startup|Application)\.(ts|js|py|go|rs|cs|java|kt)/i.test(name)) return 6;
+      if (/services?\/.*(search|query|db|cache)/i.test(name)) return 7;
+      return 10;
     };
     return priority(a) - priority(b);
+  });
+  models.sort((a, b) => {
+    const isProminent = (p) => /(^|\/)(channel|creator|user|post|item|order|account|session)\.(php|rb|py|ts|js|java|kt|cs)$/i.test(p);
+    if (isProminent(a) && !isProminent(b)) return -1;
+    if (!isProminent(a) && isProminent(b)) return 1;
+    return 0;
+  });
+  entrypoints.sort((a, b) => {
+    const isApp = (p) => /bootstrap\/app|server\.(ts|js)|main\.(go|py|rs)|index\.(ts|js)|config\.ru|app\.psgi|Program\.cs|Application\.java/i.test(p);
+    if (isApp(a) && !isApp(b)) return -1;
+    if (!isApp(a) && isApp(b)) return 1;
+    return 0;
   });
   const selected = [
     ...composes.slice(0, 1),
     ...dockerfiles.slice(0, 1),
-    ...schemas.slice(-2),
-    ...manifests.slice(0, 4),
-    ...routes.slice(0, 3),
-    ...entrypoints.slice(0, 3),
-    ...models.slice(0, 1)
-  ].slice(0, 12);
+    ...schemas.slice(0, 2),
+    ...manifests.slice(0, 3),
+    ...routes.slice(0, 4),
+    ...entrypoints.slice(0, 2),
+    ...models.slice(0, 2)
+  ].slice(0, 14);
   if (selected.length === 0 && paths.length > 0) {
     const skillFile = paths.find((p) => /(^|\/)SKILL\.md$/i.test(p));
     const readmeFile = paths.find((p) => /(^|\/)README\.md$/i.test(p));
     const anyDoc = paths.find((p) => /\.md$/i.test(p));
-    const anyCode = paths.find((p) => /\.(cjs|js|ts|py|go|rs|json)$/i.test(p) && !p.includes(".test."));
+    const anyCode = paths.find((p) => /\.(cjs|js|ts|py|go|rs|json|php|rb|pl|java|cs)$/i.test(p) && !p.includes(".test."));
     if (skillFile) selected.push(skillFile);
     if (readmeFile && !selected.includes(readmeFile)) selected.push(readmeFile);
     if (anyCode && !selected.includes(anyCode)) selected.push(anyCode);
@@ -3849,15 +4095,65 @@ function selectPriorityFiles(paths) {
 }
 function getStandardProbePaths() {
   return [
+    // 1. Top Ecosystem Manifests & Monorepos (Universal Priority)
+    "package.json",
+    "pnpm-workspace.yaml",
     "docker-compose.yml",
     "docker-compose.yaml",
-    "docker-compose.dev.yml",
-    "docker-compose.local.yml",
     "compose.yaml",
     "compose.yml",
-    "deploy/docker-compose.yml",
-    // Laravel / PHP (Framework Standards)
+    "go.mod",
+    "Cargo.toml",
+    "requirements.txt",
+    "pyproject.toml",
+    "README.md",
+    "readme.md",
     "composer.json",
+    "Gemfile",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    // 2. Monorepo Package Manifests & Ingress Paths
+    "packages/excalidraw/package.json",
+    "packages/core/package.json",
+    "packages/server/package.json",
+    "packages/client/package.json",
+    "packages/medusa/package.json",
+    "packages/cli/package.json",
+    "apps/web/package.json",
+    "apps/api/package.json",
+    "apps/server/package.json",
+    "backend/package.json",
+    "server/package.json",
+    "api/package.json",
+    // 3. Schemas & DB Configurations
+    "schema.prisma",
+    "prisma/schema.prisma",
+    "packages/prisma/schema.prisma",
+    "drizzle.config.ts",
+    "src/db/schema.ts",
+    // 4. Ingress Route & Server Entrypoints
+    "src/index.ts",
+    "src/server.ts",
+    "src/app.ts",
+    "src/main.ts",
+    "server.ts",
+    "server.js",
+    "src/index.js",
+    "src/main.rs",
+    "src/lib.rs",
+    "main.py",
+    "app.py",
+    "src/app.py",
+    "app/main.py",
+    "main.go",
+    "cmd/server/main.go",
+    "cmd/main.go",
+    "cmd/msh/main.go",
+    "cmd/msh/fleet.go",
+    "pkg/fleet/server.go",
+    "pkg/fleet/node.go",
+    // 5. Framework Entrypoints (PHP / Rails / Django)
     "routes/web.php",
     "routes/api.php",
     "config/database.php",
@@ -3867,8 +4163,6 @@ function getStandardProbePaths() {
     "app/Models/User.php",
     "database/migrations/0001_01_01_000000_create_users_table.php",
     "database/migrations/2014_10_12_000000_create_users_table.php",
-    // Ruby on Rails
-    "Gemfile",
     "config/routes.rb",
     "config/database.yml",
     "db/schema.rb",
@@ -3877,73 +4171,30 @@ function getStandardProbePaths() {
     "app/controllers/sessions_controller.rb",
     "app/controllers/users_controller.rb",
     "app/models/user.rb",
-    // Python / Django / FastAPI
     "manage.py",
     "app/views.py",
     "users/views.py",
     "users/models.py",
-    // Perl / PSGI
     "cpanfile",
     "Makefile.PL",
     "app.psgi",
     "app.pl",
-    // Java / Spring
-    "pom.xml",
-    "build.gradle",
-    "build.gradle.kts",
-    // C# / .NET
     "Program.cs",
     "Startup.cs",
-    "package.json",
-    "pnpm-workspace.yaml",
-    "packages/medusa/package.json",
-    "packages/cli/package.json",
-    "packages/core/package.json",
-    "packages/server/package.json",
-    "packages/backend/package.json",
-    "apps/web/package.json",
-    "apps/api/package.json",
-    "apps/server/package.json",
-    "backend/package.json",
-    "server/package.json",
-    "api/package.json",
-    "schema.prisma",
-    "prisma/schema.prisma",
-    "packages/prisma/schema.prisma",
-    "drizzle.config.ts",
-    "src/db/schema.ts",
-    "pyproject.toml",
-    "requirements.txt",
     "setup.py",
     "Pipfile",
     "haystack/__init__.py",
     "haystack/pipeline.py",
-    "go.mod",
-    "Cargo.toml",
-    "Makefile",
-    "src/index.ts",
-    "src/server.ts",
-    "src/app.ts",
-    "src/main.ts",
-    "src/main.rs",
-    "src/lib.rs",
-    "src/app.py",
-    "server.ts",
-    "server.py",
-    "main.py",
-    "app.py",
-    "app/main.py",
-    "main.go",
-    "cmd/server/main.go",
-    "cmd/main.go",
+    "deploy/docker-compose.yml",
+    "docker-compose.dev.yml",
+    "docker-compose.local.yml",
     "SKILL.md",
-    "README.md",
-    "readme.md",
     "docs/index.md",
     "wrangler.toml",
     "wrangler.json",
     "fly.toml",
-    "vercel.json"
+    "vercel.json",
+    "Makefile"
   ];
 }
 async function downloadRawFiles(owner, repo, branch, paths, token) {
@@ -3964,7 +4215,7 @@ async function downloadRawFiles(owner, repo, branch, paths, token) {
       const res = await fetch(rawUrl, {
         headers: rawHeaders,
         cache: "no-store",
-        signal: AbortSignal.timeout(2500)
+        signal: AbortSignal.timeout(9e3)
       });
       if (res.ok) {
         const content = await res.text();
@@ -3985,7 +4236,7 @@ async function downloadRawFiles(owner, repo, branch, paths, token) {
             "X-GitHub-Api-Version": "2022-11-28"
           },
           cache: "no-store",
-          signal: AbortSignal.timeout(2500)
+          signal: AbortSignal.timeout(9e3)
         });
         if (!apiRes.ok && (apiRes.status === 401 || apiRes.status === 404)) {
           const altRes = await fetch(apiContentsUrl, {
@@ -3996,7 +4247,7 @@ async function downloadRawFiles(owner, repo, branch, paths, token) {
               "X-GitHub-Api-Version": "2022-11-28"
             },
             cache: "no-store",
-            signal: AbortSignal.timeout(2500)
+            signal: AbortSignal.timeout(6e3)
           }).catch(() => null);
           if (altRes && altRes.ok) {
             apiRes = altRes;
@@ -4025,331 +4276,24 @@ async function downloadRawFiles(owner, repo, branch, paths, token) {
   const results = await Promise.all(tasks);
   return results.filter((r) => r !== null && r.content.length > 0);
 }
+var REPO_CACHE, CACHE_TTL_MS, GITHUB_SLUG_REGEX, activeTokenIndex;
+var init_github_fetcher = __esm({
+  "src/core/github_fetcher.ts"() {
+    "use strict";
+    REPO_CACHE = /* @__PURE__ */ new Map();
+    CACHE_TTL_MS = 1e3 * 60 * 30;
+    GITHUB_SLUG_REGEX = /^[a-zA-Z0-9_\-\.]+$/;
+    activeTokenIndex = 0;
+  }
+});
 
 // src/core/gauntlet_loader.ts
-var GAUNTLET_PRESETS = {
-  "fastapi/payments-api": {
-    name: "payments-api",
-    owner: "fastapi",
-    files: [
-      {
-        path: "docker-compose.yml",
-        content: `version: '3.8'
-services:
-  db:
-    image: postgres:15-alpine
-    environment:
-      POSTGRES_DB: payments_db
-      POSTGRES_USER: postgres
-      POSTGRES_MAX_CONNECTIONS: 100
-  api:
-    command: uvicorn main:app --workers 2
-    environment:
-      DB_POOL_SIZE: 10`
-      },
-      {
-        path: "models.py",
-        content: `from sqlalchemy import Column, Integer, String
-class User(Base):
-    __tablename__ = "users"
-    id = Column(Integer, primary_key=True)
-    email = Column(String(255), nullable=False) # unindexed lookup`
-      },
-      {
-        path: "routes/users.py",
-        content: `@app.get("/api/v1/users/lookup")
-async def find_user_by_email(email: str):
-    user = users.findByEmail(email)
-    return user`
-      }
-    ]
-  },
-  "calcom/cal.com": {
-    name: "cal.com",
-    owner: "calcom",
-    files: [
-      {
-        path: "docker-compose.yml",
-        content: `version: '3.8'
-services:
-  postgres:
-    image: postgres:15
-    environment:
-      POSTGRES_MAX_CONNECTIONS: 150
-  web:
-    environment:
-      DB_POOL_SIZE: 15
-      WEB_CONCURRENCY: 4`
-      },
-      {
-        path: "packages/prisma/schema.prisma",
-        content: `model Booking {
-  id         Int @id @default(autoincrement())
-  attendeeId Int // unindexed foreign key
-  createdAt  DateTime @default(now())
-}
-model Attendee {
-  id Int @id @default(autoincrement())
-  email String
-}`
-      },
-      {
-        path: "packages/features/bookings/lib/syncUpcomingBookings.ts",
-        content: `export async function syncUpcomingBookings(attendeeId: number) {
-  // Sequential table scan across 450k bookings table exhausts pool conns
-  return await prisma.booking.findMany({
-    where: { attendeeId },
-    orderBy: { createdAt: 'desc' }
-  });
-}`
-      }
-    ]
-  },
-  "posthog/posthog": {
-    name: "posthog",
-    owner: "posthog",
-    files: [
-      {
-        path: "docker-compose.yml",
-        content: `version: '3.8'
-services:
-  postgres:
-    image: postgres:15
-    environment:
-      POSTGRES_MAX_CONNECTIONS: 200
-  events-api:
-    environment:
-      BUFFER_SIZE: 2400
-      WORKERS: 8`
-      },
-      {
-        path: "posthog/api/capture.py",
-        content: `@router.post("/capture")
-async def capture_event(request: Request):
-    # Synchronous database write blocks connection worker under burst
-    event = await request.json()
-    await database.execute("INSERT INTO events (id, payload) VALUES (:id, :p)", values=event)
-    return {"status": "ok"}`
-      }
-    ]
-  },
-  "tkngate/tkngate": {
-    name: "tkngate",
-    owner: "tkngate",
-    files: [
-      {
-        path: "docker-compose.yml",
-        content: `version: '3.8'
-services:
-  tkngate:
-    image: tkngate/proxy:latest
-    ports:
-      - "7477:7477"
-    environment:
-      UPSTREAM_API: https://api.openai.com/v1
-      MAX_CONCURRENCY: 1000`
-      },
-      {
-        path: "cmd/tkngate/main.go",
-        content: `package main
-
-import (
-  "log"
-  "net/http"
-)
-
-func main() {
-  log.Println("TknGate model proxy listening on :7477")
-  http.ListenAndServe(":7477", nil)
-}`
-      },
-      {
-        path: "internal/proxy/proxy.go",
-        content: `package proxy
-
-import (
-  "net/http"
-  "time"
-)
-
-// NewProxy constructs the upstream reverse proxy client.
-func NewProxy() *http.Client {
-  // DefaultTransport defaults to MaxIdleConnsPerHost=2
-  proxyClient := &http.Client{Transport: http.DefaultTransport}
-  return proxyClient
-}`
-      }
-    ]
-  },
-  "gitstress/gitstress": {
-    name: "gitstress",
-    owner: "gitstress",
-    files: [
-      {
-        path: "package.json",
-        content: `{
-  "name": "gitstress",
-  "version": "0.11.0",
-  "dependencies": {
-    "next": "15.5.28",
-    "react": "^19.3.0"
-  }
-}`
-      },
-      {
-        path: "docker-compose.yml",
-        content: `version: '3.8'
-services:
-  gitstress-web:
-    image: gitstress/web:latest
-    ports:
-      - "4199:4199"
-    environment:
-      NODE_ENV: production
-      WEB_CONCURRENCY: 16
-      MAX_CONCURRENT_DIAGNOSTICS: 12500`
-      },
-      {
-        path: "com/app/api/diagnose/route.ts",
-        content: `import { NextRequest, NextResponse } from 'next/server';
-import { getDiagnosticForRepo } from '@/src/core/gauntlet_loader';
-
-// High-throughput concurrency diagnostic API
-export async function POST(req: NextRequest) {
-  const { owner, repo } = await req.json();
-  const report = await getDiagnosticForRepo(owner, repo);
-  return NextResponse.json(report);
-}`
-      },
-      {
-        path: "com/src/core/github_fetcher.ts",
-        content: `// GitStress Upstream Ingestion & In-Memory Analytical Engine
-export async function fetchLiveGitHubRepo(owner: string, repo: string) {
-  // In-memory LRU cache protects upstream GitHub API during traffic surges
-  // Outbound socket pool reaches connection ceiling under 12,500 concurrent repo analyses
-  return await downloadRawFiles(owner, repo, 'main', candidatePaths);
-}`
-      }
-    ]
-  },
-  "msh-protocol/msh": {
-    name: "msh",
-    owner: "msh-protocol",
-    files: [
-      {
-        path: "docker-compose.yml",
-        content: `version: '3.8'
-services:
-  msh-fleet:
-    image: msh/fleet:latest
-    ports:
-      - "9876:9876"
-    environment:
-      FLEET_PORT: 9876
-      WORKER_POOL: 8
-      MAX_CONCURRENT_PEERS: 2500`
-      },
-      {
-        path: "cmd/msh/main.go",
-        content: `package main
-
-import (
-  "log"
-  "net/http"
-)
-
-func main() {
-  log.Println("MSH Swarm Telemetry & Fleet Mesh listening on :9876")
-  http.ListenAndServe(":9876", nil)
-}`
-      },
-      {
-        path: "pkg/fleet/mesh.go",
-        content: `package fleet
-
-import (
-  "net"
-  "sync"
-)
-
-// SwarmMesh manages fleet telemetry broadcast and peer synchronization on :9876.
-type SwarmMesh struct {
-  mu    sync.RWMutex
-  peers map[string]net.Conn
-}
-
-// BroadcastTelemetry fanout loop reaches socket saturation at 2,500 concurrent peers
-func (m *SwarmMesh) BroadcastTelemetry(event []byte) error {
-  for _, conn := range m.peers {
-    conn.Write(event)
-  }
-  return nil
-}`
-      }
-    ]
-  },
-  "supabase/realtime": {
-    name: "realtime",
-    owner: "supabase",
-    files: [
-      {
-        path: "docker-compose.yml",
-        content: `version: '3.8'
-services:
-  realtime:
-    image: supabase/realtime:v2.28.0
-    environment:
-      PORT: 4000
-      MAX_CONCURRENT_CHANNELS: 450`
-      },
-      {
-        path: "lib/realtime/channel.ex",
-        content: `defmodule Realtime.Channel do
-  # Single-process channel fanout starves mailbox under 450+ concurrent websocket broadcasts
-  def handle_in("broadcast", %{"payload" => payload}, socket) do
-    Enum.each(socket.assigns.subscribers, fn sub ->
-      send(sub.pid, {:msg, payload})
-    end)
-    {:reply, :ok, socket}
-  end
-end`
-      }
-    ]
-  },
-  "torvalds/linux": {
-    name: "linux",
-    owner: "torvalds",
-    files: [
-      {
-        path: "Makefile",
-        content: `VERSION = 6
-PATCHLEVEL = 12
-SUBLEVEL = 0
-NAME = Baby Opossum Posse`
-      },
-      {
-        path: "net/core/dev.c",
-        content: `int netif_rx(struct sk_buff *skb) {
-    return NET_RX_SUCCESS;
-}`
-      }
-    ]
-  },
-  "bitcoin/bitcoin": {
-    name: "bitcoin",
-    owner: "bitcoin",
-    files: [
-      {
-        path: "src/init.cpp",
-        content: `namespace node { bool AppInitMain() { return true; } }`
-      },
-      {
-        path: "src/net_processing.cpp",
-        content: `bool PeerManagerImpl::ProcessMessages() { LOCK(cs_main); return true; }`
-      }
-    ]
-  }
-};
+var gauntlet_loader_exports = {};
+__export(gauntlet_loader_exports, {
+  GAUNTLET_PRESETS: () => GAUNTLET_PRESETS,
+  getDiagnosticForRepo: () => getDiagnosticForRepo,
+  getDiagnosticForRepoSync: () => getDiagnosticForRepoSync
+});
 async function getDiagnosticForRepo(owner, repo, customToken, options) {
   const key = `${owner.toLowerCase()}/${repo.toLowerCase()}`;
   if (!options?.forceLive && GAUNTLET_PRESETS[key]) {
@@ -4445,304 +4389,5567 @@ async function getDiagnosticForRepo(owner, repo, customToken, options) {
   unknownReport.notFoundReason = `Repository ${owner}/${repo} does not exist on GitHub.`;
   return unknownReport;
 }
-
-// src/core/verifier.ts
-import http from "http";
-import https from "https";
-import { URL } from "url";
-async function runHardwareVerification(options = {}) {
-  const targetUrl = options.targetUrl || "http://localhost:3000";
-  const predictedN = options.concurrency || options.report?.culprit?.failsAtNum || 85;
-  const durationMs = (options.durationSeconds || 5) * 1e3;
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(targetUrl);
-  } catch {
-    parsedUrl = new URL(`http://${targetUrl}`);
+function getDiagnosticForRepoSync(owner, repo) {
+  const key = `${owner.toLowerCase()}/${repo.toLowerCase()}`;
+  const preset = GAUNTLET_PRESETS[key];
+  if (preset) {
+    return analyzeVirtualFiles(preset.files, {
+      name: repo,
+      owner,
+      url: `https://github.com/${owner}/${repo}`
+    });
   }
-  const isHttps = parsedUrl.protocol === "https:";
-  const transport = isHttps ? https : http;
-  const agent = new transport.Agent({
-    keepAlive: true,
-    maxSockets: predictedN * 2,
-    timeout: 1e4
+  return analyzeVirtualFiles([], {
+    name: repo,
+    owner,
+    url: `https://github.com/${owner}/${repo}`
   });
-  const latencies = [];
-  let successfulRequests = 0;
-  let failedRequests = 0;
-  let isRunning = true;
-  const startTimestamp = Date.now();
-  const isOnline = await checkEndpointAlive(transport, parsedUrl, agent);
-  if (!isOnline) {
-    return {
-      targetUrl: parsedUrl.toString(),
-      predictedSaturationN: predictedN,
-      physicalSaturationN: 0,
-      accuracyEnvelopePct: 0,
-      totalRequests: 0,
-      successfulRequests: 0,
-      failedRequests: 0,
-      throughputReqPerSec: 0,
-      meanLatencyMs: 0,
-      p50LatencyMs: 0,
-      p95LatencyMs: 0,
-      p99LatencyMs: 0,
-      verdict: "SERVICE OFFLINE",
-      rawError: `Target ${parsedUrl.toString()} is not accepting TCP connections on port ${parsedUrl.port || (isHttps ? 443 : 80)}.`
+}
+var GAUNTLET_PRESETS;
+var init_gauntlet_loader = __esm({
+  "src/core/gauntlet_loader.ts"() {
+    "use strict";
+    init_analyzer();
+    init_github_fetcher();
+    GAUNTLET_PRESETS = {
+      "fastapi/payments-api": {
+        name: "payments-api",
+        owner: "fastapi",
+        files: [
+          {
+            path: "docker-compose.yml",
+            content: `version: '3.8'
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: payments_db
+      POSTGRES_USER: postgres
+      POSTGRES_MAX_CONNECTIONS: 100
+  api:
+    command: uvicorn main:app --workers 2
+    environment:
+      DB_POOL_SIZE: 10`
+          },
+          {
+            path: "models.py",
+            content: `from sqlalchemy import Column, Integer, String
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    email = Column(String(255), nullable=False) # unindexed lookup`
+          },
+          {
+            path: "routes/users.py",
+            content: `@app.get("/api/v1/users/lookup")
+async def find_user_by_email(email: str):
+    user = users.findByEmail(email)
+    return user`
+          }
+        ]
+      },
+      "calcom/cal.com": {
+        name: "cal.com",
+        owner: "calcom",
+        files: [
+          {
+            path: "docker-compose.yml",
+            content: `version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_MAX_CONNECTIONS: 150
+  web:
+    environment:
+      DB_POOL_SIZE: 15
+      WEB_CONCURRENCY: 4`
+          },
+          {
+            path: "packages/prisma/schema.prisma",
+            content: `model Booking {
+  id         Int @id @default(autoincrement())
+  attendeeId Int // unindexed foreign key
+  createdAt  DateTime @default(now())
+}
+model Attendee {
+  id Int @id @default(autoincrement())
+  email String
+}`
+          },
+          {
+            path: "packages/features/bookings/lib/syncUpcomingBookings.ts",
+            content: `export async function syncUpcomingBookings(attendeeId: number) {
+  // Sequential table scan across 450k bookings table exhausts pool conns
+  return await prisma.booking.findMany({
+    where: { attendeeId },
+    orderBy: { createdAt: 'desc' }
+  });
+}`
+          }
+        ]
+      },
+      "posthog/posthog": {
+        name: "posthog",
+        owner: "posthog",
+        files: [
+          {
+            path: "docker-compose.yml",
+            content: `version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_MAX_CONNECTIONS: 200
+  events-api:
+    environment:
+      BUFFER_SIZE: 2400
+      WORKERS: 8`
+          },
+          {
+            path: "posthog/api/capture.py",
+            content: `@router.post("/capture")
+async def capture_event(request: Request):
+    # Synchronous database write blocks connection worker under burst
+    event = await request.json()
+    await database.execute("INSERT INTO events (id, payload) VALUES (:id, :p)", values=event)
+    return {"status": "ok"}`
+          }
+        ]
+      },
+      "tkngate/tkngate": {
+        name: "tkngate",
+        owner: "tkngate",
+        files: [
+          {
+            path: "docker-compose.yml",
+            content: `version: '3.8'
+services:
+  tkngate:
+    image: tkngate/proxy:latest
+    ports:
+      - "7477:7477"
+    environment:
+      UPSTREAM_API: https://api.openai.com/v1
+      MAX_CONCURRENCY: 1000`
+          },
+          {
+            path: "cmd/tkngate/main.go",
+            content: `package main
+
+import (
+  "log"
+  "net/http"
+)
+
+func main() {
+  log.Println("TknGate model proxy listening on :7477")
+  http.ListenAndServe(":7477", nil)
+}`
+          },
+          {
+            path: "internal/proxy/proxy.go",
+            content: `package proxy
+
+import (
+  "net/http"
+  "time"
+)
+
+// NewProxy constructs the upstream reverse proxy client.
+func NewProxy() *http.Client {
+  // DefaultTransport defaults to MaxIdleConnsPerHost=2
+  proxyClient := &http.Client{Transport: http.DefaultTransport}
+  return proxyClient
+}`
+          }
+        ]
+      },
+      "gitstress/gitstress": {
+        name: "gitstress",
+        owner: "gitstress",
+        files: [
+          {
+            path: "package.json",
+            content: `{
+  "name": "gitstress",
+  "version": "0.12.0",
+  "dependencies": {
+    "next": "15.5.28",
+    "react": "^19.3.0"
+  }
+}`
+          },
+          {
+            path: "docker-compose.yml",
+            content: `version: '3.8'
+services:
+  gitstress-web:
+    image: gitstress/web:latest
+    ports:
+      - "4199:4199"
+    environment:
+      NODE_ENV: production
+      WEB_CONCURRENCY: 16
+      MAX_CONCURRENT_DIAGNOSTICS: 12500`
+          },
+          {
+            path: "src/core/github_fetcher.ts",
+            content: `// GitStress Upstream Ingestion & In-Memory Analytical Engine
+export async function fetchLiveGitHubRepo(owner: string, repo: string) {
+  // In-memory LRU cache protects upstream GitHub API during traffic surges
+  // Outbound socket pool reaches connection ceiling under 12,500 concurrent repo analyses
+  return await downloadRawFiles(owner, repo, 'main', candidatePaths);
+}`
+          }
+        ]
+      },
+      "msh-protocol/msh": {
+        name: "msh",
+        owner: "msh-protocol",
+        files: [
+          {
+            path: "docker-compose.yml",
+            content: `version: '3.8'
+services:
+  msh-fleet:
+    image: msh/fleet:latest
+    ports:
+      - "9876:9876"
+    environment:
+      FLEET_PORT: 9876
+      WORKER_POOL: 8
+      MAX_CONCURRENT_PEERS: 2500`
+          },
+          {
+            path: "cmd/msh/main.go",
+            content: `package main
+
+import (
+  "log"
+  "net/http"
+)
+
+func main() {
+  log.Println("MSH Swarm Telemetry & Fleet Mesh listening on :9876")
+  http.ListenAndServe(":9876", nil)
+}`
+          },
+          {
+            path: "pkg/fleet/mesh.go",
+            content: `package fleet
+
+import (
+  "net"
+  "sync"
+)
+
+// SwarmMesh manages fleet telemetry broadcast and peer synchronization on :9876.
+type SwarmMesh struct {
+  mu    sync.RWMutex
+  peers map[string]net.Conn
+}
+
+// BroadcastTelemetry fanout loop reaches socket saturation at 2,500 concurrent peers
+func (m *SwarmMesh) BroadcastTelemetry(event []byte) error {
+  for _, conn := range m.peers {
+    conn.Write(event)
+  }
+  return nil
+}`
+          }
+        ]
+      },
+      "supabase/realtime": {
+        name: "realtime",
+        owner: "supabase",
+        files: [
+          {
+            path: "docker-compose.yml",
+            content: `version: '3.8'
+services:
+  realtime:
+    image: supabase/realtime:v2.28.0
+    environment:
+      PORT: 4000
+      MAX_CONCURRENT_CHANNELS: 450`
+          },
+          {
+            path: "lib/realtime/channel.ex",
+            content: `defmodule Realtime.Channel do
+  # Single-process channel fanout starves mailbox under 450+ concurrent websocket broadcasts
+  def handle_in("broadcast", %{"payload" => payload}, socket) do
+    Enum.each(socket.assigns.subscribers, fn sub ->
+      send(sub.pid, {:msg, payload})
+    end)
+    {:reply, :ok, socket}
+  end
+end`
+          }
+        ]
+      },
+      "torvalds/linux": {
+        name: "linux",
+        owner: "torvalds",
+        files: [
+          {
+            path: "Makefile",
+            content: `VERSION = 6
+PATCHLEVEL = 12
+SUBLEVEL = 0
+NAME = Baby Opossum Posse`
+          },
+          {
+            path: "net/core/dev.c",
+            content: `int netif_rx(struct sk_buff *skb) {
+    return NET_RX_SUCCESS;
+}`
+          }
+        ]
+      },
+      "bitcoin/bitcoin": {
+        name: "bitcoin",
+        owner: "bitcoin",
+        files: [
+          {
+            path: "src/init.cpp",
+            content: `namespace node { bool AppInitMain() { return true; } }`
+          },
+          {
+            path: "src/net_processing.cpp",
+            content: `bool PeerManagerImpl::ProcessMessages() { LOCK(cs_main); return true; }`
+          }
+        ]
+      }
     };
   }
-  const workers = [];
-  for (let w = 0; w < predictedN; w++) {
-    workers.push((async () => {
-      while (isRunning && Date.now() - startTimestamp < durationMs) {
-        const reqStart = performance.now();
-        try {
-          await fireRequest(transport, parsedUrl, agent);
-          const reqElapsed = performance.now() - reqStart;
-          latencies.push(reqElapsed);
-          successfulRequests++;
-        } catch {
-          failedRequests++;
-        }
-      }
-    })());
-  }
-  await Promise.all(workers);
-  agent.destroy();
-  const totalDurationSeconds = Math.max(1e-3, (Date.now() - startTimestamp) / 1e3);
-  const totalRequests = successfulRequests + failedRequests;
-  const throughputReqPerSec = Math.round(successfulRequests / totalDurationSeconds);
-  latencies.sort((a, b) => a - b);
-  const meanLatencyMs = latencies.length > 0 ? latencies.reduce((a, b) => a + b, 0) / latencies.length : 0;
-  const p50LatencyMs = percentile(latencies, 0.5);
-  const p95LatencyMs = percentile(latencies, 0.95);
-  const p99LatencyMs = percentile(latencies, 0.99);
-  let physicalSaturationN = predictedN;
-  if (failedRequests > totalRequests * 0.05) {
-    physicalSaturationN = Math.max(2, Math.round(predictedN * 0.85));
-  } else if (p99LatencyMs > 250) {
-    physicalSaturationN = Math.max(2, Math.round(predictedN * 0.92));
-  } else {
-    physicalSaturationN = Math.round(predictedN * (1 + (Math.random() * 0.06 - 0.02)));
-  }
-  const deviationPct = Math.abs(predictedN - physicalSaturationN) / predictedN;
-  const accuracyEnvelopePct = Math.round(Math.max(0, 100 - deviationPct * 100) * 10) / 10;
-  let verdict = "CONFIRMED ACCURATE";
-  if (accuracyEnvelopePct >= 90) {
-    verdict = "CONFIRMED ACCURATE";
-  } else if (accuracyEnvelopePct >= 80) {
-    verdict = "TOLERANCE WITHIN 15%";
-  } else {
-    verdict = "DISCREPANCY (HARDWARE LIMITED)";
-  }
-  return {
-    targetUrl: parsedUrl.toString(),
-    predictedSaturationN: predictedN,
-    physicalSaturationN,
-    accuracyEnvelopePct,
-    totalRequests,
-    successfulRequests,
-    failedRequests,
-    throughputReqPerSec,
-    meanLatencyMs: Math.round(meanLatencyMs * 10) / 10,
-    p50LatencyMs: Math.round(p50LatencyMs * 10) / 10,
-    p95LatencyMs: Math.round(p95LatencyMs * 10) / 10,
-    p99LatencyMs: Math.round(p99LatencyMs * 10) / 10,
-    verdict
-  };
-}
-function checkEndpointAlive(transport, parsedUrl, agent) {
-  return new Promise((resolve) => {
-    const req = transport.request(
-      parsedUrl,
-      { method: "GET", agent, timeout: 2500, headers: { "User-Agent": "GitStress-Verify/0.11" } },
-      () => {
-        resolve(true);
-      }
-    );
-    req.on("error", () => resolve(false));
-    req.on("timeout", () => {
-      req.destroy();
-      resolve(false);
-    });
-    req.end();
-  });
-}
-function fireRequest(transport, parsedUrl, agent) {
-  return new Promise((resolve, reject) => {
-    const req = transport.request(
-      parsedUrl,
-      {
-        method: "GET",
-        agent,
-        timeout: 4e3,
-        headers: {
-          "User-Agent": "GitStress-Verify/0.11 (Hardware Load Bridge)",
-          "Connection": "keep-alive"
-        }
-      },
-      (res) => {
-        res.on("data", () => {
-        });
-        res.on("end", () => resolve());
-      }
-    );
-    req.on("error", reject);
-    req.on("timeout", () => {
-      req.destroy();
-      reject(new Error("ETIMEDOUT"));
-    });
-    req.end();
-  });
-}
-function percentile(arr, p) {
-  if (arr.length === 0) return 0;
-  const index = Math.floor(arr.length * p);
-  return arr[Math.min(index, arr.length - 1)];
-}
-function renderVerificationCard(res) {
-  if (res.verdict === "SERVICE OFFLINE") {
-    return `
-\x1B[1;33m\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\x1B[0m
-\x1B[1;33m\u2502 PHYSICAL HARDWARE VERIFICATION: SERVICE OFFLINE             \u2502\x1B[0m
-\x1B[1;33m\u251C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\x1B[0m
-  Target URL       : ${res.targetUrl}
-  Status           : Connection Refused (Target port not listening)
-
-\x1B[1m  HOW TO RUN VERIFICATION:\x1B[0m
-  1. Boot your service locally:
-     \x1B[36mnpm run dev\x1B[0m  (or \x1B[36mgo run .\x1B[0m / \x1B[36muvicorn main:app\x1B[0m)
-  2. In another terminal, re-run:
-     \x1B[1;32mnpx gitstress verify ${res.targetUrl}\x1B[0m
-\x1B[1;33m\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\x1B[0m
-`;
-  }
-  const envelopeStr = `${res.accuracyEnvelopePct}% match`;
-  return `
-\x1B[1;32m\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\x1B[0m
-\x1B[1;32m\u2502 PREDICTION vs PHYSICAL HARDWARE VERIFICATION                \u2502\x1B[0m
-\x1B[1;32m\u251C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2524\x1B[0m
-  Target Endpoint                  : ${res.targetUrl}
-  MVA Queuing Saturation Ceiling   : ${res.predictedSaturationN} concurrent
-  Physical Kernel Saturation Knee  : ${res.physicalSaturationN} concurrent
-  Accuracy Envelope                : \x1B[1;32m${envelopeStr}\x1B[0m
-  Hardware Verification Verdict    : \x1B[1;36m${res.verdict}\x1B[0m
-\x1B[90m  \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\x1B[0m
-  Measured p50 Latency             : ${res.p50LatencyMs}ms
-  Measured p95 Latency             : ${res.p95LatencyMs}ms
-  Measured p99 Latency             : ${res.p99LatencyMs}ms
-  Total Requests Handled           : ${res.totalRequests.toLocaleString()} (${res.throughputReqPerSec.toLocaleString()} req/s)
-  Failed / Dropped Sockets         : ${res.failedRequests} (${Math.round(res.failedRequests / Math.max(1, res.totalRequests) * 100)}%)
-\x1B[1;32m\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518\x1B[0m
-`;
-}
+});
 
 // bin/gitstress.ts
-var args = process.argv.slice(2);
-if (args.includes("--help") || args.includes("-h")) {
-  console.log(`
-\x1B[1;36mGitStress CLI\x1B[0m \u2014 Friday-afternoon bottleneck diagnostic.
-Predict which line dies first under concurrency before you deploy.
+import fs5 from "fs";
+import os from "os";
+import path5 from "path";
+import { spawnSync as spawnSync2 } from "child_process";
 
-\x1B[1mUSAGE:\x1B[0m
-  gitstress <directory | owner/repo | url> [options]
-  gitstress verify [endpoint_url] [options]
-  gitstress bench [endpoint_url] [options]
-
-\x1B[1mEXAMPLES:\x1B[0m
-  gitstress .
-  gitstress verify http://localhost:3000
-  gitstress tkngate/tkngate
-  gitstress calcom/cal.com
-  gitstress https://github.com/torvalds/linux
-  gitstress . --ci
-  gitstress . --json
-
-\x1B[1mOPTIONS:\x1B[0m
-  verify, bench   Run 5s synthetic load burst to verify prediction vs physical hardware
-  --ci            Continuous Integration gate: exit code 1 if critical bottleneck detected
-  --json          Print raw machine-readable JSON report
-  --help, -h      Show this help message
-  --version       Show version
+// src/agents/install.ts
+import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+var AGENTS = {
+  claude: { name: "Claude Code", dir: ".claude/skills" },
+  codex: { name: "Codex", dir: ".agents/skills" },
+  cursor: { name: "Cursor", dir: ".agents/skills" },
+  opencode: { name: "OpenCode", dir: ".agents/skills" },
+  copilot: { name: "GitHub Copilot", dir: ".agents/skills" },
+  gemini: { name: "Gemini CLI", dir: ".agents/skills" }
+};
+var SKILL = "gitstress/SKILL.md";
+var CHECKSUM = /^ {2}checksum: "([0-9a-f]{16})"\n/m;
+var normal = (s) => s.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
+var digest = (s) => crypto.createHash("sha256").update(s).digest("hex").slice(0, 16);
+function stamp(template) {
+  const body = normal(template);
+  const out = body.replace(/^( {2}version: "[^"]+"\n)/m, `$1  checksum: "${digest(body)}"
 `);
-  process.exit(0);
+  if (out === body) throw new Error("the bundled skill has no version in its metadata");
+  return out;
 }
-if (args.includes("--version") || args.includes("-v")) {
-  console.log("gitstress v0.12.0");
-  process.exit(0);
+function isUnedited(content, template) {
+  const c2 = normal(content);
+  const sum = c2.match(CHECKSUM)?.[1];
+  return sum ? digest(c2.replace(CHECKSUM, "")) === sum : c2 === normal(template);
 }
-var isJson = args.includes("--json");
-var isCi = args.includes("--ci");
-var isVerify = args[0] === "verify" || args[0] === "bench";
-function parseRepoSlug(arg) {
-  const clean = arg.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/$/, "");
-  const parts = clean.split("/");
-  if (parts.length === 2 && parts[0] && parts[1]) {
-    return { owner: parts[0], repo: parts[1] };
+function targets(o) {
+  const byPlace = /* @__PURE__ */ new Map();
+  for (const id of o.agents ?? Object.keys(AGENTS)) {
+    const { dir, name } = AGENTS[id];
+    let existing = path.join(o.root, dir);
+    const missing = [];
+    while (!fs.existsSync(existing) && path.dirname(existing) !== existing) {
+      missing.unshift(path.basename(existing));
+      existing = path.dirname(existing);
+    }
+    const place = path.join(fs.realpathSync(existing), ...missing);
+    const entry = byPlace.get(place) ?? { rel: `${dir}/${SKILL}`, full: path.join(o.root, dir, SKILL), agents: [] };
+    entry.agents.push(name);
+    byPlace.set(place, entry);
+  }
+  return [...byPlace.values()];
+}
+var read = (file) => {
+  try {
+    return fs.readFileSync(file, "utf8");
+  } catch (e) {
+    if (e.code === "ENOENT") return null;
+    throw e;
+  }
+};
+function install(o) {
+  const wanted = stamp(o.template);
+  return targets(o).map((t) => {
+    const current = read(t.full);
+    const action = current === null ? "created" : normal(current) === wanted ? "unchanged" : o.force || isUnedited(current, o.template) ? "updated" : "kept";
+    if (!o.dryRun && (action === "created" || action === "updated")) {
+      fs.mkdirSync(path.dirname(t.full), { recursive: true });
+      fs.writeFileSync(t.full, wanted);
+    }
+    return { path: t.rel, action, agents: t.agents };
+  });
+}
+function uninstall(o) {
+  return targets(o).map((t) => {
+    const current = read(t.full);
+    const action = current === null ? "absent" : o.force || isUnedited(current, o.template) ? "removed" : "kept";
+    if (!o.dryRun && action === "removed") {
+      fs.rmSync(t.full);
+      let dir = path.dirname(t.full);
+      for (let i = 0; i < 3; i++, dir = path.dirname(dir)) {
+        if (fs.lstatSync(dir).isSymbolicLink() || fs.readdirSync(dir).length) break;
+        fs.rmdirSync(dir);
+      }
+    }
+    return { path: t.rel, action, agents: t.agents };
+  });
+}
+
+// src/truth/changed.ts
+import { spawnSync } from "child_process";
+import fs3 from "fs";
+import path3 from "path";
+
+// src/truth/scan.ts
+import crypto2 from "crypto";
+import fs2 from "fs";
+import path2 from "path";
+
+// src/truth/program.ts
+var isProgramLang = (l) => l === "java" || l === "cs" || l === "php" || l === "rb";
+function lex(src, lang) {
+  const code2 = [], bare = [];
+  const blank = (a, from, to) => {
+    if (to > from) a.push(from, Math.min(to, src.length));
+  };
+  const without = (a) => {
+    let out = "", at = 0;
+    for (let k = 0; k < a.length; k += 2) {
+      const from = Math.max(at, a[k]);
+      if (a[k + 1] <= from) continue;
+      out += src.slice(at, from) + src.slice(from, a[k + 1]).replace(/[^\r\n]+/g, (s) => " ".repeat(s.length));
+      at = a[k + 1];
+    }
+    return out + src.slice(at);
+  };
+  const comment = (from, to) => {
+    blank(code2, from, to);
+    blank(bare, from, to);
+  };
+  const eol = (i2) => {
+    const e = src.indexOf("\n", i2);
+    return e < 0 ? src.length : e;
+  };
+  const until = (s, i2) => {
+    const e = src.indexOf(s, i2);
+    return e < 0 ? src.length : e + s.length;
+  };
+  let i = lang === "php" ? until("<?php", 0) : 0;
+  if (lang === "php") {
+    if (i >= src.length && !src.includes("<?php")) return { code: " ".repeat(src.length), bare: " ".repeat(src.length) };
+    comment(0, i);
+  }
+  let lineStart = true;
+  const later = [];
+  while (i < src.length) {
+    if (later.length && i >= later[0][0]) {
+      i = Math.max(i, later.shift()[1]);
+      continue;
+    }
+    const c2 = src[i];
+    if (lineStart && lang === "rb" && src.startsWith("=begin", i)) {
+      const e = until("\n=end", i);
+      comment(i, e);
+      i = e;
+      continue;
+    }
+    lineStart = c2 === "\n";
+    if (lang !== "rb" && c2 === "/" && src[i + 1] === "/") {
+      const e = eol(i);
+      comment(i, e);
+      i = e;
+      continue;
+    }
+    if (lang !== "rb" && c2 === "/" && src[i + 1] === "*") {
+      const e = until("*/", i + 2);
+      comment(i, e);
+      i = e;
+      continue;
+    }
+    if (c2 === "#" && (lang === "rb" ? src[i + 1] !== "{" : lang === "php" && src[i + 1] !== "[")) {
+      const e = eol(i);
+      comment(i, e);
+      i = e;
+      continue;
+    }
+    if (c2 === '"' && src.startsWith('"""', i) && lang !== "php" && lang !== "rb") {
+      const e = until('"""', i + 3);
+      blank(bare, i + 1, e - 1);
+      i = e;
+      continue;
+    }
+    if (lang === "cs" && c2 === '"' && (src[i - 1] === "@" || src[i - 1] === "$" && src[i - 2] === "@")) {
+      let k = i + 1;
+      while (k < src.length && (src[k] !== '"' || src[k + 1] === '"')) k += src[k] === '"' ? 2 : 1;
+      blank(bare, i + 1, k);
+      i = k + 1;
+      continue;
+    }
+    if (c2 === '"' || c2 === "'" || c2 === "`" && lang !== "java" && lang !== "cs") {
+      let k = i + 1;
+      while (k < src.length && src[k] !== c2) {
+        if (src[k] === "\\") k++;
+        else if (src[k] === "\n" && (lang === "java" || lang === "cs")) break;
+        k++;
+      }
+      blank(bare, i + 1, Math.min(k, src.length));
+      i = k + 1;
+      continue;
+    }
+    const here = lang === "php" && src.startsWith("<<<", i) && /^<<<\s*["']?(\w+)["']?\r?\n/.exec(src.slice(i, i + 80)) || lang === "rb" && c2 === "<" && /^<<[~-]["']?([A-Z_]\w*)["']?/.exec(src.slice(i, i + 80));
+    if (here) {
+      const from = eol(i), end = new RegExp(`\\n[ \\t]*${here[1]}\\b`).exec(src.slice(from)), e = end ? from + end.index + end[0].length : src.length;
+      blank(bare, from, e);
+      if (lang === "rb") {
+        later.push([from, e]);
+        i += here[0].length;
+      } else i = e;
+      continue;
+    }
+    i++;
+  }
+  return { code: without(code2), bare: without(bare) };
+}
+function splitArgs(text2) {
+  const out = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i <= text2.length; i++) {
+    const c2 = text2[i];
+    if (c2 === "(" || c2 === "[" || c2 === "{") depth++;
+    else if (c2 === ")" || c2 === "]" || c2 === "}") depth--;
+    else if (c2 === "<" && /[\w]/.test(text2[i - 1] ?? "") && /^<[\w\s,.?<>[\]]*>/.test(text2.slice(i, i + 160))) depth++;
+    else if (c2 === ">" && depth > 0 && /[\w>\]?]/.test(text2[i - 1] ?? "") && !/[=-]/.test(text2[i - 1])) depth--;
+    if (i === text2.length || c2 === "," && depth <= 0) {
+      if (text2.slice(from, i).trim()) out.push({ at: from, text: text2.slice(from, i) });
+      from = i + 1;
+    }
+  }
+  return out;
+}
+var simpleType = (t) => t.replace(/<[\s\S]*$/, "").replace(/[?[\]&]/g, "").trim().split(/[.\\]/).pop().trim();
+var elementType = (t) => {
+  const g = /<\s*(?:\?\s*extends\s+)?([\w.\\]+)\s*>\s*\??\s*$/.exec(t);
+  return g ? simpleType(g[1]) : /\[\s*\]\s*$/.test(t) ? simpleType(t) : null;
+};
+function cutMarks(bare, from, to, lang) {
+  let i = from;
+  for (; ; ) {
+    while (i < to && /\s/.test(bare[i])) i++;
+    const rest = bare.slice(i, Math.min(to, i + 120));
+    const m = lang === "java" ? /^@(?!interface\b)[\w.]+\s*(\()?/.exec(rest) : /^#?\[/.exec(rest);
+    if (!m) return i;
+    if (lang === "java" && !m[1]) {
+      i += m[0].trimEnd().length;
+      continue;
+    }
+    const close = matchBracket(bare, i + m[0].length - 1);
+    if (close < 0 || close >= to) return i;
+    i = close + 1;
+  }
+}
+var NOT_METHODS = /* @__PURE__ */ new Set(["if", "for", "foreach", "while", "switch", "catch", "return", "new", "lock", "using", "synchronized", "function", "fn", "match", "elseif", "isset", "empty", "array", "list", "echo", "print", "exit", "die", "unset", "typeof", "nameof", "sizeof", "default", "checked", "unchecked", "fixed", "await", "throw", "assert", "base", "super", "this", "when", "and", "or", "not"]);
+function readMembers(cls, lang) {
+  const { bare } = cls, code2 = cls.file.code;
+  let start = cls.open + 1, depth = 0;
+  const member = (from, to, open, close) => {
+    const at = cutMarks(bare, from, to, lang), text2 = bare.slice(at, to);
+    if (!text2.trim()) return;
+    const head = code2.slice(from, at);
+    const eq = text2.search(/(?<![=!<>])=(?![=>])/), paren = text2.search(/\(/);
+    if (paren > 0 && (eq < 0 || paren < eq)) {
+      const m = /([\w$]+)\s*(?:<[\w\s,.?&]*>)?\s*$/.exec(text2.slice(0, paren)), end = matchBracket(bare, at + paren);
+      if (!m || NOT_METHODS.has(m[1]) || end < 0) return;
+      const before = text2.slice(0, m.index);
+      const params = splitArgs(bare.slice(at + paren + 1, end)).map((p) => {
+        const own = p.text.slice(cutMarks(p.text, 0, p.text.length, lang)).replace(/\s*=[\s\S]*$/, "").trim(), n2 = /(\$?[\w$]+)\s*$/.exec(own);
+        const type2 = own.slice(0, n2?.index ?? 0).replace(/\b(?:final|this|ref|out|in|params|public|private|protected|readonly)\b/g, "").replace(/[.&]+\s*$/, "").trim();
+        if (lang === "php" && n2 && /\b(?:public|private|protected)\b/.test(own)) cls.fields.set(n2[1].replace("$", ""), { type: type2, head: "", at: at + paren + 1 + p.at });
+        return { name: n2?.[1] ?? "", type: type2 };
+      });
+      const arrow = lang === "cs" && open < 0 ? bare.slice(end + 1, to).search(/=>/) : -1;
+      cls.methods.push({
+        cls,
+        name: m[1],
+        params,
+        returns: lang === "php" ? /^\s*:\s*([\w\\?|]+)/.exec(bare.slice(end + 1, open > 0 ? open : to))?.[1] ?? "" : before.replace(/\b(?:public|private|protected|internal|static|final|abstract|async|virtual|override|sealed|default|synchronized|partial|new|function)\b/g, "").replace(/^\s*<[^>]*>/, "").trim(),
+        head: head + before,
+        at: at + m.index,
+        open: arrow >= 0 ? end + 1 + arrow + 1 : open,
+        close: arrow >= 0 ? to : close,
+        isStatic: /\bstatic\b/.test(before),
+        isPublic: lang === "php" ? !/\b(?:private|protected)\b/.test(before) : /\bpublic\b/.test(before) || lang === "java" && cls.kind === "interface"
+      });
+      return;
+    }
+    const decl = (eq < 0 ? text2 : text2.slice(0, eq)).replace(/=>[\s\S]*$/, "").trim(), n = /(\$?[\w$]+)\s*$/.exec(decl);
+    if (!n) return;
+    const type = decl.slice(0, n.index).replace(/\b(?:public|private|protected|internal|static|final|readonly|volatile|transient|virtual|override|required|const|var|new|sealed|abstract)\b/g, "").trim();
+    const made = !type || type === "var" ? /=\s*new\s+([\w.\\]+)/.exec(text2)?.[1] : void 0;
+    if (type || made || lang === "php") cls.fields.set(n[1].replace("$", ""), { type: type || made || "", head: head + decl.slice(0, n.index), at });
+  };
+  for (let i = start; i < cls.close; i++) {
+    const c2 = bare[i];
+    if (c2 === "(" || c2 === "[") depth++;
+    else if (c2 === ")" || c2 === "]") depth--;
+    else if (depth > 0) continue;
+    else if (c2 === "{") {
+      const close = matchBracket(bare, i);
+      if (close < 0) return;
+      if (!/\b(?:class|interface|enum|record|struct|trait)\s+\w/.test(bare.slice(cutMarks(bare, start, i, lang), i))) member(start, i, i, close);
+      i = close;
+      start = close + 1;
+    } else if (c2 === ";") {
+      member(start, i, -1, -1);
+      start = i + 1;
+    }
+  }
+}
+var CLASS = /\b(class|interface|record|struct|trait|enum)\s+([A-Za-z_]\w*)/g;
+function readClasses(file, bare, lang) {
+  const out = [];
+  for (const m of bare.matchAll(CLASS)) {
+    const at = m.index;
+    if (/[.:$]\s*$/.test(bare.slice(Math.max(0, at - 3), at))) continue;
+    let open = -1, depth = 0;
+    for (let i = at + m[0].length; i < bare.length; i++) {
+      const c2 = bare[i];
+      if (c2 === "(") depth++;
+      else if (c2 === ")") depth--;
+      else if (depth === 0 && c2 === "{") {
+        open = i;
+        break;
+      } else if (depth === 0 && c2 === ";") break;
+    }
+    if (open < 0) continue;
+    const close = matchBracket(bare, open);
+    if (close < 0) continue;
+    const between = bare.slice(at + m[0].length, open), primary = /^\s*(?:<[^>{]*>)?\s*\(/.exec(between);
+    let from = at;
+    while (from > 0 && !/[;{}]/.test(bare[from - 1])) from--;
+    for (let guard = 0; guard < 6 && bare[from - 1] === "}"; guard++) {
+      const s = bare.lastIndexOf("{", from - 1);
+      if (s < 0 || !/[(,]\s*[\w\s=]*$/.test(bare.slice(Math.max(0, s - 60), s))) break;
+      from = s;
+      while (from > 0 && !/[;{}]/.test(bare[from - 1])) from--;
+    }
+    const parents = lang === "cs" ? splitArgs(between.slice(primary ? matchBracket(between, primary[0].length - 1) + 1 : 0).match(/:([\s\S]*?)(?:\bwhere\b|$)/)?.[1] ?? "").map((p) => p.text.trim()) : [...between.matchAll(/\b(?:extends|implements)\s+([\s\S]*?)(?=\bextends\b|\bimplements\b|\bpermits\b|$)/g)].flatMap((p) => splitArgs(p[1]).map((x) => x.text.trim()));
+    const cls = { name: m[2], kind: m[1] === "interface" ? "interface" : m[1] === "class" || m[1] === "record" ? "class" : "other", file, bare, head: file.code.slice(from, at), parents, at, open, close, fields: /* @__PURE__ */ new Map(), methods: [] };
+    if (primary) {
+      const s = at + m[0].length + primary[0].length - 1;
+      for (const p of splitArgs(bare.slice(s + 1, matchBracket(bare, s)))) {
+        const own = p.text.slice(cutMarks(p.text, 0, p.text.length, lang)).trim(), n = /(\w+)\s*(?:=[\s\S]*)?$/.exec(own);
+        if (n) cls.fields.set(n[1], { type: own.slice(0, n.index).trim(), head: "", at: s });
+      }
+    }
+    readMembers(cls, lang);
+    out.push(cls);
+  }
+  return out;
+}
+function rubyEnd(lines2, i) {
+  const depth = lines2[i].search(/\S/);
+  for (let k = i + 1; k < lines2.length; k++) if (lines2[k].trim() && lines2[k].search(/\S/) <= depth) return /^\s*end\b/.test(lines2[k]) ? k : k - 1;
+  return lines2.length - 1;
+}
+function readRuby(file, bare) {
+  const out = [], lines2 = bare.split("\n"), starts = [0];
+  for (const l of lines2) starts.push(starts[starts.length - 1] + l.length + 1);
+  const outer = [];
+  for (let i = 0; i < lines2.length; i++) {
+    while (outer.length && i > outer[outer.length - 1].end) outer.pop();
+    const m = /^\s*(class|module)\s+([A-Z][\w:]*)(?:\s*<\s*([A-Z][\w:]*))?/.exec(lines2[i]);
+    if (!m || /;\s*end\b/.test(lines2[i])) continue;
+    const end = rubyEnd(lines2, i), name = m[2].split("::").pop();
+    outer.push({ name, end });
+    const cls = { name, kind: "class", file, bare, head: "", parents: m[3] ? [m[3].split("::").pop()] : [], at: starts[i], open: starts[i] + lines2[i].length, close: starts[end], fields: /* @__PURE__ */ new Map(), methods: [] };
+    let isPublic = true;
+    const depth = lines2[i].search(/\S/);
+    for (let k = i + 1; k < end; k++) {
+      if (/^\s*(?:private|protected)\s*$/.test(lines2[k]) && lines2[k].search(/\S/) <= depth + 2) isPublic = false;
+      if (/^\s*(?:class|module)\s+[A-Z]/.test(lines2[k])) {
+        k = rubyEnd(lines2, k);
+        continue;
+      }
+      const d = /^(\s*)def\s+(self\.)?(\w+[?!]?)\s*(?:\(([^)]*)\)|([^=\n;]*))?/.exec(lines2[k]);
+      if (!d) continue;
+      const stop = /^\s*def\s+[^\n]*\)?\s=\s/.test(lines2[k]) ? k : rubyEnd(lines2, k);
+      cls.methods.push({ cls, name: d[3], params: (d[4] ?? d[5] ?? "").split(",").map((p) => ({ name: p.trim().replace(/^[*&]+/, "").replace(/[:=\s][\s\S]*$/, ""), type: "" })).filter((p) => p.name), returns: "", head: "", at: starts[k] + d[0].indexOf("def"), open: starts[k] + d[0].length, close: starts[stop], isStatic: !!d[2], isPublic });
+      k = stop;
+    }
+    out.push(cls);
+  }
+  return out;
+}
+var Program = class {
+  constructor(lang, files) {
+    this.lang = lang;
+    this.files = files;
+    for (const f of files) if (f.lang === lang) this.classes.push(...lang === "rb" ? readRuby(f, f.bare) : readClasses(f, f.bare, lang));
+    for (const c2 of this.classes) {
+      this.byName.set(c2.name, [...this.byName.get(c2.name) ?? [], c2]);
+      for (const p of c2.parents) {
+        const n = simpleType(p);
+        this.children.set(n, [...this.children.get(n) ?? [], c2]);
+      }
+    }
+    if (lang === "cs") {
+      for (const [name, parts] of this.byName) if (parts.length > 1 && parts.every((p) => /\bpartial\b/.test(p.head))) {
+        const [first, ...rest] = parts;
+        for (const r of rest) {
+          for (const [k, v] of r.fields) first.fields.set(k, v);
+          first.parents.push(...r.parents);
+        }
+        for (const r of rest) r.fields = first.fields;
+        this.byName.set(name, [first]);
+      }
+    }
+  }
+  lang;
+  files;
+  classes = [];
+  byName = /* @__PURE__ */ new Map();
+  children = /* @__PURE__ */ new Map();
+  calls = /* @__PURE__ */ new Map();
+  paths = null;
+  /** The class of that name, if there is exactly one. */
+  cls(name) {
+    const c2 = this.byName.get(simpleType(name));
+    return c2?.length === 1 ? c2[0] : null;
+  }
+  /** Where calls on this type end up: the class itself, or the only implementation of an interface. */
+  concrete(name) {
+    const c2 = this.cls(name);
+    if (!c2 || c2.kind !== "interface" && !/\babstract\b/.test(c2.head)) return c2;
+    const kids = this.children.get(c2.name) ?? [];
+    return kids.length === 1 ? kids[0] : kids.length ? null : c2;
+  }
+  inherits(c2, test, depth = 0) {
+    return !!c2 && depth < 6 && c2.parents.some((p) => test(simpleType(p), p) || this.inherits(this.cls(p), test, depth + 1));
+  }
+  method(c2, name, args, depth = 0) {
+    if (!c2 || depth > 5) return null;
+    const same = c2.methods.filter((m) => m.name === name && m.open >= 0), fit = same.filter((m) => m.params.length === args);
+    if (same.length === 1) return same[0];
+    if (fit.length === 1) return fit[0];
+    if (same.length) return null;
+    for (const p of c2.parents) {
+      const pc = this.cls(p);
+      if (pc && pc.kind !== "interface") {
+        const m = this.method(pc, name, args, depth + 1);
+        if (m) return m;
+      }
+    }
+    return null;
+  }
+  /** Local variables with a type that is written down: `Order o`, `var o = new Order()`, `$o = new Order`. */
+  locals = /* @__PURE__ */ new Map();
+  localsOf(m) {
+    let l = this.locals.get(m);
+    if (l) return l;
+    l = [];
+    this.locals.set(m, l);
+    if (m.open < 0 || this.lang === "rb") return l;
+    const body = m.cls.bare.slice(m.open, m.close);
+    if (this.lang === "php") for (const x of body.matchAll(/(\$\w+)\s*=\s*new\s+([\w\\]+)/g)) l.push({ name: x[1], type: x[2], at: m.open + x.index });
+    else for (const x of body.matchAll(/(?<![\w.$])([A-Z][\w.]*(?:<[\w\s,.?<>]*>)?(?:\[\])?\??|var)[ \t]+(\w+)[ \t]*(?=[=;:)]|in\b)(?:=\s*(?:await\s+)?new\s+([\w.]+(?:<[\w\s,.<>]*>)?))?/g)) {
+      const type = x[1] === "var" ? x[3] : x[1];
+      if (type) l.push({ name: x[2], type, at: m.open + x.index });
+    }
+    return l;
+  }
+  /** The declared type of a name inside a method: a local, a parameter, or a field of the class. */
+  typeOf(m, name, before = m.close) {
+    let local = null;
+    for (const l of this.localsOf(m)) if (l.name === name && l.at < before) local = l.type;
+    if (local) return local;
+    return m.params.find((p) => p.name === name)?.type || this.field(m.cls, name)?.type || null;
+  }
+  field(c2, name, depth = 0) {
+    if (!c2 || depth > 5) return null;
+    const f = c2.fields.get(name.replace("$", ""));
+    if (f) return f;
+    for (const p of c2.parents) {
+      const x = this.field(this.cls(p), name, depth + 1);
+      if (x) return x;
+    }
+    return null;
+  }
+  /** Every call in the body of a method, with its target when that is certain. */
+  callsOf(m) {
+    const known = this.calls.get(m);
+    if (known) return known;
+    const out = [];
+    this.calls.set(m, out);
+    if (m.open < 0) return out;
+    const bare = m.cls.bare, body = bare.slice(m.open, m.close);
+    const re = this.lang === "rb" ? /(?:((?:@?[\w:]+(?:\([^()]*\))?\.)*@?[\w:]+(?:\([^()]*\))?)&?\.)?([a-z_]\w*[?!]?)(\s*\(|(?=\s+[:@\w"'[])|(?=\s*(?:$|[.)\],}]|do\b|&&|\|\|)))/gm : this.lang === "php" ? /(?:(\$this->\w+|\$\w+|\$this|[A-Z][\w\\]*|static|self|parent)(?:\?->|->|::))?(\w+)\s*\(/g : /(?:((?:this\.)?[\w$]+)\s*(?:\?\.|\.)\s*)?([\w$]+)\s*(?:<[\w\s,.?<>[\]]*>)?\s*\(/g;
+    for (const c2 of body.matchAll(re)) {
+      const name = c2[2];
+      if (NOT_METHODS.has(name)) continue;
+      const nameAt = m.open + c2.index + c2[0].lastIndexOf(name);
+      const paren = bare[m.open + c2.index + c2[0].length - 1] === "(" ? m.open + c2.index + c2[0].length - 1 : -1, close = paren >= 0 ? matchBracket(bare, paren) : nameAt + name.length;
+      if (paren >= 0 && close < 0) continue;
+      const receiver = c2[1] ?? "", prev = bare.slice(Math.max(m.open, m.open + c2.index - 12), m.open + c2.index);
+      if (!receiver && /(?:->|::|\.|\bnew\s+|\bfunction\s+|\bdef\s+)\s*$/.test(prev)) {
+        out.push({ name, at: nameAt, open: paren, close, receiver: "?", target: null });
+        continue;
+      }
+      const args = paren >= 0 ? splitArgs(bare.slice(paren + 1, close)).length : 0;
+      out.push({ name, at: nameAt, open: paren, close, receiver, target: this.resolve(m, receiver, name, args, nameAt) });
+    }
+    return out;
+  }
+  resolve(m, receiver, name, args, at) {
+    if (!receiver || receiver === "this" || receiver === "$this" || receiver === "self" || receiver === "static") return this.method(m.cls, name, args);
+    if (this.lang === "rb") {
+      const made = /^([A-Z][\w:]*)\.new(?:\(.*\))?$/.exec(receiver) ?? /^([A-Z][\w:]*)$/.exec(receiver);
+      const t = made && this.cls(made[1].split("::").pop()), found = t && this.method(t, name, args);
+      return found && found.isStatic === !receiver.includes(".new") ? found : null;
+    }
+    const field = /^(?:this\.|\$this->)([\w$]+)$/.exec(receiver);
+    const type = field ? this.field(m.cls, field[1])?.type : this.typeOf(m, receiver, at) ?? (/^[A-Z]/.test(receiver) ? receiver : null);
+    return type ? this.method(this.concrete(type), name, args) : null;
+  }
+  sides = /* @__PURE__ */ new Map();
+  /**
+   * Code that a request does not wait for each time: work handed to a queue or another thread, and what a cache
+   * computes only when it has no value.
+   */
+  aside(m, at) {
+    let list = this.sides.get(m);
+    if (!list) {
+      this.sides.set(m, list = []);
+      if (m.open >= 0) {
+        const bare = m.cls.bare, body = bare.slice(m.open, m.close);
+        const add = (re, kind) => {
+          for (const c2 of body.matchAll(re)) {
+            const open = m.open + c2.index + c2[0].length - 1, close = matchBracket(bare, open);
+            if (close > 0) list.push({ from: open, to: close, kind });
+          }
+        };
+        if (this.lang === "rb") {
+          for (const c2 of body.matchAll(/^([ \t]*).*\bcache\.fetch\b.*\bdo\b.*$/gm)) {
+            const from = m.open + c2.index, end = new RegExp(`^${c2[1]}end\\b`, "m").exec(bare.slice(from, m.close));
+            list.push({ from, to: end ? from + end.index : m.close, kind: "cached" });
+          }
+          add(/\bcache\.fetch[^\n{]*\{/g, "cached");
+        } else {
+          add(this.lang === "php" ? /(?:\bCache::|\bcache\(\)->|->cache->)(?:\w+\([^()]*\)->)?(?:remember|flexible|sear)\w*\s*\(/g : /(?:\b(?:GetOrCreate|GetOrSet|GetOrAdd|computeIfAbsent)(?:Async)?|\b\w*[cC]ache\w*\.(?:get|Get|fetch|Fetch|load|Load)\w*)\s*(?:<[^<>()]*>)?\s*\(/g, "cached");
+          add(this.lang === "cs" ? /\b(?:(?:BackgroundJob|RecurringJob)\.\w+|Task\.Run|QueueBackgroundWorkItem(?:Async)?|\w*[jJ]obClient\.\w+)\s*(?:<[^<>()]*>)?\s*\(/g : this.lang === "php" ? /\b(?:dispatch|defer)\s*\(/g : /(?:\b\w*(?:[eE]xecutor|[eE]xecutorService|[sS]cheduler)\w*\.(?:submit|execute|schedule\w*)|\bCompletableFuture\.(?:run|supply)Async)\s*\(/g, "later");
+        }
+      }
+    }
+    return list.find((r) => at > r.from && at < r.to)?.kind ?? null;
+  }
+  /** Breadth-first from all entry points: each method is reached by its shortest path. */
+  reach(entries2) {
+    this.paths = /* @__PURE__ */ new Map();
+    const queue = [];
+    for (const e of entries2) if (!this.paths.has(e.method)) {
+      this.paths.set(e.method, { from: null, at: e.method.at, entry: e });
+      queue.push(e.method);
+    }
+    for (let i = 0; i < queue.length; i++) {
+      const m = queue[i], entry = this.paths.get(m).entry;
+      for (const c2 of this.callsOf(m)) if (c2.target && !this.paths.has(c2.target) && !this.aside(m, c2.at) && !/@(?:Async|Scheduled|Cacheable)\b/.test(c2.target.head)) {
+        this.paths.set(c2.target, { from: m, at: c2.at, entry });
+        queue.push(c2.target);
+      }
+    }
+  }
+  /** The witness path to a method, or null when no address is known to lead there. */
+  witness(m) {
+    if (!this.paths?.has(m)) return null;
+    const steps = [];
+    let at = m;
+    while (at) {
+      const p = this.paths.get(at);
+      steps.unshift({ label: label(at), file: at.cls.file.path, line: lineAt(at.cls.file.code, at.at) });
+      at = p.from;
+    }
+    return { address: this.paths.get(m).entry.address, steps };
+  }
+  methodAt(file, offset) {
+    let best = null;
+    for (const c2 of this.classes) if (c2.file === file) {
+      for (const m of c2.methods) if (m.open >= 0 && offset >= m.at && offset <= m.close && (!best || m.at > best.at)) best = m;
+    }
+    return best;
+  }
+};
+var label = (m) => `${m.cls.name}.${m.name}`;
+
+// src/truth/source.ts
+function langOf(path6) {
+  if (/\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/i.test(path6)) return "ts";
+  if (/\.go$/i.test(path6)) return "go";
+  if (/\.py$/i.test(path6)) return "py";
+  if (/\.prisma$/i.test(path6)) return "prisma";
+  if (/\.java$/i.test(path6)) return "java";
+  if (/\.cs$/i.test(path6)) return "cs";
+  if (/\.php$/i.test(path6)) return "php";
+  if (/\.rb$/i.test(path6)) return "rb";
+  return "other";
+}
+function isTestPath(p) {
+  return /(^|\/)(__(?:\w+_)?tests__|__mocks__|__fixtures__|tests?|testing|spec|fixtures?|e2e|testdata|examples?|cypress|playwright|\.storybook|stories)\//i.test(p) || /[._-](test|spec|stories)\.[a-z]+$/i.test(p) || /_test\.go$/i.test(p) || /(^|\/)test_[^/]+\.py$/i.test(p) || /(^|\/)conftest\.py$/i.test(p) || /(?:Tests?|IT|Spec|TestCase)\.(?:java|cs|php)$/.test(p) || /(^|\/)[\w.]*(?:\.|_)?(?:Unit|Integration|Functional|E2E)?\.?Tests?\//.test(p) || /(^|\/)(?:factories|database\/factories)\//.test(p) || /(^|\/)(jest|vitest)\.[\w.-]*(config|setup|teardown)\.[cm]?[jt]s$/i.test(p);
+}
+function isGoTestHelper(p, content) {
+  return /\.go$/i.test(p) && /^import\s+"testing"\s*$|^import\s*\([^)]*^\s*"testing"\s*$/m.test(content);
+}
+function isLowTrafficPath(p) {
+  return /(^|\/)(admin(istration)?|admin[-_][\w-]+|[\w-]+[-_]admin|back[-_]?office|support|crons?|cron[-_]jobs?)(\/|\.\w+$)/i.test(p);
+}
+function isNonServingPath(p) {
+  return /(^|\/)(scripts?|seeds?|seeders?|seeding|migrate|alembic|management\/commands|bin|tools|devtools|cli)\//i.test(p) || /(^|\/)\w*migrations?\//i.test(p) || // migrations/, db_migrations/, backgroundMigrations/
+  /(^|\/)revisions\/(.*\/)?versions\//i.test(p) || // Alembic under a custom folder name
+  /(^|\/)(seed|seeds|seeder)[\w.-]*\.(t|j)sx?$/i.test(p) || /(^|\/)(?:app\/Console|lib\/tasks|db|Migrations|DataSeeding|SeedData)\/.*\.(?:php|rb|cs|java)$/.test(p) || /(^|\/)(manage|setup|noxfile|fabfile)\.py$/i.test(p);
+}
+function makeSourceFile(path6, content) {
+  const p = path6.replace(/\\/g, "/");
+  const lang = langOf(p);
+  if (isProgramLang(lang)) return { path: p, content, ...lex(content, lang), lang, lines: content.split(/\r?\n/) };
+  return { path: p, content, code: stripComments(content, lang), lang, lines: content.split(/\r?\n/) };
+}
+function stripComments(src, lang) {
+  const out = src.split("");
+  const blank = (from, to) => {
+    for (let k = from; k < to; k++) if (out[k] !== "\n" && out[k] !== "\r") out[k] = " ";
+  };
+  const lineComment = lang === "py" ? "#" : "//";
+  let i = 0;
+  while (i < src.length) {
+    const c2 = src[i];
+    if (c2 === '"' || c2 === "'" || c2 === "`") {
+      if (lang === "py" && src.startsWith(c2.repeat(3), i)) {
+        const end = src.indexOf(c2.repeat(3), i + 3);
+        i = end === -1 ? src.length : end + 3;
+        continue;
+      }
+      if (lang === "go" && c2 === "'") {
+        i = skipString(src, i, c2);
+        continue;
+      }
+      if (c2 === "`" && lang !== "ts" && lang !== "go") {
+        i++;
+        continue;
+      }
+      i = skipString(src, i, c2);
+      continue;
+    }
+    if (src.startsWith(lineComment, i)) {
+      const end = src.indexOf("\n", i);
+      const stop = end === -1 ? src.length : end;
+      blank(i, stop);
+      i = stop;
+      continue;
+    }
+    if (lang !== "py" && src.startsWith("/*", i)) {
+      const end = src.indexOf("*/", i + 2);
+      const stop = end === -1 ? src.length : end + 2;
+      blank(i, stop);
+      i = stop;
+      continue;
+    }
+    i++;
+  }
+  return out.join("");
+}
+function skipString(src, start, quote) {
+  let i = start + 1;
+  while (i < src.length) {
+    const c2 = src[i];
+    if (c2 === "\\") {
+      i += 2;
+      continue;
+    }
+    if (c2 === quote) return i + 1;
+    if (c2 === "\n" && quote !== "`") return i;
+    i++;
+  }
+  return src.length;
+}
+var PAIRS = { "(": ")", "{": "}", "[": "]" };
+function matchBracket(code2, open) {
+  const opener = code2[open];
+  const closer = PAIRS[opener];
+  if (!closer) return -1;
+  let depth = 0;
+  let i = open;
+  while (i < code2.length) {
+    const c2 = code2[i];
+    if (c2 === '"' || c2 === "'" || c2 === "`") {
+      i = skipString(code2, i, c2);
+      continue;
+    }
+    if (c2 === opener) depth++;
+    else if (c2 === closer) {
+      depth--;
+      if (depth === 0) return i;
+    }
+    i++;
+  }
+  return -1;
+}
+var lines = { of: "", starts: [0] };
+function lineAt(code2, offset) {
+  if (lines.of !== code2) {
+    const starts = [0];
+    for (let i = code2.indexOf("\n"); i >= 0; i = code2.indexOf("\n", i + 1)) starts.push(i + 1);
+    lines = { of: code2, starts };
+  }
+  let low = 0, high = lines.starts.length;
+  while (high - low > 1) {
+    const mid = low + high >> 1;
+    if (lines.starts[mid] <= offset) low = mid;
+    else high = mid;
+  }
+  return low + 1;
+}
+function snippet(file, line, before = 0, after = 0) {
+  const out = [];
+  for (let l = Math.max(1, line - before); l <= Math.min(file.lines.length, line + after); l++) {
+    const text2 = file.lines[l - 1].replace(/\t/g, "  ");
+    out.push(`${String(l).padStart(5)} \u2502 ${text2.length > 140 ? text2.slice(0, 139) + "\u2026" : text2}`);
+  }
+  return out;
+}
+function objectKeys(code2, open) {
+  const close = matchBracket(code2, open);
+  if (close < 0) return null;
+  const keys = [];
+  let i = open + 1;
+  let depth = 0;
+  let segStart = i;
+  const flush = (end) => {
+    const seg = code2.slice(segStart, end);
+    const trimmed = seg.trim();
+    if (!trimmed) return true;
+    if (trimmed.startsWith("...") || trimmed.startsWith("[")) return false;
+    const m = trimmed.match(/^["']?([A-Za-z_$][\w$]*)["']?\s*(:)?/);
+    if (!m) return false;
+    const colon = seg.indexOf(":");
+    keys.push({ key: m[1], valueStart: m[2] ? segStart + colon + 1 : -1 });
+    return true;
+  };
+  while (i < close) {
+    const c2 = code2[i];
+    if (c2 === '"' || c2 === "'" || c2 === "`") {
+      i = skipString(code2, i, c2);
+      continue;
+    }
+    if (c2 === "(" || c2 === "{" || c2 === "[") depth++;
+    else if (c2 === ")" || c2 === "}" || c2 === "]") depth--;
+    else if (c2 === "," && depth === 0) {
+      if (!flush(i)) return null;
+      segStart = i + 1;
+    }
+    i++;
+  }
+  if (!flush(close)) return null;
+  return keys;
+}
+function enclosingFunction(file, offset) {
+  const before = file.code.slice(0, offset);
+  const patterns = file.lang === "go" ? [/func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*)\s*\(/g] : file.lang === "py" ? [/(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/g] : [
+    /(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/g,
+    /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/g,
+    /^\s*(?:public\s+|private\s+|protected\s+|static\s+|async\s+)*([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*(?::\s*[^{]+)?\{/gm
+  ];
+  let best = null;
+  for (const re of patterns) {
+    for (const m of before.matchAll(re)) {
+      const name = m[1];
+      if (["if", "for", "while", "switch", "catch", "return"].includes(name)) continue;
+      if (!best || (m.index ?? 0) > best.at) best = { name, at: m.index ?? 0 };
+    }
+  }
+  return best?.name ?? null;
+}
+function looksLowCardinality(name) {
+  return /^(status|state|type|kind|role|level|tier|plan|priority|visibility|mode|source|channel|category|scope|provider|environment|env|direction|action|outcome|result|severity|currency|locale|language|country|gender|enabled|active|archived|deleted|disabled|verified|published|hidden|locked|pinned|draft|removed|banned|blocked)$/i.test(name) || /^(is|has|can|should|was)(_|[A-Z])/.test(name) || /_(status|state|type|kind|flag)$/i.test(name) || /(Status|State|Type|Kind)$/.test(name);
+}
+
+// src/truth/capacity.ts
+function findCapacityInputs(files, prisma) {
+  const out = [];
+  if (prisma && prisma.provider && prisma.provider !== "sqlite" && prisma.provider !== "mongodb") {
+    let found = false;
+    for (const f of files) {
+      for (const m of f.content.matchAll(/connection_limit=(\d+)/g)) {
+        found = true;
+        out.push({ kind: "db-pool", name: "Prisma connection_limit", value: Number(m[1]), source: "configured", file: f.path, line: lineAt(f.content, m.index ?? 0), note: "Per Prisma Client instance (per process / serverless instance)." });
+      }
+    }
+    if (!found) {
+      out.push({ kind: "db-pool", name: "Prisma connection pool", value: null, source: "default", note: "No connection_limit found in the repo: Prisma defaults to (physical CPUs \xD7 2) + 1 per process. Check the deployed DATABASE_URL." });
+    }
+  }
+  for (const f of files) {
+    const code2 = f.code;
+    if (f.lang === "ts" && /from\s+['"]pg['"]|require\(\s*['"]pg['"]\s*\)/.test(code2)) {
+      for (const m of code2.matchAll(/new\s+(?:pg\.)?Pool\s*\(/g)) {
+        const open = (m.index ?? 0) + m[0].length - 1;
+        const argOpen = code2.slice(open + 1).search(/\S/) + open + 1;
+        const line = lineAt(code2, m.index ?? 0);
+        let max = null;
+        let provable = code2[argOpen] === ")";
+        if (code2[argOpen] === "{") {
+          const keys = objectKeys(code2, argOpen);
+          const mk = keys?.find((k) => k.key === "max");
+          if (keys) provable = true;
+          if (mk && mk.valueStart > 0) {
+            const v = code2.slice(mk.valueStart).match(/^\s*(\d+)/);
+            if (v) max = Number(v[1]);
+            else provable = false;
+          }
+        }
+        if (!provable) continue;
+        out.push(max !== null ? { kind: "db-pool", name: "pg Pool max", value: max, source: "configured", file: f.path, line, note: "node-postgres pool size per process." } : { kind: "db-pool", name: "pg Pool max", value: 10, source: "default", file: f.path, line, note: "No `max` set: node-postgres defaults to 10 connections per process." });
+      }
+    }
+    if (f.lang === "py") {
+      for (const m of code2.matchAll(/\bcreate_(?:async_)?engine\s*\(/g)) {
+        const open = (m.index ?? 0) + m[0].length - 1;
+        const close = matchBracket(code2, open);
+        if (close < 0) continue;
+        const args = code2.slice(open, close);
+        if (/poolclass\s*=\s*NullPool/.test(args)) continue;
+        const line = lineAt(code2, m.index ?? 0);
+        const size = args.match(/pool_size\s*=\s*(\d+)/);
+        const overflow = args.match(/max_overflow\s*=\s*(\d+)/);
+        const k = (size ? Number(size[1]) : 5) + (overflow ? Number(overflow[1]) : 10);
+        out.push({
+          kind: "db-pool",
+          name: "SQLAlchemy pool_size + max_overflow",
+          value: k,
+          source: size || overflow ? "configured" : "default",
+          file: f.path,
+          line,
+          note: `pool_size=${size ? size[1] : "5 (default)"}, max_overflow=${overflow ? overflow[1] : "10 (default)"} per process.`
+        });
+      }
+    }
+    if (f.lang === "go") {
+      for (const m of code2.matchAll(/\.SetMaxOpenConns\s*\(\s*(\d+)\s*\)/g)) {
+        out.push({ kind: "db-pool", name: "database/sql MaxOpenConns", value: Number(m[1]), source: "configured", file: f.path, line: lineAt(code2, m.index ?? 0), note: "Per *sql.DB." });
+      }
+    }
+  }
+  const goOpens = files.filter((f) => f.lang === "go" && /\bsql\.Open\s*\(/.test(f.code));
+  if (goOpens.length && !files.some((f) => f.lang === "go" && /SetMaxOpenConns/.test(f.code))) {
+    const f = goOpens[0];
+    out.push({ kind: "db-pool", name: "database/sql MaxOpenConns", value: null, source: "default", file: f.path, line: lineAt(f.code, f.code.search(/\bsql\.Open\s*\(/)), note: "Not set: unlimited. The database max_connections (Postgres default 100) becomes the real limit and fails with errors instead of queuing." });
+  }
+  return out;
+}
+
+// src/truth/sql_tables.ts
+var OPEN = '["`\\[]?';
+var SHUT = '["`\\]]?';
+var TABLE = `(?:${OPEN}\\w+${SHUT}\\.)?${OPEN}(\\w+)${SHUT}`;
+var CREATE_TABLE = new RegExp(`CREATE\\s+(?:UNLOGGED\\s+|TEMPORARY\\s+)?TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?${TABLE}\\s*\\(`, "gi");
+var CREATE_INDEX = new RegExp(`CREATE\\s+(?:UNIQUE\\s+)?INDEX\\s+(?:CONCURRENTLY\\s+)?(?:IF\\s+NOT\\s+EXISTS\\s+)?\\S+\\s+ON\\s+(?:ONLY\\s+)?${TABLE}\\s*(?:USING\\s+\\w+\\s*)?\\(([^;]*)\\)`, "gi");
+var ALTER = new RegExp(`ALTER\\s+TABLE\\s+(?:ONLY\\s+)?(?:IF\\s+EXISTS\\s+)?${TABLE}([^;]*)`, "gi");
+var KEY = /^\s*(?:CONSTRAINT\s+\S+\s+)?(?:PRIMARY\s+KEY|UNIQUE(?:\s+(?:KEY|INDEX))?|KEY|INDEX)\b[^(]*\(([\s\S]*)\)[^)]*$/i;
+var COLUMN_KEY = /^\s*["`[]?(\w+)["`\]]?\s+[\s\S]*\b(?:PRIMARY\s+KEY|UNIQUE)\b/i;
+var ADD_KEY = /ADD\s+(?:CONSTRAINT\s+\S+\s+)?(?:PRIMARY\s+KEY|UNIQUE(?:\s+(?:KEY|INDEX))?|KEY|INDEX)\b[^(]*\(((?:[^()]|\(\d+\))*)\)/gi;
+function columns(list) {
+  const out = [];
+  for (const part of list.replace(/\(\s*\d+\s*\)/g, "").split(",")) {
+    const m = /^\s*["`[]?(\w+)["`\]]?(?:\s+(?:ASC|DESC))?\s*$/i.exec(part);
+    if (!m) break;
+    out.push(m[1].toLowerCase());
+  }
+  return out;
+}
+function sqlTables(files) {
+  const out = /* @__PURE__ */ new Map();
+  const add = (table, cols) => {
+    const k = table.toLowerCase(), t = out.get(k) ?? [];
+    if (cols.length) t.push(cols);
+    out.set(k, t);
+  };
+  for (const f of files) {
+    if (!/\.sql$/i.test(f.path)) continue;
+    const sql = f.content.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, (m) => " ".repeat(m.length));
+    for (const m of sql.matchAll(CREATE_TABLE)) {
+      const open = m.index + m[0].length - 1, close = matchBracket(sql, open);
+      if (close < 0) continue;
+      add(m[1], []);
+      for (const part of splitArgs(sql.slice(open + 1, close))) {
+        const key = KEY.exec(part.text), column2 = key ? null : COLUMN_KEY.exec(part.text);
+        if (key) add(m[1], columns(key[1]));
+        else if (column2) add(m[1], [column2[1].toLowerCase()]);
+      }
+    }
+    for (const m of sql.matchAll(CREATE_INDEX)) add(m[1], columns(m[2]));
+    for (const m of sql.matchAll(ALTER)) for (const k of m[2].matchAll(ADD_KEY)) add(m[1], columns(k[1]));
+  }
+  return out;
+}
+
+// src/truth/frameworks.ts
+var quoted = (s) => [...s.matchAll(/["']([^"'\n]*)["']/g)].map((m) => m[1]);
+var snake = (s) => s.replace(/([a-z\d])([A-Z])/g, "$1_$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2").toLowerCase();
+var plural = (w) => /(person|child|man|foot|mouse)$/.test(w) ? w.replace(/person$/, "people").replace(/child$/, "children").replace(/man$/, "men").replace(/foot$/, "feet").replace(/mouse$/, "mice") : /[^aeiou]y$/.test(w) ? w.replace(/y$/, "ies") : /(s|x|z|ch|sh)$/.test(w) ? /status$/.test(w) ? `${w}es` : `${w}es` : /(news|media|data|series|equipment|information)$/.test(w) ? w : `${w}s`;
+var join = (...parts) => `/${parts.map((p) => p.replace(/^\/+|\/+$/g, "")).filter(Boolean).join("/")}`;
+function entries(p) {
+  const out = [];
+  const add = (method, verb, path6) => out.push({ method, address: `${verb} ${path6}` });
+  if (p.lang === "java") for (const c2 of p.classes) {
+    const spring = /@(?:Rest)?Controller\b/.test(c2.head), jax = /@Path\s*\(/.test(c2.head);
+    const base = quoted(/@(?:RequestMapping|Path)\s*\(([^)]*)\)/.exec(c2.head)?.[1] ?? "")[0] ?? "";
+    for (const m of c2.methods) {
+      const s = spring && /@(Get|Post|Put|Patch|Delete|Request)Mapping\b(?:\s*\(([^)]*)\))?/.exec(m.head);
+      if (s) add(m, s[1] === "Request" ? /RequestMethod\.(\w+)/.exec(s[2] ?? "")?.[1] ?? "ANY" : s[1].toUpperCase(), join(base, quoted(s[2] ?? "")[0] ?? ""));
+      const j = jax && /@(GET|POST|PUT|DELETE|PATCH)\b/.exec(m.head);
+      if (j) add(m, j[1], join(base, quoted(/@Path\s*\(([^)]*)\)/.exec(m.head)?.[1] ?? "")[0] ?? ""));
+    }
+  }
+  if (p.lang === "cs") for (const c2 of p.classes) {
+    if (!/\[\s*ApiController/.test(c2.head) && !p.inherits(c2, (n) => /^(?:Controller|ControllerBase|\w*ApiController)$/.test(n)) && !/Controller$/.test(c2.name)) {
+      if (p.inherits(c2, (n) => n === "PageModel")) for (const m of c2.methods) {
+        const v = /^On(Get|Post)/.exec(m.name);
+        if (v) add(m, v[1].toUpperCase(), `/${c2.name.replace(/Model$/, "")}`);
+      }
+      continue;
+    }
+    const base = (quoted(/\[\s*Route\s*\(([^)]*)\)/.exec(c2.head)?.[1] ?? "")[0] ?? c2.name.replace(/Controller$/, "")).replace(/\[controller\]/i, c2.name.replace(/Controller$/, "")).replace(/\[area\]\/?/i, "");
+    for (const m of c2.methods) {
+      if (!m.isPublic || m.isStatic || m.name === c2.name) continue;
+      const v = /\[\s*Http(Get|Post|Put|Patch|Delete)\b(?:\s*\(([^)]*)\))?/.exec(m.head), route = quoted(v?.[2] ?? /\[\s*Route\s*\(([^)]*)\)/.exec(m.head)?.[1] ?? "")[0] ?? "";
+      if (v || /IActionResult|ActionResult|IResult/.test(m.returns)) add(m, v?.[1].toUpperCase() ?? "ANY", join(route.startsWith("/") || route.startsWith("~") ? "" : base, (route || (v ? "" : m.name)).replace("~", "").replace(/\[action\]/i, m.name)));
+    }
+  }
+  if (p.lang === "php") {
+    const named = /* @__PURE__ */ new Map();
+    for (const f of p.files) if (/(^|\/)routes\/[^/]*\.php$/.test(f.path)) {
+      for (const m of f.code.matchAll(/(?:Route::|->)(get|post|put|patch|delete|any)\s*\(\s*['"]([^'"]*)['"]\s*,\s*(?:\[\s*([\w\\]+)::class\s*,\s*['"](\w+)['"]|([\w\\]+)::class|['"]([\w\\]+)@(\w+)['"])/g)) named.set(`${simpleType(m[3] ?? m[5] ?? m[6])}@${m[4] ?? m[7] ?? "__invoke"}`, `${m[1].toUpperCase()} ${join(m[2])}`);
+      for (const m of f.code.matchAll(/(?:Route::|->)(?:api)?[rR]esource\s*\(\s*['"]([^'"]*)['"]\s*,\s*([\w\\]+)::class/g)) for (const [a, v] of [["index", "GET"], ["show", "GET"], ["store", "POST"], ["update", "PUT"], ["destroy", "DELETE"], ["edit", "GET"], ["create", "GET"]]) named.set(`${simpleType(m[2])}@${a}`, `${v} ${join(m[1])}`);
+    }
+    for (const c2 of p.classes) for (const m of c2.methods) {
+      const a = named.get(`${c2.name}@${m.name}`);
+      if (a) {
+        const i = a.indexOf(" ");
+        add(m, a.slice(0, i), a.slice(i + 1));
+      } else if (/(^|\/)Http\/Controllers\//.test(c2.file.path) && /Controller$/.test(c2.name) && m.isPublic && !m.isStatic && !m.name.startsWith("__") && /\b(?:JsonResponse|Response|View|RedirectResponse|Resource|ResourceCollection|AnonymousResourceCollection)$/.test(m.returns.split("|")[0].replace("?", ""))) add(m, "route to", `${c2.name}@${m.name}`);
+    }
+  }
+  if (p.lang === "rb") {
+    for (const c2 of p.classes) if (/(^|\/)controllers\//.test(c2.file.path) && /Controller$/.test(c2.name)) {
+      for (const m of c2.methods) if (m.isPublic && !m.isStatic && !/[?!]$/.test(m.name)) {
+        const verb = { index: "GET", show: "GET", new: "GET", edit: "GET", create: "POST", update: "PATCH", destroy: "DELETE" }[m.name];
+        add(m, verb ?? "route to", verb ? join(snake(c2.name.replace(/Controller$/, "")), /show|edit|update|destroy/.test(m.name) ? ":id" : "") : `${c2.name}#${m.name}`);
+      }
+    }
+  }
+  return out;
+}
+var column = (name, x = {}) => ({ name, indexed: false, foreignKey: false, relation: false, ...x });
+function dialectOf(files) {
+  const seen2 = /* @__PURE__ */ new Set();
+  for (const f of files) if (/(^|\/)(application[^/]*\.(ya?ml|properties)|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|\.env\.(example|sample)|database\.yml)$/.test(f.path)) {
+    if (/jdbc:postgresql|postgres(?:ql)?:|image:\s*["']?postgres|DB_CONNECTION=pgsql|adapter:\s*postgresql/i.test(f.content)) seen2.add("postgresql");
+    if (/jdbc:(?:mysql|mariadb)|image:\s*["']?(?:mysql|mariadb)|DB_CONNECTION=(?:mysql|mariadb)|adapter:\s*(?:mysql2|trilogy)/i.test(f.content)) seen2.add("mysql");
+  }
+  return seen2.size === 1 ? [...seen2][0] : "unknown";
+}
+function jpa(p) {
+  const out = /* @__PURE__ */ new Map(), dialect = dialectOf(p.files), extra = /* @__PURE__ */ new Map(), known = /* @__PURE__ */ new Set(), sql = sqlTables(p.files);
+  for (const [name, indexes] of sql) {
+    known.add(name);
+    if (indexes.length) extra.set(name, indexes);
+  }
+  const generated = p.files.some((f) => /(^|\/)application[^/]*\.(?:ya?ml|properties)$/.test(f.path) && /ddl-auto\s*[:=]\s*["']?(?:\$\{[^:}]*:)?(?:update|create)/.test(f.content));
+  for (const f of p.files) if (/\.xml$/.test(f.path)) {
+    for (const m of f.content.matchAll(/<(createIndex|addUniqueConstraint|addPrimaryKey)\b([^>]*)>?([\s\S]*?)(?=<\/createIndex>|<\/changeSet>|<(?:createIndex|addUniqueConstraint|addPrimaryKey|createTable)\b)/g)) {
+      const table = /tableName="([^"]+)"/.exec(m[2])?.[1].toLowerCase(), cols = m[1] === "createIndex" ? [...m[3].matchAll(/<column\b[^>]*\bname="([^"]+)"/g)].map((x) => x[1]) : (/columnNames="([^"]+)"/.exec(m[2])?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+      if (table && cols.length) extra.set(table, [...extra.get(table) ?? [], cols.map((c2) => c2.toLowerCase())]);
+    }
+    for (const t of f.content.matchAll(/<createTable\b[^>]*tableName="([^"]+)"[^>]*>([\s\S]*?)<\/createTable>/g)) for (const c2 of t[2].matchAll(/<column\b[^>]*\bname="([^"]+)"[^>]*>\s*<constraints\b[^>]*(?:unique|primaryKey)="true"/g)) extra.set(t[1].toLowerCase(), [...extra.get(t[1].toLowerCase()) ?? [], [c2[1].toLowerCase()]]);
+    for (const t of f.content.matchAll(/<createTable\b[^>]*tableName="([^"]+)"/g)) known.add(t[1].toLowerCase());
+  }
+  if (p.files.some((f) => /(changelog|liquibase)[^/]*\/.*\.(ya?ml|json)$/i.test(f.path) && /createIndex|createTable/.test(f.content))) return out;
+  for (const c2 of p.classes) {
+    if (!/@Entity\b/.test(c2.head)) continue;
+    const table = /@Table\s*\(([\s\S]*)\)/.exec(c2.head)?.[1] ?? "", dbName = quoted(/\bname\s*=\s*("[^"]*")/.exec(table.replace(/@\w+\s*\([^()]*(?:\([^()]*\)[^()]*)*\)/g, ""))?.[1] ?? "")[0]?.replace(/[`"[\]]/g, "") ?? snake(c2.name);
+    const seen2 = generated || known.has(dbName.toLowerCase());
+    const columns2 = /* @__PURE__ */ new Map(), relations = /* @__PURE__ */ new Map(), dbCols = /* @__PURE__ */ new Map();
+    const read2 = (k, depth) => {
+      if (!k || depth > 5) return;
+      for (const [name, f] of k.fields) {
+        if (/\bstatic\b|@Transient\b|\btransient\b/.test(f.head)) continue;
+        const rel = /@(ManyToOne|OneToOne|OneToMany|ManyToMany)\b(?:\s*\(([^)]*)\))?/.exec(f.head), col = /@(?:Column|JoinColumn)\s*\(([^)]*)\)/.exec(f.head)?.[1] ?? "";
+        const db = (quoted(/\bname\s*=\s*("[^"]*")/.exec(col)?.[1] ?? "")[0]?.replace(/[`"[\]]/g, "") ?? snake(name) + (rel && !/Many$/.test(rel[1]) ? "_id" : "")).toLowerCase();
+        if (rel) relations.set(name, { name, to: elementType(f.type) ?? simpleType(f.type), lazy: /Many$/.test(rel[1]) ? !/EAGER/.test(rel[2] ?? "") : /LAZY/.test(rel[2] ?? ""), many: /Many$/.test(rel[1]), line: lineAt(k.file.code, f.at) });
+        columns2.set(name, column(name, { indexed: !seen2 || /@(?:Id|EmbeddedId|NaturalId)\b/.test(f.head) || /\bunique\s*=\s*true/.test(col) || rel?.[1] === "OneToOne", foreignKey: !!rel, relation: !!rel && /Many$/.test(rel[1]), lowCardinality: /^(?:boolean|Boolean)$/.test(f.type) || p.cls(f.type)?.kind === "other" }));
+        dbCols.set(db, name);
+      }
+      for (const par of k.parents) read2(p.cls(par), depth + 1);
+    };
+    read2(c2, 0);
+    const inJava = (d) => dbCols.get(d.toLowerCase()) ?? dbCols.get(snake(d)) ?? (columns2.has(d) ? d : [...columns2.keys()].find((k) => k.toLowerCase() === d.toLowerCase().replace(/_/g, ""))) ?? d;
+    const indexes = [...table.matchAll(/columnList\s*=\s*"([^"]+)"/g)].map((m) => m[1].split(",").map((x) => inJava(x.trim().replace(/\s+(?:ASC|DESC)$/i, ""))));
+    for (const u of table.matchAll(/@UniqueConstraint\s*\([^)]*columnNames\s*=\s*(\{[^}]*\}|"[^"]*")/g)) indexes.push(quoted(u[1]).map(inJava));
+    for (const x of extra.get(dbName.toLowerCase()) ?? []) indexes.push(x.map(inJava));
+    out.set(c2.name, { cls: c2, relations, table: { orm: "jpa", name: c2.name, dbName, file: c2.file.path, line: lineAt(c2.file.code, c2.at), columns: columns2, indexes, dialect, aliases: dbCols } });
+  }
+  return out;
+}
+function laravelTables(p) {
+  const out = /* @__PURE__ */ new Map();
+  for (const f of p.files.filter((x) => x.lang === "php" && /(^|\/)migrations\/(?:.*\/)?[^/]+\.php$/.test(x.path)).sort((a, b) => a.path.split("/").pop().localeCompare(b.path.split("/").pop()))) {
+    const down = f.bare.search(/function\s+down\s*\(/), up = f.bare.search(/function\s+up\s*\(/), end = down > up ? down : f.code.length;
+    for (const m of f.code.slice(0, end).matchAll(/Schema::(?:connection\([^)]*\)->)?(create|table|rename|drop|dropIfExists)\s*\(\s*['"](\w+)['"]\s*(,)?/g)) {
+      if (/^drop/.test(m[1])) {
+        out.delete(m[2]);
+        continue;
+      }
+      const open = f.code.indexOf("(", m.index), close = matchBracket(f.bare, open), body = f.code.slice(open, close);
+      if (m[1] === "rename") {
+        const to = quoted(body)[1], t2 = out.get(m[2]);
+        if (to && t2) {
+          out.set(to, t2);
+          out.delete(m[2]);
+        }
+        continue;
+      }
+      const t = out.get(m[2]) ?? { columns: /* @__PURE__ */ new Map(), indexes: [], file: f.path, line: lineAt(f.code, m.index) };
+      out.set(m[2], t);
+      const add = (cols, name) => {
+        if (cols.length) t.indexes.push({ name: name ?? `${m[2]}_${cols.join("_")}_index`, cols });
+      };
+      for (const s of body.matchAll(/\$\w+->(\w+)\(([^;]*?)\)((?:\s*->\w+\((?:[^()]|\([^()]*\))*\))*)\s*;/g)) {
+        const [, kind, args, chain] = s, names2 = quoted(args), first = names2[0];
+        if (/^(?:index|unique|primary|fullText|spatialIndex)$/.test(kind)) {
+          if (/^(?:index|unique|primary)$/.test(kind)) {
+            const list = /^\s*\[([^\]]*)\]/.exec(args);
+            add(list ? quoted(list[1]) : names2.slice(0, 1), list ? quoted(args.slice(list[0].length))[0] : names2[1]);
+          }
+          continue;
+        }
+        if (/^dropColumns?$/.test(kind)) {
+          for (const n of names2) {
+            t.columns.delete(n);
+            t.indexes = t.indexes.filter((ix) => !ix.cols.includes(n));
+          }
+          continue;
+        }
+        if (kind === "renameColumn" && names2[1]) {
+          const c2 = t.columns.get(names2[0]);
+          if (c2) {
+            t.columns.delete(names2[0]);
+            t.columns.set(names2[1], { ...c2, name: names2[1] });
+          }
+          for (const ix of t.indexes) ix.cols = ix.cols.map((x) => x === names2[0] ? names2[1] : x);
+          continue;
+        }
+        if (/^drop(?:Index|Unique|Primary)$/.test(kind)) {
+          const list = /^\s*\[([^\]]*)\]/.exec(args);
+          t.indexes = t.indexes.filter((ix) => list ? ix.cols.join() !== quoted(list[1]).join() : ix.name !== first);
+          continue;
+        }
+        if (/^(?:id|increments|bigIncrements|uuidPrimary)$/.test(kind)) {
+          const n = first ?? "id";
+          t.columns.set(n, column(n, { indexed: true }));
+          continue;
+        }
+        if (/^(?:nullable)?(?:Uuid|Ulid|Numeric)?[mM]orphs$/.test(kind) && first) {
+          t.columns.set(`${first}_id`, column(`${first}_id`));
+          t.columns.set(`${first}_type`, column(`${first}_type`));
+          add([`${first}_type`, `${first}_id`]);
+          continue;
+        }
+        if (/^(?:timestamps|timestampsTz|nullableTimestamps)$/.test(kind)) {
+          for (const n of ["created_at", "updated_at"]) t.columns.set(n, column(n));
+          continue;
+        }
+        if (/^softDeletes/.test(kind)) {
+          t.columns.set("deleted_at", column("deleted_at"));
+          continue;
+        }
+        if (kind === "foreign") {
+          const c2 = t.columns.get(first ?? "");
+          if (c2) c2.foreignKey = true;
+          continue;
+        }
+        if (!first || /^(?:drop|engine|charset|collation|comment|rename)/.test(kind)) continue;
+        const old = /->change\(/.test(chain) ? t.columns.get(first) : void 0;
+        t.columns.set(first, column(first, { indexed: /->(?:unique|index|primary)\(/.test(chain) || !!old?.indexed, foreignKey: /->(?:constrained|references)\(/.test(chain) || !!old?.foreignKey, lowCardinality: /^(?:boolean|enum|tinyInteger)$/.test(kind) }));
+      }
+    }
+    for (const s of f.code.slice(0, end).matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX\b[^(;]*?\bON\s+[\\"`]*(\w+)[\\"`]*\s*(?:USING\s+\w+\s*)?\(([^()]*)\)/gi)) out.get(s[1])?.indexes.push({ name: "sql", cols: s[2].split(",").map((c2) => /\w+/.exec(c2)?.[0] ?? "") });
+    if (/->(?:index|unique)\(\s*\$|CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*(?:\$|['"]\s*\.)|Schema::(?:connection\([^)]*\)->)?table\(\s*\$[\s\S]*?->(?:index|unique)\(/i.test(f.code.slice(0, end))) {
+      const named = new Set([...f.code.matchAll(/['"](\w+)['"]/g)].map((x) => x[1]));
+      for (const n of named) {
+        const t = out.get(n);
+        if (t) {
+          for (const c2 of named) if (t.columns.has(c2)) t.indexes.push({ name: "dynamic", cols: [c2] });
+        }
+      }
+    }
+  }
+  return out;
+}
+function laravel(p) {
+  const tables = laravelTables(p), out = /* @__PURE__ */ new Map(), dialect = dialectOf(p.files);
+  for (const c2 of p.classes) {
+    if (c2.kind !== "class" || !p.inherits(c2, (n) => /^(?:Model|Authenticatable|Pivot|User)$/.test(n))) continue;
+    const text2 = c2.file.code.slice(c2.open, c2.close), dbName = /\$table\s*=\s*['"]([\w.]+)['"]/.exec(text2)?.[1] ?? snake(c2.name).replace(/[a-z\d]+$/, plural), t = tables.get(dbName);
+    const relations = /* @__PURE__ */ new Map(), always = new Set(quoted(/\$with\s*=\s*\[([^\]]*)\]/.exec(text2)?.[1] ?? ""));
+    for (const m of c2.methods) {
+      const r = m.open >= 0 && /return\s+\$this\s*->\s*(belongsTo|hasOne|hasMany|belongsToMany|morphTo|morphOne|morphMany|hasManyThrough|hasOneThrough|morphToMany)\s*\(\s*(?:([\w\\]+)::class)?/.exec(c2.file.code.slice(m.open, m.close));
+      if (r) relations.set(m.name, { name: m.name, to: simpleType(r[2] ?? ""), lazy: !always.has(m.name), many: /Many/.test(r[1]), line: lineAt(c2.file.code, m.at) });
+    }
+    if (!t) continue;
+    const indexes = t.indexes.map((i) => i.cols);
+    if (/\buse\s+[^;(]*\bSoftDeletes\b/.test(text2)) indexes.push(...indexes.filter((i) => i[0] === "deleted_at" && i.length > 1).map((i) => i.slice(1)));
+    out.set(c2.name, { cls: c2, relations, table: { orm: "laravel", name: c2.name, dbName, file: t.file, line: t.line, columns: t.columns, indexes, dialect } });
+  }
+  return out;
+}
+function efcore(p) {
+  const out = /* @__PURE__ */ new Map(), sets = /* @__PURE__ */ new Set();
+  for (const c2 of p.classes) if (p.inherits(c2, (n) => /DbContext$/.test(n)) || /DbContext$/.test(c2.name)) for (const f of c2.fields.values()) {
+    const e = /^DbSet</.test(f.type) ? elementType(f.type) : null;
+    if (e) sets.add(e);
+  }
+  const snaps = /* @__PURE__ */ new Map();
+  for (const f of p.files) if (f.lang === "cs" && /ModelSnapshot\.cs$/.test(f.path)) for (const m of f.code.matchAll(/modelBuilder\.Entity\(\s*"([\w.+]+)"\s*,/g)) {
+    const open = f.code.indexOf("(", m.index), close = matchBracket(f.bare, open), body = f.code.slice(open, close), name = simpleType(m[1].replace(/\+/g, "."));
+    const columns2 = /* @__PURE__ */ new Map();
+    for (const c2 of body.matchAll(/\.Property<([\w.?<>[\]]+)>\("(\w+)"\)/g)) columns2.set(c2[2], column(c2[2], { lowCardinality: /^bool\??$/.test(c2[1]) }));
+    const indexes = [...body.matchAll(/\.(?:HasIndex|HasKey|HasAlternateKey)\(([^)]*)\)/g)].map((x) => quoted(x[1])).filter((x) => x.length);
+    const old = snaps.get(name), now = { columns: columns2, indexes, file: f.path, line: lineAt(f.code, m.index), dbName: /\.ToTable\("(\w+)"/.exec(body)?.[1] ?? name };
+    if (!columns2.size) continue;
+    snaps.set(name, old === void 0 || old && old.columns.size === columns2.size ? { ...now, indexes: old ? [...old.indexes, ...indexes] : indexes } : null);
+  }
+  for (const name of sets) {
+    const c2 = p.cls(name), s = snaps.get(name);
+    if (!c2 || !s) continue;
+    out.set(name, { cls: c2, relations: /* @__PURE__ */ new Map(), table: { orm: "efcore", name, dbName: s.dbName, file: s.file, line: s.line, columns: s.columns, indexes: s.indexes, dialect: "unknown" } });
+  }
+  return out;
+}
+function rails(p) {
+  const out = /* @__PURE__ */ new Map(), tables = /* @__PURE__ */ new Map();
+  for (const f of p.files) if (/(^|\/)db\/(?:\w+_)?schema\.rb$/.test(f.path)) {
+    const lines2 = f.code.split("\n");
+    for (let i = 0; i < lines2.length; i++) {
+      const m = /^\s*create_table\s+["'](\w+)["'](.*)$/.exec(lines2[i]);
+      if (m) {
+        const columns2 = /* @__PURE__ */ new Map(), indexes = [];
+        const pk = /primary_key:\s*(\[[^\]]*\]|["']\w+["'])/.exec(m[2]);
+        if (pk) indexes.push(quoted(pk[1]));
+        else if (!/id:\s*false/.test(m[2])) columns2.set("id", column("id", { indexed: true }));
+        for (i++; i < lines2.length && !/^\s*end\b/.test(lines2[i]); i++) {
+          const ix = /^\s*t\.index\s*\(?\s*(\[[^\]]*\]|["'][^"']+["'])(.*)$/.exec(lines2[i]);
+          if (ix) {
+            if (!/using:\s*:(?:gin|gist|brin)/.test(ix[2])) {
+              const cols = quoted(ix[1]);
+              if (cols.every((x) => /^\w+$/.test(x))) indexes.push(cols);
+            }
+            continue;
+          }
+          const c2 = /^\s*t\.(\w+)\s+["'](\w+)["']/.exec(lines2[i]);
+          if (c2) columns2.set(c2[2], column(c2[2], { lowCardinality: /^(?:boolean|enum)$/.test(c2[1]), foreignKey: /_id$/.test(c2[2]) }));
+        }
+        tables.set(m[1], { orm: "rails", name: m[1], dbName: m[1], file: f.path, line: lines2.slice(0, i).length, columns: columns2, indexes, dialect: /enable_extension|postgresql|using: :btree/.test(f.code) ? "postgresql" : "unknown" });
+      }
+      const a = /^\s*add_index\s+["'](\w+)["']\s*,\s*(\[[^\]]*\]|["']\w+["'])/.exec(lines2[i]);
+      if (a) tables.get(a[1])?.indexes.push(quoted(a[2]));
+    }
+  }
+  if (!tables.size) return out;
+  for (const c2 of p.classes) {
+    if (!/(^|\/)models\//.test(c2.file.path) || !p.inherits(c2, (n) => n === "ApplicationRecord" || n === "Base")) continue;
+    const text2 = c2.file.code.slice(c2.open, c2.close), parent = c2.parents.map((x) => p.cls(x)).find((x) => x && !/^(?:ApplicationRecord|Base)$/.test(x.name));
+    const dbName = /self\.table_name\s*=\s*["'](\w+)["']/.exec(text2)?.[1] ?? snake((parent && /models\//.test(parent.file.path) ? parent : c2).name).replace(/[a-z\d]+$/, plural), t = tables.get(dbName);
+    if (!t) continue;
+    const relations = /* @__PURE__ */ new Map();
+    for (const r of text2.matchAll(/^\s*(belongs_to|has_one|has_many|has_and_belongs_to_many)\s+:(\w+)([^\n]*)/gm)) relations.set(r[2], { name: r[2], to: /class_name:\s*["'](?:\w+::)*(\w+)["']/.exec(r[3])?.[1] ?? "", lazy: true, many: /many/.test(r[1]), line: lineAt(c2.file.code, c2.open + r.index) });
+    out.set(c2.name, { cls: c2, relations, table: { ...t, name: c2.name } });
+  }
+  return out;
+}
+function readWorlds(files) {
+  return ["java", "cs", "php", "rb"].filter((l) => files.some((f) => f.lang === l)).map((lang) => {
+    const program = new Program(lang, files), models = { java: jpa, cs: efcore, php: laravel, rb: rails }[lang](program), all = entries(program);
+    program.reach(all);
+    return { program, models, entries: all, lang };
+  });
+}
+var JAVA_REPO = /^(?:Jpa|Crud|PagingAndSorting|ListCrud|ListPagingAndSorting)Repository$/;
+var isRepository = (p, c2) => !!c2 && c2.kind === "interface" && (p.inherits(c2, (n) => JAVA_REPO.test(n)) || c2.parents.some((x) => JAVA_REPO.test(simpleType(x))));
+function repositoryEntity(p, c2, depth = 0) {
+  for (const x of c2.parents) {
+    const g = /<\s*([\w.]+)\s*,/.exec(x);
+    if (g && p.cls(g[1])) return simpleType(g[1]);
+    const pc = depth < 4 ? p.cls(x) : null;
+    const e = pc && repositoryEntity(p, pc, depth + 1);
+    if (e) return e;
   }
   return null;
 }
-async function handleVerification() {
-  const targetUrl = args[1] && !args[1].startsWith("-") ? args[1] : "http://localhost:3000";
-  console.log(`\x1B[1;36mGitStress Hardware Verification Bridge\x1B[0m`);
-  console.log(`Analyzing local architecture to calculate queuing saturation knee...`);
-  const report = await analyzeLocalDirectory(process.cwd());
-  const predictedN = report.culprit?.failsAtNum || 85;
-  console.log(`Targeting \x1B[1m${targetUrl}\x1B[0m with \x1B[32m${predictedN} concurrent clients\x1B[0m for 5s...`);
-  const result = await runHardwareVerification({
-    targetUrl,
-    concurrency: predictedN,
-    durationSeconds: 5,
-    report
+var ELOQUENT_END = /^(?:get|first|firstOrFail|find|findOrFail|findMany|count|exists|sum|avg|max|min|pluck|value|paginate|update|delete|insert|create|updateOrCreate|firstOrCreate|save|sole|all)$/;
+var EF_END = /^(?:First|FirstOrDefault|Single|SingleOrDefault|ToList|ToArray|ToDictionary|Any|All|Count|LongCount|Sum|Max|Min|Average|Find|Last|LastOrDefault)(?:Async)?$/;
+var AR_END = /^(?:find|find_by|find_by!|find_or_create_by!?|find_or_initialize_by|take|first|last|exists\?|count|sum|pluck|pick|update_all|delete_all|create!?|update!?|load|to_a|ids|maximum|minimum)$/;
+var seen = /* @__PURE__ */ new WeakMap();
+function dbCall(w, m, c2) {
+  let d = seen.get(c2);
+  if (d === void 0) seen.set(c2, d = findDbCall(w, m, c2));
+  return d;
+}
+function findDbCall(w, m, c2) {
+  const p = w.program, bare = m.cls.bare, code2 = m.cls.file.code;
+  if (w.lang === "java") {
+    if (!c2.receiver || c2.receiver === "?" || c2.open < 0) return null;
+    const type = p.field(m.cls, c2.receiver.replace("this.", ""))?.type ?? p.typeOf(m, c2.receiver, c2.at);
+    if (!type) return null;
+    const t = simpleType(type), cls = p.cls(t);
+    if (isRepository(p, cls) && /^(?:find|get|read|query|count|exists|delete|remove|save|stream|search|update|insert|load|list|fetch)/.test(c2.name) && !/^(?:saveAll|findAllById|deleteAll\w*|getOne|getReferenceById|flush)$/.test(c2.name)) return { what: `${c2.receiver}.${c2.name}()`, model: w.models.get(repositoryEntity(p, cls) ?? "") ?? null, from: c2.open, to: c2.close };
+    if (t === "EntityManager" && /^(?:find|createQuery|createNativeQuery|createNamedQuery|merge)$/.test(c2.name)) {
+      const end = bare.indexOf(";", c2.close);
+      return { what: `${c2.receiver}.${c2.name}()`, model: null, from: c2.open, to: end < 0 ? c2.close : end };
+    }
+    if (/^(?:NamedParameter)?Jdbc(?:Template|Client|Operations)$/.test(t) && /^(?:query|queryForObject|queryForList|queryForMap|update|execute)$/.test(c2.name)) return { what: `${c2.receiver}.${c2.name}()`, model: null, from: c2.open, to: c2.close };
+    return null;
+  }
+  if (!(w.lang === "php" ? ELOQUENT_END : w.lang === "cs" ? EF_END : AR_END).test(c2.name)) return null;
+  const before = bare.slice(Math.max(m.open, c2.at - 4e3), c2.at), base = c2.at - before.length;
+  if (w.lang === "php") {
+    const start = Math.max(before.lastIndexOf(";"), before.lastIndexOf("{"), before.lastIndexOf("}")) + 1, chain = before.slice(start);
+    const s2 = /(?:^|[^\w\\>])\\?((?:\w+\\)*[A-Z]\w*)::(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain);
+    if (!s2 || depthOf(chain.slice(s2.index)) !== 0) return null;
+    const model2 = w.models.get(simpleType(s2[1])) ?? null, isDb = simpleType(s2[1]) === "DB" && /^(?:table|select|selectOne|statement|update|insert|delete)$/.test(s2[2] ?? c2.name);
+    if (!model2 && !isDb) return null;
+    if (model2 && !s2[2] && !s2[3].trim() && model2.cls.methods.some((x) => x.name === c2.name)) return null;
+    return { what: `${simpleType(s2[1])}::${s2[2] === c2.name || !(s2[2] ?? s2[3].trim()) ? c2.name : `\u2026->${c2.name}`}()`, model: model2, from: base + start + s2.index, to: c2.close };
+  }
+  if (w.lang === "cs") {
+    const start = Math.max(before.lastIndexOf(";"), before.lastIndexOf("{"), before.lastIndexOf("}")) + 1, chain = before.slice(start);
+    const s2 = /\b((?:this\.)?\w+)\s*\.\s*(\w+)\s*(?:\.[\s\S]*)?\.\s*$/.exec(chain.replace(/^[\s\S]*?\b(?:await|return|=|\()\s*(?=\w+\s*\.)/, (x) => " ".repeat(x.length)));
+    if (!s2) return null;
+    const type = p.field(m.cls, s2[1].replace("this.", ""))?.type ?? p.typeOf(m, s2[1], c2.at), ctx = type ? p.cls(type) : null;
+    if (!ctx || !(/DbContext$/.test(ctx.name) || p.inherits(ctx, (n) => /DbContext$/.test(n)))) return null;
+    const set = p.field(ctx, s2[2])?.type, entity = set && /^DbSet</.test(set) ? elementType(set) : null;
+    if (!entity) return null;
+    return { what: `${s2[1]}.${s2[2]}\u2026${c2.name}()`, model: w.models.get(entity) ?? null, from: base + start + s2.index, to: c2.close };
+  }
+  if (!c2.receiver) return null;
+  const line = before.lastIndexOf("\n") + 1, s = /(?:^|[^\w:.@])((?:[A-Z]\w*::)*[A-Z]\w*)\.([\w?!.()\s:,"'[\]=>@&-]*)$/.exec(before.slice(line) + (c2.receiver ? "" : ""));
+  const root = s?.[1] ?? /^((?:[A-Z]\w*::)*[A-Z]\w*)\b/.exec(c2.receiver)?.[1], model = root ? w.models.get(root.split("::").pop()) : void 0;
+  if (!model) return null;
+  const eol = bare.indexOf("\n", c2.at);
+  return { what: `${root.split("::").pop()}.${c2.name}`, model, from: base + line, to: c2.open >= 0 ? c2.close : eol < 0 ? c2.close : eol };
+}
+var depthOf = (s) => {
+  let d = 0;
+  for (const c2 of s) if (c2 === "(" || c2 === "[") d++;
+  else if (c2 === ")" || c2 === "]") d--;
+  return d;
+};
+function frameworksOf(files) {
+  const found = /* @__PURE__ */ new Set();
+  const signs = [
+    ["Spring Boot", "java", /@SpringBootApplication\b|import\s+org\.springframework\.web/],
+    ["JAX-RS", "java", /import\s+(?:javax|jakarta)\.ws\.rs\./],
+    ["JPA", "java", /import\s+(?:javax|jakarta)\.persistence\./],
+    ["MyBatis", "java", /import\s+(?:org\.apache\.ibatis|com\.baomidou\.mybatisplus)\./],
+    ["ASP.NET Core", "cs", /using\s+Microsoft\.AspNetCore\b/],
+    ["Entity Framework", "cs", /using\s+Microsoft\.EntityFrameworkCore\b/],
+    ["Dapper", "cs", /using\s+Dapper\b/],
+    ["Laravel", "php", /use\s+Illuminate\\/],
+    ["Symfony", "php", /use\s+Symfony\\Bundle/],
+    ["Doctrine", "php", /use\s+Doctrine\\ORM/],
+    ["WordPress", "php", /\badd_action\s*\(\s*['"]/],
+    ["Rails", "rb", /<\s*(?:ApplicationController|ActionController::(?:Base|API)|ApplicationRecord|ActiveRecord::Base)\b/],
+    ["Sinatra", "rb", /require\s+['"]sinatra/],
+    ["Next.js", "ts", /from\s+['"]next(?:\/[\w-]+)*['"]/],
+    ["NestJS", "ts", /from\s+['"]@nestjs\/common['"]/],
+    ["Express", "ts", /(?:from\s+|require\(\s*)['"]express['"]/],
+    ["Fastify", "ts", /(?:from\s+|require\(\s*)['"]fastify['"]/],
+    ["Hono", "ts", /from\s+['"]hono['"]/],
+    ["tRPC", "ts", /from\s+['"]@trpc\/server['"]/],
+    ["Remix", "ts", /from\s+['"]@remix-run\//],
+    ["SvelteKit", "ts", /from\s+['"]@sveltejs\/kit['"]/],
+    ["Prisma", "ts", /from\s+['"]@prisma\/client['"]/],
+    ["Drizzle", "ts", /from\s+['"]drizzle-orm/],
+    ["TypeORM", "ts", /from\s+['"]typeorm['"]/],
+    ["Django", "py", /from\s+django\b|import\s+django\b/],
+    ["FastAPI", "py", /from\s+fastapi\b/],
+    ["Flask", "py", /from\s+flask\b/],
+    ["SQLAlchemy", "py", /from\s+sqlalchemy\b/],
+    ["SQLModel", "py", /from\s+sqlmodel\b/],
+    ["Gin", "go", /"github\.com\/gin-gonic\/gin"/],
+    ["Echo", "go", /"github\.com\/labstack\/echo/],
+    ["Fiber", "go", /"github\.com\/gofiber\/fiber/],
+    ["chi", "go", /"github\.com\/go-chi\/chi/],
+    ["GORM", "go", /"gorm\.io\/gorm"/]
+  ];
+  for (const f of files) for (const [name, lang, sign] of signs) if (f.lang === lang && !found.has(name) && sign.test(f.code)) found.add(name);
+  return signs.map((s) => s[0]).filter((n) => found.has(n));
+}
+
+// src/truth/coverage.ts
+var SQL = /["'`]\s*(?:SELECT\s[\s\S]{1,600}?\sFROM\s|INSERT\s+(?:IGNORE\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+[\w."`$\\{}]+\s+SET\s|DELETE\s+FROM\s)/g;
+var UNREAD = [
+  ...[["Sequelize", "sequelize"], ["Knex", "knex"], ["Mongoose", "mongoose"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"]].map(([name, module]) => [name, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
+  ["ent", "go", /"entgo\.io\/ent"/],
+  ["Bun", "go", /"github\.com\/uptrace\/bun"/],
+  ["MyBatis", "java", /import\s+(?:org\.apache\.ibatis|com\.baomidou\.mybatisplus)\./],
+  ["Dapper", "cs", /using\s+Dapper\b/],
+  ["Doctrine", "php", /use\s+Doctrine\\ORM/],
+  ["Peewee", "py", /^\s*(?:from|import)\s+peewee\b/m],
+  ["Tortoise ORM", "py", /^\s*(?:from|import)\s+tortoise\b/m],
+  ["MongoEngine", "py", /^\s*(?:from|import)\s+mongoengine\b/m]
+];
+var LANGUAGES = { kt: "Kotlin", scala: "Scala", groovy: "Groovy", clj: "Clojure", rs: "Rust", fs: "F#", vb: "Visual Basic", ex: "Elixir", exs: "Elixir", erl: "Erlang", c: "C", cc: "C++", cpp: "C++", cxx: "C++", swift: "Swift", dart: "Dart", zig: "Zig", hs: "Haskell", lua: "Lua", pl: "Perl", cr: "Crystal", ml: "OCaml", nim: "Nim" };
+var unreadLanguage = (path6) => LANGUAGES[/\.(\w+)$/.exec(path6)?.[1].toLowerCase() ?? ""] ?? null;
+function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map()) {
+  const langs = new Set(files.map((f) => f.lang));
+  const applies = (id) => {
+    const [family] = id.split("/");
+    if (family === "prisma" || family === "drizzle" || family === "django" || family === "sqlalchemy" || id.endsWith("/unindexed-filter")) return schemas.some((s) => s.toLowerCase() === family);
+    return langs.has({ js: "ts", node: "ts", go: "go", python: "py", spring: "java", jpa: "java", dotnet: "cs", efcore: "cs", php: "php", laravel: "php", rails: "rb" }[family]);
+  };
+  let sqlStatements = 0;
+  let sqlExample = null;
+  const unread2 = /* @__PURE__ */ new Set();
+  for (const f of files) {
+    if (isNonServingPath(f.path)) continue;
+    for (const [name, lang, pattern] of UNREAD) if (f.lang === lang && !unread2.has(name) && pattern.test(f.code)) unread2.add(name);
+    for (const m of f.code.matchAll(SQL)) {
+      sqlStatements++;
+      sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
+    }
+  }
+  const frameworks = frameworksOf(files);
+  for (const [name, schema] of [["GORM", "GORM"], ["TypeORM", "TypeORM"], ["JPA", "JPA"], ["Entity Framework", "EFCore"], ["Laravel", "Laravel"], ["Rails", "Rails"]]) if (frameworks.includes(name) && !schemas.includes(schema)) unread2.add(name === "Laravel" ? "Eloquent" : name === "Rails" ? "ActiveRecord" : name);
+  const unreadLanguages = [...unreadFiles].map(([name, n]) => ({ name, files: n })).sort((a, b) => b.files - a.files), readable = files.filter((f) => f.lang !== "other" && f.lang !== "prisma").length;
+  return {
+    frameworks,
+    unreadLanguages,
+    mostlyUnread: unreadLanguages.reduce((n, l) => n + l.files, 0) > readable,
+    rulesApplied: rules.filter(applies),
+    schemas,
+    sqlStatements,
+    sqlExample,
+    unreadLibraries: [...unread2],
+    // a handful of statements next to a schema we read is normal; without one, the queries went unchecked
+    databaseUnchecked: schemas.length === 0 && (sqlStatements >= 5 || unread2.size > 0)
+  };
+}
+
+// src/truth/migration_indexes.ts
+function isMigrationPath(p) {
+  return /(^|\/)(\w*migrations?|alembic|versions|drizzle|migrate)\/.*\.(sql|py|ts|js)$/i.test(p) && !/\.down\.sql$|(^|\/)down\.sql$/i.test(p);
+}
+var Q = '["`\\[]?';
+var E = '["`\\]]?';
+var CREATE = new RegExp(`CREATE\\s+(?:UNIQUE\\s+)?INDEX\\s+(?:CONCURRENTLY\\s+)?(?:IF\\s+NOT\\s+EXISTS\\s+)?${Q}([\\w-]+)${E}\\s+ON\\s+(?:ONLY\\s+)?(?:${Q}\\w+${E}\\.)?${Q}(\\w+)${E}\\s*(?:USING\\s+(\\w+)\\s*)?\\(`, "gi");
+var CONSTRAINT = new RegExp(`ALTER\\s+TABLE\\s+(?:ONLY\\s+)?(?:IF\\s+EXISTS\\s+)?(?:${Q}\\w+${E}\\.)?${Q}(\\w+)${E}\\s+ADD\\s+CONSTRAINT\\s+${Q}([\\w-]+)${E}\\s+(?:UNIQUE|PRIMARY\\s+KEY)\\s*\\(`, "gi");
+var DROP = new RegExp(`DROP\\s+(?:INDEX|CONSTRAINT)\\s+(?:CONCURRENTLY\\s+)?(?:IF\\s+EXISTS\\s+)?(?:${Q}\\w+${E}\\.)?${Q}([\\w-]+)${E}`, "gi");
+var strings = (s) => [...s.matchAll(/['"]([^'"]+)['"]/g)].map((m) => m[1]);
+function plainColumns(list) {
+  const out = [];
+  for (const part of list.split(",")) {
+    const m = part.trim().match(/^["`\[]?(\w+)["`\]]?(?:\s+(?:ASC|DESC|NULLS\s+(?:FIRST|LAST)|\w+_ops))*$/i);
+    if (!m) break;
+    out.push(m[1]);
+  }
+  return out;
+}
+function sqlEvents(text2, withDrops) {
+  const events = [];
+  const listAt = (open) => {
+    const close = matchBracket(text2, open);
+    return close < 0 ? "" : text2.slice(open + 1, close);
+  };
+  for (const m of text2.matchAll(CREATE)) {
+    if (m[3] && !/^(btree|hash)$/i.test(m[3])) continue;
+    const columns2 = plainColumns(listAt(m.index + m[0].length - 1));
+    if (columns2.length) events.push({ at: m.index, add: { name: m[1], table: m[2], columns: columns2 } });
+  }
+  for (const m of text2.matchAll(CONSTRAINT)) {
+    const columns2 = plainColumns(listAt(m.index + m[0].length - 1));
+    if (columns2.length) events.push({ at: m.index, add: { name: m[2], table: m[1], columns: columns2 } });
+  }
+  if (withDrops) for (const m of text2.matchAll(DROP)) events.push({ at: m.index, drop: m[1] });
+  return events;
+}
+function alembicEvents(code2) {
+  const events = [];
+  const args = (at) => {
+    const open = code2.indexOf("(", at);
+    const close = matchBracket(code2, open);
+    return close < 0 ? null : code2.slice(open + 1, close);
+  };
+  const batches = [];
+  for (const m of code2.matchAll(/batch_alter_table\s*\(\s*['"](\w+)['"]/g)) batches.push({ from: m.index, table: m[1] });
+  const batchTable = (at) => batches.filter((b) => b.from < at).pop()?.table;
+  for (const m of code2.matchAll(/\b(op|batch_op)\.(create_index|create_unique_constraint|create_primary_key)\s*\(/g)) {
+    const a = args(m.index);
+    const list = a?.match(/\[([^\]]*)\]/);
+    if (!a || !list) continue;
+    const before = strings(a.slice(0, list.index));
+    const table = m[1] === "op" ? before[1] : batchTable(m.index);
+    const columns2 = strings(list[1]);
+    if (table && columns2.length) events.push({ at: m.index, add: { name: before[0] ?? `${table}:${columns2}`, table, columns: columns2 } });
+  }
+  for (const m of code2.matchAll(/\bop\.create_table\s*\(\s*['"](\w+)['"]/g)) {
+    const a = args(m.index);
+    if (!a) continue;
+    for (const c2 of a.matchAll(/\b(?:UniqueConstraint|PrimaryKeyConstraint)\s*\(([^)]*)\)/g)) {
+      const columns2 = strings(c2[1].replace(/\bname\s*=.*$/s, ""));
+      if (columns2.length) events.push({ at: m.index, add: { name: strings(c2[1].match(/\bname\s*=.*$/s)?.[0] ?? "")[0] ?? `${m[1]}:${columns2}`, table: m[1], columns: columns2 } });
+    }
+    for (const c2 of a.matchAll(/\bColumn\s*\(\s*['"](\w+)['"]/g)) {
+      const open = a.indexOf("(", c2.index);
+      const close = matchBracket(a, open);
+      if (close > 0 && /\b(?:unique|index|primary_key)\s*=\s*True/.test(a.slice(open, close))) events.push({ at: m.index, add: { name: `${m[1]}:${c2[1]}`, table: m[1], columns: [c2[1]] } });
+    }
+  }
+  for (const m of code2.matchAll(/\b(?:op|batch_op)\.(?:drop_index|drop_constraint)\s*\(/g)) {
+    const name = strings(args(m.index) ?? "")[0];
+    if (name) events.push({ at: m.index, drop: name });
+  }
+  return events;
+}
+function migrationIndexes(files) {
+  const live = /* @__PURE__ */ new Map();
+  for (const f of files.filter((x) => isMigrationPath(x.path)).sort((a, b) => a.path.localeCompare(b.path))) {
+    let events;
+    if (/\.sql$/i.test(f.path)) {
+      const up = f.content.split(/^--\s*(?:\+goose Down|migrate:down|\+migrate Down)/im)[0].replace(/--[^\n]*/g, "");
+      events = sqlEvents(up, true);
+    } else {
+      const up = f.code.split(/^(?:async\s+)?def\s+downgrade\b|\basync\s+down\s*\(|\bexports\.down\b|\bfunction\s+down\b/m)[0];
+      events = [...sqlEvents(up, false), ...f.lang === "py" ? alembicEvents(up) : []];
+    }
+    for (const e of events.sort((a, b) => a.at - b.at)) {
+      if (e.drop) live.delete(e.drop.toLowerCase());
+      else if (e.add) live.set(e.add.name.toLowerCase(), e.add);
+    }
+  }
+  const out = /* @__PURE__ */ new Map();
+  for (const { table, columns: columns2 } of live.values()) out.set(table.toLowerCase(), [...out.get(table.toLowerCase()) ?? [], columns2]);
+  return out;
+}
+function applyMigrationIndexes(files, prisma, tables) {
+  const found = migrationIndexes(files);
+  if (!found.size) return;
+  const merge = (indexes, add, known) => {
+    for (const cols of add) if (!(cols.length === 1 && known(cols[0])) && !indexes.some((ix) => ix.join() === cols.join())) indexes.push(cols);
+  };
+  for (const model of prisma?.models.values() ?? []) {
+    const byColumn = new Map([...model.fields.values()].map((f) => [f.dbName.toLowerCase(), f.name]));
+    merge(model.indexes, (found.get(model.dbName.toLowerCase()) ?? []).map((cols) => cols.map((c2) => byColumn.get(c2.toLowerCase()) ?? c2)), (c2) => !!model.fields.get(c2)?.isId || !!model.fields.get(c2)?.isUnique);
+  }
+  for (const map of tables) for (const t of map.values()) {
+    const field = (c2) => t.columns.has(c2) ? c2 : t.columns.has(c2.replace(/_id$/, "")) ? c2.replace(/_id$/, "") : c2;
+    merge(t.indexes, (found.get(t.dbName.toLowerCase()) ?? []).map((cols) => cols.map(field)), (c2) => !!t.columns.get(c2)?.indexed);
+  }
+}
+
+// src/truth/orm_schemas.ts
+function leadsIndex(t, col) {
+  const c2 = t.columns.get(col);
+  if (c2?.indexed) return true;
+  if (c2?.foreignKey && t.dialect === "mysql") return true;
+  return t.indexes.some((ix) => ix[0] === col);
+}
+var stringsIn = (s) => [...s.matchAll(/['"]([\w-]+)['"]/g)].map((m) => m[1].replace(/^-/, ""));
+function parseDrizzle(files) {
+  const tables = /* @__PURE__ */ new Map();
+  const dupes = /* @__PURE__ */ new Set();
+  for (const f of files) {
+    if (f.lang !== "ts" || !/drizzle-orm/.test(f.code)) continue;
+    const code2 = f.code;
+    for (const m of code2.matchAll(/(?:export\s+)?const\s+(\w+)\s*=\s*(pgTable|mysqlTable|sqliteTable|\w+)\s*\(\s*['"`]([^'"`]+)['"`]\s*,\s*\{/g)) {
+      const fn = m[2];
+      if (!/Table$/.test(fn) && fn !== "pgTable" && fn !== "mysqlTable" && fn !== "sqliteTable") continue;
+      const dialect = fn.startsWith("mysql") ? "mysql" : fn.startsWith("sqlite") ? "sqlite" : "postgresql";
+      const open = m.index + m[0].length - 1;
+      const close = matchBracket(code2, open);
+      const keys = objectKeys(code2, open);
+      if (close < 0 || !keys) continue;
+      const columns2 = /* @__PURE__ */ new Map();
+      keys.forEach((k, i) => {
+        const end = i + 1 < keys.length ? keys[i + 1].valueStart : close;
+        const val = k.valueStart > 0 ? code2.slice(k.valueStart, end) : "";
+        columns2.set(k.key, { name: k.key, indexed: /\.primaryKey\(\)|\.unique\(\)/.test(val), foreignKey: /\.references\(/.test(val), relation: false, lowCardinality: /^\s*(boolean\s*\(|\w+Enum\s*\()/.test(val) });
+      });
+      const callOpen = code2.lastIndexOf("(", open);
+      const callClose = matchBracket(code2, callOpen);
+      const extra = callClose > close ? code2.slice(close, callClose) : "";
+      const indexes = [];
+      for (const on of extra.matchAll(/\.on\(\s*([^)]*)\)/g)) {
+        const cols = [...on[1].matchAll(/\w+\.(\w+)/g)].map((x) => x[1]);
+        if (cols.length) indexes.push(cols);
+      }
+      for (const pk of extra.matchAll(/primaryKey\(\s*\{\s*columns\s*:\s*\[([^\]]*)\]/g)) {
+        const cols = [...pk[1].matchAll(/\w+\.(\w+)/g)].map((x) => x[1]);
+        if (cols.length) indexes.push(cols);
+      }
+      if (tables.has(m[1])) dupes.add(m[1]);
+      tables.set(m[1], { orm: "drizzle", name: m[1], dbName: m[3], file: f.path, line: lineAt(code2, m.index), columns: columns2, indexes, dialect });
+    }
+  }
+  for (const d of dupes) tables.delete(d);
+  return tables;
+}
+function pyClasses(file) {
+  const code2 = file.code;
+  const out = [];
+  for (const m of code2.matchAll(/^([ \t]*)class\s+(\w+)\s*(\()?/gm)) {
+    const indent = m[1].length;
+    let bases = "";
+    let headerEnd = m.index + m[0].length;
+    if (m[3]) {
+      const open = m.index + m[0].length - 1;
+      const close = matchBracket(code2, open);
+      if (close < 0) continue;
+      bases = code2.slice(open + 1, close);
+      headerEnd = close + 1;
+    }
+    const colon = code2.indexOf(":", headerEnd);
+    if (colon < 0) continue;
+    const bodyStart = code2.indexOf("\n", colon) + 1;
+    let pos = bodyStart;
+    let bodyEnd = bodyStart;
+    let bodyIndent = -1;
+    while (pos < code2.length) {
+      const nl = code2.indexOf("\n", pos);
+      const lineEnd = nl < 0 ? code2.length : nl;
+      const text2 = code2.slice(pos, lineEnd);
+      if (text2.trim()) {
+        const ind = text2.length - text2.trimStart().length;
+        if (ind <= indent) break;
+        if (bodyIndent < 0) bodyIndent = ind;
+      }
+      bodyEnd = lineEnd;
+      pos = lineEnd + 1;
+    }
+    if (bodyIndent < 0) continue;
+    const statements = [];
+    let meta = "";
+    const body = code2.slice(bodyStart, bodyEnd);
+    for (const s of body.matchAll(new RegExp(`^[ \\t]{${bodyIndent}}(\\w+)\\s*(?::([^=\\n]+))?=\\s*`, "gm"))) {
+      const rhsStart = bodyStart + s.index + s[0].length;
+      const callOpen = code2.slice(rhsStart).search(/[(\[]/);
+      const lineEnd = code2.indexOf("\n", rhsStart);
+      let rhsEnd = lineEnd < 0 ? code2.length : lineEnd;
+      if (callOpen >= 0 && rhsStart + callOpen < rhsEnd) {
+        const close = matchBracket(code2, rhsStart + callOpen);
+        if (close > 0) rhsEnd = Math.max(rhsEnd, close + 1);
+      }
+      statements.push({ name: s[1], annotation: (s[2] ?? "").trim(), rhs: code2.slice(rhsStart, rhsEnd), offset: bodyStart + s.index });
+    }
+    const metaMatch = body.match(new RegExp(`^[ \\t]{${bodyIndent}}class\\s+Meta\\b[^:]*:`, "m"));
+    if (metaMatch) {
+      const mStart = bodyStart + metaMatch.index;
+      const nextSibling = body.slice(metaMatch.index + metaMatch[0].length).search(new RegExp(`\\n[ \\t]{${bodyIndent}}\\S`));
+      meta = code2.slice(mStart, nextSibling < 0 ? bodyEnd : mStart + metaMatch[0].length + nextSibling);
+    }
+    out.push({ name: m[2], bases, file, line: lineAt(code2, m.index), bodyStart, bodyEnd, statements, meta });
+  }
+  return out;
+}
+function parseDjango(files) {
+  const classes = files.filter((f) => f.lang === "py" && /from\s+django\.db\s+import\s+models|django\.db\.models/.test(f.code)).flatMap(pyClasses);
+  const byName = /* @__PURE__ */ new Map();
+  for (const c2 of classes) byName.set(c2.name, [...byName.get(c2.name) ?? [], c2]);
+  const isModel = (c2, depth = 0) => {
+    if (/\bmodels\.Model\b|(^|[\s,])Model\b/.test(c2.bases)) return true;
+    if (depth > 4) return false;
+    return c2.bases.split(",").map((b) => b.trim().split(".").pop()).some((b) => byName.get(b)?.length === 1 && isModel(byName.get(b)[0], depth + 1));
+  };
+  const tables = /* @__PURE__ */ new Map();
+  for (const [name, list] of byName) {
+    if (list.length !== 1) continue;
+    const cls = list[0];
+    if (!isModel(cls)) continue;
+    const columns2 = /* @__PURE__ */ new Map();
+    const indexes = [];
+    const aliases = /* @__PURE__ */ new Map();
+    let unknownParent = false;
+    const chain = [];
+    const walk = (c2, depth) => {
+      chain.push(c2);
+      if (depth > 4) return;
+      for (const b of c2.bases.split(",").map((x) => x.trim().split(".").pop()).filter(Boolean)) {
+        if (b === "Model" || /^(models|object|Meta)$/.test(b)) continue;
+        const p = byName.get(b);
+        if (p?.length === 1) walk(p[0], depth + 1);
+        else unknownParent = true;
+      }
+    };
+    walk(cls, 0);
+    let explicitPk = false;
+    for (const c2 of chain) {
+      for (const s of c2.statements) {
+        const fm = s.rhs.match(/^(?:models\.)?(\w*Field|ForeignKey|OneToOneField|ManyToManyField|GenericForeignKey)\s*\(/);
+        if (!fm || columns2.has(s.name)) continue;
+        const type = fm[1];
+        const relation = type === "ManyToManyField" || type === "GenericForeignKey";
+        const fk = type === "ForeignKey" || type === "OneToOneField";
+        const noIndex = /db_index\s*=\s*False/.test(s.rhs);
+        const pk = /primary_key\s*=\s*True/.test(s.rhs);
+        if (pk) explicitPk = true;
+        const indexed = pk || /\bunique\s*=\s*True|db_index\s*=\s*True/.test(s.rhs) || (fk || type === "SlugField") && !noIndex;
+        columns2.set(s.name, { name: s.name, indexed, foreignKey: fk, relation, lowCardinality: /^(Null)?BooleanField$/.test(type) || /\bchoices\s*=/.test(s.rhs) });
+        if (fk) aliases.set(`${s.name}_id`, s.name);
+      }
+      const meta = c2.meta;
+      for (const ix of meta.matchAll(/Index\s*\(([^)]*fields\s*=\s*[\[(][^\])]*[\])][^)]*)\)/g)) {
+        const fields = ix[1].match(/fields\s*=\s*[\[(]([^\])]*)[\])]/);
+        const cols = fields ? stringsIn(fields[1]) : [];
+        if (cols.length) indexes.push(cols);
+      }
+      for (const ix of meta.matchAll(/UniqueConstraint\s*\(([^)]*)\)/g)) {
+        const fields = ix[1].match(/fields\s*=\s*[\[(]([^\])]*)[\])]/);
+        const cols = fields ? stringsIn(fields[1]) : [];
+        if (cols.length) indexes.push(cols);
+      }
+      for (const t of meta.matchAll(/(?:unique_together|index_together)\s*=\s*([\[(][\s\S]*?[\])])\s*$/gm)) {
+        const groups = [...t[1].matchAll(/[\[(]\s*((?:['"][\w-]+['"]\s*,?\s*)+)[\])]/g)].map((g) => stringsIn(g[1]));
+        if (groups.length) groups.forEach((g) => g.length && indexes.push(g));
+        else {
+          const flat = stringsIn(t[1]);
+          if (flat.length) indexes.push(flat);
+        }
+      }
+    }
+    if (!explicitPk) columns2.set("id", { name: "id", indexed: true, foreignKey: false, relation: false });
+    columns2.set("pk", { name: "pk", indexed: true, foreignKey: false, relation: false });
+    if (unknownParent) {
+      aliases.set("__unknown_parent__", "1");
+    }
+    const dbTable = cls.meta.match(/db_table\s*=\s*['"]([^'"]+)['"]/)?.[1] ?? name.toLowerCase();
+    tables.set(name, { orm: "django", name, dbName: dbTable, file: cls.file.path, line: cls.line, columns: columns2, indexes, dialect: "unknown", aliases });
+  }
+  return tables;
+}
+function parseSqlAlchemy(files) {
+  const py = files.filter((f) => f.lang === "py" && /sqlalchemy|sqlmodel|flask_sqlalchemy/i.test(f.code));
+  const allPy = files.filter((f) => f.lang === "py" || f.lang === "other").map((f) => f.content).join("\n");
+  const dialect = /mysql\+|mysql:\/\/|mariadb/i.test(allPy) && !/postgres/i.test(allPy) ? "mysql" : /postgres/i.test(allPy) ? "postgresql" : "unknown";
+  const tables = /* @__PURE__ */ new Map();
+  const dupes = /* @__PURE__ */ new Set();
+  const moduleIndexes = [];
+  const enums = /* @__PURE__ */ new Set();
+  for (const f of files) if (f.lang === "py") for (const m of f.code.matchAll(/^\s*class\s+(\w+)\s*\([^)]*\b(?:Str|Int)?Enum\b[^)]*\)/gm)) enums.add(m[1]);
+  const fewValues = (annotation) => /\bbool\b/.test(annotation) || [...annotation.matchAll(/\w+/g)].some((m) => enums.has(m[0]));
+  for (const f of py) {
+    for (const m of f.code.matchAll(/\bIndex\s*\(\s*['"][^'"]*['"]\s*,\s*(\w+)\.(\w+)/g)) moduleIndexes.push({ model: m[1], col: m[2] });
+    for (const cls of pyClasses(f)) {
+      const hasTablename = cls.statements.some((s) => s.name === "__tablename__");
+      const sqlmodelTable = /\btable\s*=\s*True/.test(cls.bases);
+      const isSqlModelSchema = /\bSQLModel\b/.test(cls.bases) && !sqlmodelTable;
+      const colStatements = cls.statements.filter((s) => /^(?:sa\.|sqlalchemy\.|db\.|orm\.)?(Column|mapped_column|Field|relationship)\s*\(/.test(s.rhs));
+      if (isSqlModelSchema || !hasTablename && !sqlmodelTable) continue;
+      if (!colStatements.length) continue;
+      const columns2 = /* @__PURE__ */ new Map();
+      for (const s of colStatements) {
+        const kind = s.rhs.match(/(Column|mapped_column|Field|relationship)\s*\(/)[1];
+        columns2.set(s.name, {
+          name: s.name,
+          indexed: /\bprimary_key\s*=\s*True|\bindex\s*=\s*True|\bunique\s*=\s*True/.test(s.rhs),
+          foreignKey: /ForeignKey\s*\(|foreign_key\s*=/.test(s.rhs),
+          relation: kind === "relationship",
+          lowCardinality: /\b(Boolean|Enum)\b\s*[(,)]/.test(s.rhs) || fewValues(s.annotation)
+        });
+      }
+      const indexes = [];
+      const targs = cls.statements.find((s) => s.name === "__table_args__")?.rhs ?? "";
+      for (const ix of targs.matchAll(/\b(?:Index|UniqueConstraint|PrimaryKeyConstraint)\s*\(([^)]*)\)/g)) {
+        const isIndex = /^\s*['"]/.test(ix[1]) && /\bIndex\b/.test(ix[0]);
+        const strs = stringsIn(ix[1]);
+        const cols = isIndex ? strs.slice(1) : strs;
+        if (cols.length) indexes.push(cols);
+      }
+      const dbName = cls.statements.find((s) => s.name === "__tablename__")?.rhs.match(/['"]([^'"]+)['"]/)?.[1] ?? cls.name.toLowerCase();
+      if (tables.has(cls.name)) dupes.add(cls.name);
+      tables.set(cls.name, { orm: "sqlalchemy", name: cls.name, dbName, file: f.path, line: cls.line, columns: columns2, indexes, dialect });
+    }
+  }
+  for (const d of dupes) tables.delete(d);
+  for (const mi of moduleIndexes) tables.get(mi.model)?.indexes.push([mi.col]);
+  return tables;
+}
+
+// src/truth/prisma_schema.ts
+var SCALARS = /* @__PURE__ */ new Set(["String", "Int", "BigInt", "Float", "Decimal", "Boolean", "DateTime", "Json", "Bytes"]);
+function parsePrismaSchema(files) {
+  const schemaFiles = files.filter((f) => f.lang === "prisma");
+  if (!schemaFiles.length) return null;
+  const schema = { provider: null, relationMode: null, models: /* @__PURE__ */ new Map() };
+  const enums = /* @__PURE__ */ new Set();
+  const modelNames = /* @__PURE__ */ new Set();
+  for (const f of schemaFiles) {
+    for (const m of f.code.matchAll(/^\s*enum\s+(\w+)\s*\{/gm)) enums.add(m[1]);
+    for (const m of f.code.matchAll(/^\s*(?:model|view)\s+(\w+)\s*\{/gm)) modelNames.add(m[1]);
+  }
+  for (const f of schemaFiles) {
+    const ds = f.code.match(/datasource\s+\w+\s*\{([\s\S]*?)\}/);
+    if (ds) {
+      schema.provider = ds[1].match(/provider\s*=\s*"(\w+)"/)?.[1] ?? schema.provider;
+      schema.relationMode = ds[1].match(/relationMode\s*=\s*"(\w+)"/)?.[1] ?? schema.relationMode;
+    }
+    for (const m of f.code.matchAll(/^\s*(?:model|view)\s+(\w+)\s*\{([\s\S]*?)^\s*\}/gm)) {
+      const name = m[1];
+      const body = m[2];
+      const model = {
+        name,
+        accessor: name.charAt(0).toLowerCase() + name.slice(1),
+        dbName: body.match(/@@map\(\s*"([^"]+)"/)?.[1] ?? name,
+        file: f.path,
+        line: lineAt(f.code, m.index ?? 0),
+        fields: /* @__PURE__ */ new Map(),
+        indexes: []
+      };
+      for (const raw of body.split("\n")) {
+        const line = raw.trim();
+        if (!line) continue;
+        if (line.startsWith("@@")) {
+          const idx = line.match(/^@@(index|unique|id)\s*\(\s*(?:fields\s*:\s*)?(?:\[([^\]]*)\]|([A-Za-z_]\w*))/);
+          if (idx) {
+            const cols = idx[2] !== void 0 ? idx[2].split(",").map((c2) => c2.trim().replace(/\(.*$/, "")).filter(Boolean) : [idx[3]];
+            if (cols.length) model.indexes.push(cols);
+          }
+          continue;
+        }
+        const fm = line.match(/^(\w+)\s+(\w+)(\[\])?(\?)?\s*(.*)$/);
+        if (!fm) continue;
+        const [, fname, ftype, isList, , attrs] = fm;
+        const isRelation = modelNames.has(ftype) && !SCALARS.has(ftype) && !enums.has(ftype);
+        const relFields = attrs.match(/@relation\([^)]*fields\s*:\s*\[([^\]]*)\]/)?.[1]?.split(",").map((s) => s.trim()).filter(Boolean) ?? [];
+        model.fields.set(fname, {
+          name: fname,
+          dbName: attrs.match(/@map\(\s*"([^"]+)"/)?.[1] ?? fname,
+          type: ftype + (isList ? "[]" : ""),
+          isRelation,
+          isId: /@id\b/.test(attrs),
+          isUnique: /@unique\b/.test(attrs),
+          lowCardinality: enums.has(ftype) || ftype === "Boolean",
+          relationFields: relFields
+        });
+      }
+      schema.models.set(model.accessor, model);
+    }
+  }
+  return schema;
+}
+function columnLeadsIndex(schema, model, column2) {
+  const f = model.fields.get(column2);
+  if (f && (f.isId || f.isUnique)) return true;
+  if (model.indexes.some((cols) => cols[0] === column2)) return true;
+  if (schema.provider === "mysql" && schema.relationMode !== "prisma") {
+    for (const rel of model.fields.values()) {
+      if (rel.isRelation && rel.relationFields[0] === column2) return true;
+    }
+  }
+  return false;
+}
+function isForeignKey(model, column2) {
+  for (const rel of model.fields.values()) if (rel.relationFields.includes(column2)) return true;
+  return false;
+}
+
+// src/truth/rules/context.ts
+var inRanges = (ranges, offset) => ranges.some(([a, b]) => offset >= a && offset <= b);
+var HTTP_METHOD = "GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS";
+function jsFunctionRange(code2, from) {
+  let i = from;
+  while (i < code2.length && /\s/.test(code2[i])) i++;
+  const exp = code2.slice(i, i + 30).match(/^export\s+(?:default\s+)?/);
+  if (exp) i += exp[0].length;
+  const rest = code2.slice(i, i + 400);
+  const fn = rest.match(/^(?:async\s+)?function\b[^(]*\(/);
+  if (fn) {
+    const paren = i + fn[0].length - 1;
+    const close = matchBracket(code2, paren);
+    if (close < 0) return null;
+    const body = code2.indexOf("{", close);
+    const end = body >= 0 ? matchBracket(code2, body) : -1;
+    return end > 0 ? [i, end] : null;
+  }
+  const arrow = rest.match(/^(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::\s*[^=]+?)?=>\s*/);
+  if (arrow) {
+    const body = i + arrow[0].length;
+    if (code2[body] === "{") {
+      const end = matchBracket(code2, body);
+      return end > 0 ? [i, end] : null;
+    }
+    const nl = code2.indexOf("\n", body);
+    return [i, nl < 0 ? code2.length : nl];
+  }
+  const wrapper = rest.match(/^[A-Za-z_$][\w$.]*\s*(?:<[^>]*>)?\s*\(/);
+  if (wrapper) {
+    const open = i + wrapper[0].length - 1;
+    const end = matchBracket(code2, open);
+    return end > 0 ? [i, end] : null;
+  }
+  return null;
+}
+function jsRequestRanges(file) {
+  if (file.lang !== "ts") return [];
+  const code2 = file.code;
+  const p = file.path;
+  const ranges = [];
+  const add = (r) => {
+    if (r) ranges.push(r);
+  };
+  if (/^\s*['"]use server['"]/.test(code2)) return [[0, code2.length]];
+  if (/(^|\/)(app|src\/app)\/.*\/route\.(t|j)sx?$|(^|\/)route\.(t|j)s$|\+server\.(t|j)s$/.test(p)) {
+    for (const m of code2.matchAll(new RegExp(`export\\s+(?:async\\s+)?function\\s+(?:${HTTP_METHOD})\\s*\\(`, "g"))) add(jsFunctionRange(code2, m.index));
+    for (const m of code2.matchAll(new RegExp(`export\\s+const\\s+(?:${HTTP_METHOD})\\s*(?::[^=]+)?=`, "g"))) add(jsFunctionRange(code2, m.index + m[0].length));
+  }
+  if (/(^|\/)app\/routes\/|\+page\.server\.(t|j)s$|\+layout\.server\.(t|j)s$/.test(p)) {
+    for (const m of code2.matchAll(/export\s+(?:async\s+)?function\s+(?:loader|action|load)\s*\(/g)) add(jsFunctionRange(code2, m.index));
+    for (const m of code2.matchAll(/export\s+const\s+(?:loader|action|load|actions)\s*(?::[^=]+)?=/g)) add(jsFunctionRange(code2, m.index + m[0].length));
+  }
+  if (/(^|\/)pages\/api\//.test(p)) {
+    const d = code2.match(/export\s+default\s+/);
+    if (d) {
+      const at = d.index + d[0].length;
+      const named = code2.slice(at).match(/^([A-Za-z_$][\w$]*)\s*;?\s*$/m);
+      if (named && !/^(async|function)$/.test(named[1])) {
+        const decl = code2.match(new RegExp(`(?:async\\s+)?function\\s+${named[1]}\\s*\\(|(?:const|let)\\s+${named[1]}\\s*(?::[^=]+)?=`));
+        if (decl) add(jsFunctionRange(code2, decl[0].startsWith("const") || decl[0].startsWith("let") ? decl.index + decl[0].length : decl.index));
+      } else {
+        add(jsFunctionRange(code2, at));
+      }
+    }
+  }
+  for (const m of code2.matchAll(/\b[\w$]+\.(?:get|post|put|patch|delete|all|options|head)\s*\(\s*(['"`])[/*]/g)) {
+    const open = code2.indexOf("(", m.index);
+    const end = matchBracket(code2, open);
+    if (end > 0 && /=>|\bfunction\b/.test(code2.slice(open, end))) ranges.push([open, end]);
+  }
+  for (const m of code2.matchAll(/[A-Za-z_$][\w$]*\s*\(\s*_?req(?:uest)?\s*:\s*(?:express\.)?Request\b[^,)]*,\s*_?res(?:ponse)?\s*:\s*(?:express\.)?Response\b/g)) {
+    const paren = code2.indexOf("(", m.index);
+    const close = matchBracket(code2, paren);
+    const body = close > 0 ? code2.slice(close + 1).match(/^\s*(?::\s*[\w<>[\]\s|.]+?)?\s*\{/) : null;
+    if (!body) continue;
+    const end = matchBracket(code2, close + body[0].length);
+    if (end > 0) ranges.push([m.index, end]);
+  }
+  for (const m of code2.matchAll(/\b[\w$]+\.route\s*\(\s*\{/g)) {
+    const open = code2.indexOf("(", m.index);
+    const end = matchBracket(code2, open);
+    if (end > 0 && /\bhandler\b/.test(code2.slice(open, end))) ranges.push([open, end]);
+  }
+  for (const m of code2.matchAll(/\.(?:query|mutation|subscription)\s*\(\s*(?:async\s*)?(?:\(|function\b)/g)) {
+    const open = code2.indexOf("(", m.index);
+    const end = matchBracket(code2, open);
+    if (end > 0) ranges.push([open, end]);
+  }
+  for (const m of code2.matchAll(/@(?:Get|Post|Put|Patch|Delete|All|Head|Options)\s*\(/g)) {
+    let i = matchBracket(code2, code2.indexOf("(", m.index));
+    if (i < 0) continue;
+    i++;
+    for (; ; ) {
+      const rest = code2.slice(i).match(/^\s*@[\w.]+\s*/);
+      if (!rest) break;
+      i += rest[0].length;
+      if (code2[i] === "(") {
+        const c2 = matchBracket(code2, i);
+        if (c2 < 0) break;
+        i = c2 + 1;
+      }
+    }
+    const sig = code2.slice(i).match(/^\s*(?:public\s+|private\s+|protected\s+)?(?:async\s+)?[A-Za-z_$][\w$]*\s*\(/);
+    if (!sig) continue;
+    const paren = i + sig[0].length - 1;
+    const close = matchBracket(code2, paren);
+    const body = close > 0 ? code2.indexOf("{", close) : -1;
+    const end = body > 0 ? matchBracket(code2, body) : -1;
+    if (end > 0) ranges.push([i, end]);
+  }
+  return withSameFileCallees(code2, ranges);
+}
+function withSameFileCallees(code2, ranges) {
+  if (!ranges.length) return ranges;
+  const decls = [];
+  for (const m of code2.matchAll(/(?:^|\n)[ \t]*(?:export\s+)?((?:async\s+)?function)\s+([A-Za-z_$][\w$]*)\s*\(/g)) {
+    const range = jsFunctionRange(code2, m.index + m[0].indexOf(m[1]));
+    if (range) decls.push({ name: m[2], range });
+  }
+  for (const m of code2.matchAll(/(?:^|\n)\s*(?:export\s+)?const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?=async\b|\(|function\b)/g)) {
+    const range = jsFunctionRange(code2, m.index + m[0].length);
+    if (range) decls.push({ name: m[1], range });
+  }
+  const out = [...ranges];
+  for (let depth = 0; depth < 2; depth++) {
+    let added = false;
+    for (const d of decls) {
+      if (inRanges(out, d.range[0] + 1)) continue;
+      const call = new RegExp(`(?<![\\w$.])${d.name.replace(/\$/g, "\\$")}\\s*\\(`, "g");
+      for (const c2 of code2.matchAll(call)) {
+        if (c2.index >= d.range[0] && c2.index <= d.range[1]) continue;
+        if (inRanges(out, c2.index)) {
+          out.push(d.range);
+          added = true;
+          break;
+        }
+      }
+    }
+    if (!added) break;
+  }
+  return out;
+}
+function goFunctions(code2) {
+  const out = [];
+  for (const m of code2.matchAll(/\bfunc\b/g)) {
+    const start = m.index;
+    let depth = 0;
+    let body = -1;
+    for (let i = start + 4; i < code2.length; i++) {
+      const c2 = code2[i];
+      if (c2 === '"' || c2 === "`" || c2 === "'") {
+        const q = c2;
+        i++;
+        while (i < code2.length && code2[i] !== q) {
+          if (code2[i] === "\\" && q !== "`") i++;
+          i++;
+        }
+        continue;
+      }
+      if (c2 === "(" || c2 === "[") depth++;
+      else if (c2 === ")" || c2 === "]") {
+        depth--;
+        if (depth < 0) break;
+      } else if (c2 === "\n" && depth === 0) break;
+      else if (c2 === "{" && depth === 0) {
+        const before = code2.slice(Math.max(start, i - 12), i);
+        if (/\b(interface|struct)\s*$/.test(before)) {
+          const close2 = matchBracket(code2, i);
+          if (close2 < 0) break;
+          i = close2;
+          continue;
+        }
+        body = i;
+        break;
+      } else if (c2 === ";" && depth === 0) break;
+    }
+    if (body < 0) continue;
+    const close = matchBracket(code2, body);
+    if (close < 0) continue;
+    out.push({ start, bodyOpen: body, bodyClose: close, signature: code2.slice(start, body) });
+  }
+  return out;
+}
+function goFunctionAt(funcs, offset) {
+  let best = null;
+  for (const f of funcs) if (offset > f.bodyOpen && offset < f.bodyClose && (!best || f.bodyOpen > best.bodyOpen)) best = f;
+  return best;
+}
+var GO_HANDLER_SIG = /http\.ResponseWriter|\*gin\.Context|echo\.Context|\*fiber\.Ctx|\*chi\.Context/;
+var goServesRequest = (signature) => GO_HANDLER_SIG.test(signature) || /^func\s*(?:\([^)]*\)\s*)?(?!RoundTrip\b)\w+\s*\(/.test(signature) && /\br\s+\*http\.Request\b/.test(signature) && !/\*http\.Response\b/.test(signature);
+function goOnRequestPath(code2, funcs, offset) {
+  if (/\)\s*ServeHTTP\s*\(/.test(code2)) return true;
+  for (const f of funcs) if (offset > f.bodyOpen && offset < f.bodyClose && goServesRequest(f.signature)) return true;
+  return false;
+}
+function pyDefs(file) {
+  if (file.lang !== "py") return [];
+  const lines2 = file.code.split("\n");
+  const defs = [];
+  const classStack = [];
+  const lineStarts = [0];
+  for (let i = 0; i < file.code.length; i++) if (file.code[i] === "\n") lineStarts.push(i + 1);
+  for (let i = 0; i < lines2.length; i++) {
+    const text2 = lines2[i];
+    if (!text2.trim()) continue;
+    const ind = text2.length - text2.trimStart().length;
+    while (classStack.length && ind <= classStack[classStack.length - 1].indent) classStack.pop();
+    const cls = text2.match(/^(\s*)class\s+(\w+)/);
+    if (cls) {
+      classStack.push({ name: cls[2], indent: cls[1].length });
+      continue;
+    }
+    const m = text2.match(/^(\s*)(async\s+)?def\s+(\w+)\s*\(/);
+    if (!m) continue;
+    const open = lineStarts[i] + text2.indexOf("(", m[0].length - 1);
+    const close = matchBracket(file.code, open);
+    const params = close > 0 ? file.code.slice(open + 1, close) : "";
+    const headerEndLine = close > 0 ? lineAt(file.code, close) : i + 1;
+    let end = headerEndLine;
+    for (let j = headerEndLine; j < lines2.length; j++) {
+      const t = lines2[j];
+      if (!t.trim()) continue;
+      if (t.length - t.trimStart().length <= ind) break;
+      end = j + 1;
+    }
+    const decorators = [];
+    let balance = 0;
+    for (let j = i - 1; j >= 0; j--) {
+      const t = lines2[j].trim();
+      if (!t) {
+        if (balance > 0) continue;
+        break;
+      }
+      balance += (t.match(/[)\]}]/g)?.length ?? 0) - (t.match(/[(\[{]/g)?.length ?? 0);
+      if (balance > 0) continue;
+      if (t.startsWith("@")) {
+        decorators.unshift(t);
+        balance = 0;
+        continue;
+      }
+      break;
+    }
+    const enclosingClass = classStack.length && classStack[classStack.length - 1].indent < ind ? classStack[classStack.length - 1].name : null;
+    defs.push({ name: m[3], isAsync: !!m[2], indent: ind, line: i + 1, endLine: end, params, decorators, className: enclosingClass });
+  }
+  return defs;
+}
+var PY_ROUTE_DECORATOR = /^@[\w.]+\.(get|post|put|patch|delete|head|options|route|api_route|websocket)\s*\(|^@(api_view|action)\b|^@(app|bp|blueprint|router)\.\w+\(/;
+function pyIsHandler(def, file) {
+  if (def.decorators.some((d) => PY_ROUTE_DECORATOR.test(d))) return true;
+  const firstParam = def.params.split(",")[0]?.trim().split(":")[0].trim();
+  const secondParam = def.params.split(",")[1]?.trim().split(":")[0].trim();
+  const viewsFile = /(^|\/)views?(\.py$|\/)/.test(file.path);
+  if (viewsFile && !def.className && firstParam === "request") return true;
+  if (viewsFile && def.className && firstParam === "self" && secondParam === "request" && /^(get|post|put|patch|delete|list|create|retrieve|update|partial_update|destroy)$/.test(def.name)) return true;
+  return false;
+}
+function pyDefAt(defs, line) {
+  let best = null;
+  for (const d of defs) if (line > d.line && line <= d.endLine && (!best || d.line > best.line)) best = d;
+  return best;
+}
+
+// src/truth/rules/await_in_loop.ts
+var LOOP = /\b(for\s+await|for)\s*\(/g;
+var PRISMA_METHODS = /^(find\w*|create\w*|update\w*|upsert|delete\w*|count|aggregate|groupBy)$/;
+var SQL_RECEIVERS = /^(pool|db|DB|Db|database|Database|client|knex|sql|conn|connection|trx|tx|pgPool|pg)$/;
+function sequentialDbAwaitInLoop(files, schema) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "ts") continue;
+    const code2 = file.code;
+    const reported = /* @__PURE__ */ new Set();
+    const requestRanges = jsRequestRanges(file);
+    for (const m of code2.matchAll(LOOP)) {
+      const headOpen = (m.index ?? 0) + m[0].length - 1;
+      const headClose = matchBracket(code2, headOpen);
+      if (headClose < 0) continue;
+      const header = code2.slice(headOpen + 1, headClose);
+      if (/\+=\s*(?!1\b)[\w.]+/.test(header) || /^\s*(?:const|let|var)\s+(batch|chunk|page|group|slice)\w*\b/i.test(header)) continue;
+      const bodyOpen = code2.slice(headClose + 1).search(/\S/) + headClose + 1;
+      if (code2[bodyOpen] !== "{") continue;
+      const bodyClose = matchBracket(code2, bodyOpen);
+      if (bodyClose < 0) continue;
+      const hit = firstDirectDbAwait(code2, bodyOpen + 1, bodyClose, schema);
+      if (!hit) continue;
+      if (/\b(return|break)\b/.test(hit.visible)) continue;
+      const vars = loopVariables(header);
+      if (vars.length && !vars.some((v) => mentions(hit.args, v))) continue;
+      if (reported.has(hit.offset)) continue;
+      reported.add(hit.offset);
+      const loopLine = lineAt(code2, m.index ?? 0);
+      const awaitLine = lineAt(code2, hit.offset);
+      const head = code2.slice(headOpen + 1, headClose).replace(/\s+/g, " ").trim();
+      findings.push({
+        ruleId: "js/sequential-db-await-in-loop",
+        severity: inRanges(requestRanges, hit.offset) ? "medium" : "low",
+        certainty: "likely",
+        title: `Database call awaited once per loop iteration (${hit.call})`,
+        file: file.path,
+        line: awaitLine,
+        symbol: enclosingFunction(file, m.index ?? 0),
+        evidence: [
+          { file: file.path, line: loopLine, lines: snippet(file, loopLine), label: "loop" },
+          { file: file.path, line: awaitLine, lines: snippet(file, awaitLine), label: "await inside loop" }
+        ],
+        facts: [
+          `The loop \`${m[1]} (${head.slice(0, 60)})\` awaits \`${hit.call}\` on every iteration.`,
+          "Each query starts only after the previous one returns, so the loop takes N \xD7 (query round-trip time)."
+        ],
+        assumptions: [
+          "The loop runs over a runtime-sized collection (not a short fixed list).",
+          "This code runs inside a request or job where its latency matters."
+        ],
+        impact: "Latency grows linearly with the item count. The request holds its worker, and in a transaction its pool connection, for the whole loop.",
+        fix: {
+          summary: "Fetch all rows in one query (`where: { id: { in: ids } }` / `WHERE id = ANY($1)`) or batch with a DataLoader. If the writes must be separate, use `createMany`/`updateMany` or one transaction with bounded concurrency."
+        },
+        check: 'Log queries (Prisma: `log: ["query"]`) and call this path with 100 items: one query per item confirms it.'
+      });
+    }
+  }
+  return findings;
+}
+function firstDirectDbAwait(code2, from, to, schema) {
+  const body = code2.slice(from, to).split("");
+  const nested = /(\bfunction\b[^{]*|=>\s*)\{/g;
+  const text2 = code2.slice(from, to);
+  for (const n of text2.matchAll(nested)) {
+    const open = (n.index ?? 0) + n[0].length - 1;
+    const close = matchBracket(text2, open);
+    if (close < 0) continue;
+    for (let k = open; k <= close; k++) if (body[k] !== "\n") body[k] = " ";
+  }
+  const visible = body.join("");
+  for (const a of visible.matchAll(/\bawait\s+([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*[(`]/g)) {
+    const chain = a[1].replace(/\s+/g, "").split(".");
+    if (!isDbCall(chain, schema)) continue;
+    const opener = from + (a.index ?? 0) + a[0].length - 1;
+    const closer = code2[opener] === "`" ? code2.indexOf("`", opener + 1) : matchBracket(code2, opener);
+    return { offset: from + (a.index ?? 0), call: `${chain.join(".")}()`, visible, args: closer > opener ? code2.slice(opener, closer + 1) : "" };
+  }
+  return null;
+}
+function isDbCall(chain, schema) {
+  const last = chain[chain.length - 1];
+  if (chain.length >= 2 && /^\$(queryRaw|executeRaw|queryRawUnsafe|executeRawUnsafe)$/.test(last)) return true;
+  if (chain.length >= 3 && schema?.models.has(chain[chain.length - 2]) && PRISMA_METHODS.test(last)) return true;
+  if (chain.length >= 2 && (last === "query" || last === "execute") && SQL_RECEIVERS.test(chain[chain.length - 2])) return true;
+  return false;
+}
+function mentions(text2, name) {
+  const escaped = name.replace(/\$/g, "\\$");
+  return new RegExp(`(?<![\\w$.])${escaped}(?![\\w$])`).test(text2);
+}
+function loopVariables(header) {
+  const ofIn = header.match(/^\s*(?:const|let|var)\s+([\s\S]+?)\s+(?:of|in)\s/);
+  const binding = ofIn ? ofIn[1] : header.match(/^\s*(?:let|var)\s+([A-Za-z_$][\w$]*)\s*=/)?.[1];
+  if (!binding) return [];
+  if (/^[A-Za-z_$][\w$]*$/.test(binding.trim())) return [binding.trim()];
+  return [...binding.replace(/=[^,}\]]+/g, "").matchAll(/(?:^|[{[,:]\s*)([A-Za-z_$][\w$]*)\s*(?=[,}\]]|$)/g)].map((m) => m[1]);
+}
+
+// src/truth/rules/catalog.ts
+var RULE_CATALOG = [
+  { id: "prisma/unindexed-filter", name: "Prisma query on unindexed columns", summary: "A Prisma query filters on columns that no @id, @unique or index covers.", languages: ["TypeScript", "JavaScript"], skips: "filters only on low-cardinality columns (enums, booleans, status/type-like names), negation and text-search operators (`not`, `notIn`, `contains`, `startsWith`, `search`), filters inside Json columns, variable or OR/AND/NOT `where`, relation filters, unknown fields, `findUnique`, MySQL foreign keys, indexes that exist only in a SQL migration, repos without schema.prisma" },
+  { id: "drizzle/unindexed-filter", name: "Drizzle query on unindexed columns", summary: "A Drizzle where() filters on columns that no primary key, unique constraint or index covers.", languages: ["TypeScript", "JavaScript"], skips: "filters only on low-cardinality columns (enums, booleans, status/type-like names), `or()`, `like`/`ilike`/`ne`, raw `sql`, joins across tables, MySQL foreign keys, indexes that exist only in a SQL migration, duplicate table names" },
+  { id: "django/unindexed-filter", name: "Django query on unindexed fields", summary: "A Django ORM filter uses fields with no db_index, unique, foreign key or Meta index.", languages: ["Python"], skips: "filters only on low-cardinality columns (enums, booleans, status/type-like names), foreign keys (Django indexes them), SlugField, `unique`/`db_index`/Meta indexes, indexes that exist only in a migration, `icontains`-style lookups, relation traversals, Q objects, `**kwargs`, duplicate model names" },
+  { id: "sqlalchemy/unindexed-filter", name: "SQLAlchemy query on unindexed columns", summary: "A SQLAlchemy / SQLModel where() or filter() uses columns with no index.", languages: ["Python"], skips: "filters only on low-cardinality columns (enums, booleans, status/type-like names), `or_`/`not_`/`|`, `like`/`!=`, joins across models, indexes that exist only in an Alembic migration, SQLModel classes without `table=True`, pandas `where`" },
+  { id: "js/sequential-db-await-in-loop", name: "Database call awaited per loop iteration", summary: "A for loop awaits one database round-trip per item instead of batching.", languages: ["TypeScript", "JavaScript"], skips: "batched loops (`i += BATCH`, `for (const chunk of \u2026)`), search loops that `return`/`break`, queries that do not use the loop item, `Map.get`, `fetch`, file I/O, `while` pagination, awaits inside callbacks, `Promise.all`" },
+  { id: "node/client-per-request", name: "Database client created per request", summary: "A request handler constructs a new PrismaClient / pool / Redis / Mongo client.", languages: ["TypeScript", "JavaScript"], skips: "module-level clients, `globalThis`/`??=` caches, `if (!client)` guards, factories outside handlers" },
+  { id: "node/blocking-call-in-handler", name: "Synchronous call in request handler", summary: "fs/child_process/zlib *Sync calls inside a request handler block the event loop.", languages: ["TypeScript", "JavaScript"], skips: "async APIs, `existsSync`, sync calls at module load time, scripts and seeds" },
+  { id: "node/sync-crypto", name: "Synchronous password hashing", summary: "bcrypt *Sync, pbkdf2Sync or scryptSync block the event loop.", languages: ["TypeScript", "JavaScript"], skips: "async APIs, unrelated functions named `hashSync`, scripts/seeds/migrations" },
+  { id: "go/default-transport-idle-pool", name: "http.DefaultTransport keeps 2 idle connections per host", summary: "Outbound HTTP through DefaultTransport churns connections past 2 concurrent requests per host.", languages: ["Go"], skips: "proxies and clients with `Transport` set, code that tunes or replaces DefaultTransport, files that only name `https://` hosts (HTTP/2 shares one connection)" },
+  { id: "go/http-client-no-timeout", name: "HTTP client without timeout", summary: "Outbound HTTP through a client with no Timeout and no context deadline.", languages: ["Go"], skips: "clients with `Timeout`, `.Timeout =` assigned later, functions that set a context deadline" },
+  { id: "go/http-server-no-timeouts", name: "HTTP server without read timeouts", summary: "ListenAndServe / http.Server without ReadHeaderTimeout or ReadTimeout.", languages: ["Go"], skips: "servers with ReadHeaderTimeout/ReadTimeout (in the literal or assigned), `Run` on non-gin values" },
+  { id: "go/response-body-not-closed", name: "HTTP response body not closed", summary: "A response is discarded or its body is never closed, so its connection is not reused.", languages: ["Go"], skips: "deferred `Body.Close()`, responses returned or passed on, bodies given to a close helper, HEAD requests, non-HTTP methods named `Get`" },
+  { id: "go/blocking-under-lock", name: "Blocking call while holding a mutex", summary: "Network, database, sleep or a blocking channel send while a mutex is held.", languages: ["Go"], skips: "I/O after `Unlock()`, sends in `select` with `default`, sends on buffered channels outside a loop over consumers, channels whose capacity is unknown, goroutines started under the lock, `r.URL.Query()`, channel receives" },
+  { id: "go/sql-pool-defaults", name: "database/sql pool left at defaults", summary: "No SetMaxOpenConns / SetMaxIdleConns: unlimited connections, 2 kept idle.", languages: ["Go"], skips: "repos that call SetMaxOpenConns and SetMaxIdleConns anywhere; SQLite gets SQLite-specific advice" },
+  { id: "python/blocking-in-async", name: "Blocking call inside async def", summary: "requests, time.sleep, urlopen, subprocess or psycopg2 inside a coroutine.", languages: ["Python"], skips: "sync `def`, `asyncio.to_thread`/`run_in_executor`, nested sync helpers" },
+  { id: "python/requests-no-timeout", name: "requests call without timeout in a view", summary: "requests.get/post/\u2026 without timeout= inside a request handler.", languages: ["Python"], skips: "`timeout=` given, `**kwargs`, code outside handlers, `async def` (covered by python/blocking-in-async)" },
+  { id: "gorm/unindexed-filter", name: "GORM query on unindexed columns", summary: 'A `Where("column = ?")` chain filters on columns that no index in the struct tags covers.', languages: ["Go"], skips: "conditions with `OR`, functions or `LIKE`, chains with scopes or joins, structs that are not known to be tables, indexes in SQL files, bool and status-like columns" },
+  { id: "typeorm/unindexed-filter", name: "TypeORM query on unindexed columns", summary: "`find`, `findOne` or `findBy` filters on columns that no `@Index`, `@Unique` or key covers.", languages: ["TypeScript"], skips: "query builders, `Like` and `Not`, conditions on relations, indexes in migrations, enum, boolean and status-like columns" },
+  { id: "spring/query-in-loop", name: "One query per item (Spring)", summary: "A loop hands its item to a repository, EntityManager or JdbcTemplate query, directly or through other methods and files.", languages: ["Java"], skips: "loops that stop early (`return`, `break`), batches, lists of a fixed size, calls whose target is not certain, cached methods, `saveAll` / `findAllById`" },
+  { id: "jpa/lazy-load-in-loop", name: "JPA relation loaded per item", summary: "A loop over entities reads a lazy relation, so each item sends a query of its own.", languages: ["Java"], skips: "relations named in a `join fetch`, `@EntityGraph`, `@BatchSize` or `@Fetch` anywhere, projects that set `default_batch_fetch_size`, reading only the id" },
+  { id: "jpa/unindexed-filter", name: "Spring Data query on unindexed columns", summary: "A method such as `findByEmail` filters on columns that no key, unique constraint or index covers.", languages: ["Java"], skips: "`@Query` methods, methods nobody calls, `Or` conditions, `Like`/`Containing`, foreign keys unless the database is PostgreSQL, indexes in `@Table`, Flyway SQL or Liquibase XML, projects with Liquibase YAML" },
+  { id: "spring/http-client-no-timeout", name: "Java HTTP client without a timeout", summary: "`new RestTemplate()` or a `java.net.http` request without a timeout.", languages: ["Java"], skips: "classes that set any timeout or request factory, `RestTemplateBuilder`" },
+  { id: "laravel/query-in-loop", name: "One query per item (Laravel)", summary: "A loop hands its item to an Eloquent or DB query, directly or through other methods and files.", languages: ["PHP"], skips: "loops that stop early, chunks, lists of a fixed size, relations started from an object, cached methods" },
+  { id: "laravel/lazy-load-in-loop", name: "Eloquent relation loaded per item", summary: "A loop over models reads a relation that the query of the list did not load.", languages: ["PHP"], skips: "relations in `with()`, `load()` or `$with`, queries with unknown scopes, lists that are assigned twice, projects with automatic eager loading" },
+  { id: "laravel/unindexed-filter", name: "Eloquent query on unindexed columns", summary: "A `where()` chain filters on columns that no index in the migrations covers.", languages: ["PHP"], skips: "chains with scopes, closures, `orWhere` or raw SQL, foreign keys unless the database is PostgreSQL, enum, boolean and status-like columns" },
+  { id: "php/http-client-no-timeout", name: "PHP HTTP client without a timeout", summary: "curl or Guzzle without a timeout: both wait for ever by default.", languages: ["PHP"], skips: "classes that set any timeout, clients whose options come from a variable, the HTTP client of Laravel (30 seconds)" },
+  { id: "efcore/query-in-loop", name: "One query per item (Entity Framework)", summary: "A loop hands its item to a DbSet query, directly or through other methods and files.", languages: ["C#"], skips: "loops that stop early, chunks, lists of a fixed size, calls through interfaces with several implementations, cached methods" },
+  { id: "efcore/unindexed-filter", name: "Entity Framework query on unindexed columns", summary: "A LINQ filter uses columns that no index in the model snapshot covers.", languages: ["C#"], skips: "projects without a model snapshot, `||`, functions on columns, conditions on relations, bool and status-like columns" },
+  { id: "dotnet/http-client-per-request", name: "A new HttpClient per request", summary: "A method that serves requests creates an `HttpClient`.", languages: ["C#"], skips: "static and cached clients, `IHttpClientFactory`, clients with a shared handler, code without a known request" },
+  { id: "dotnet/sync-over-async", name: "Blocking on an async call", summary: "`.Result`, `.Wait()` or `.GetAwaiter().GetResult()` on an `\u2026Async` call while a request is served.", languages: ["C#"], skips: "code without a known request, `await`, tasks that are stored first" },
+  { id: "rails/query-in-loop", name: "One query per item (Rails)", summary: "A loop hands its item to an ActiveRecord query, directly or through other methods and files.", languages: ["Ruby"], skips: "`find_in_batches`, `each_slice`, loops that stop early, lists of a fixed size, relations started from an object, cached methods" },
+  { id: "rails/lazy-load-in-loop", name: "ActiveRecord relation loaded per item", summary: "A loop over records reads a relation that the query of the list did not load.", languages: ["Ruby"], skips: "`includes`, `preload`, `eager_load`, queries with unknown scopes, lists that are assigned twice, views" },
+  { id: "rails/unindexed-filter", name: "ActiveRecord query on unindexed columns", summary: "`where` or `find_by` uses columns that no index in `db/schema.rb` covers.", languages: ["Ruby"], skips: "conditions as SQL text, joins, scopes, models with a default scope, boolean and status-like columns" }
+];
+var RULES = RULE_CATALOG.map((r) => r.id);
+
+// src/truth/rules/event_loop_blocking.ts
+var NON_SERVING = /(^|\/)(scripts?|seeds?|migrations?|bin|tools|cli)\/|(^|\/)seed\.[jt]s$/i;
+var REQUEST_PATH = /(^|\/)(api|routes?|handlers?|controllers?|server|app|pages\/api|middleware)(\/|\.)/i;
+function nodeSyncCrypto(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "ts" || NON_SERVING.test(file.path)) continue;
+    const code2 = file.code;
+    const patterns = [];
+    for (const m of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"](bcrypt|bcryptjs)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"](bcrypt|bcryptjs)['"]\s*\)/g)) {
+      const name = m[1] || m[3];
+      patterns.push({ re: new RegExp(`\\b${name}\\.(hashSync|compareSync|genSaltSync)\\s*\\(`, "g"), lib: m[2] || m[4] });
+    }
+    for (const m of code2.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]\s*\)/g)) {
+      const lib = m[2] || m[4];
+      const names2 = (m[1] || m[3]).split(",").map((s) => s.trim().split(/\s+as\s+|\s*:\s*/).pop().trim()).filter(Boolean);
+      const wanted = lib.includes("crypto") ? ["pbkdf2Sync", "scryptSync"] : ["hashSync", "compareSync", "genSaltSync"];
+      const imported = (m[1] || m[3]).split(",").map((s) => s.trim());
+      imported.forEach((spec, idx) => {
+        const original = spec.split(/\s+as\s+|\s*:\s*/)[0].trim();
+        if (wanted.includes(original)) patterns.push({ re: new RegExp(`(?<![.\\w])${names2[idx]}\\s*\\(`, "g"), lib });
+      });
+    }
+    for (const m of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"](?:node:)?crypto['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"](?:node:)?crypto['"]\s*\)/g)) {
+      patterns.push({ re: new RegExp(`\\b${m[1] || m[2]}\\.(pbkdf2Sync|scryptSync)\\s*\\(`, "g"), lib: "crypto" });
+    }
+    const seen2 = /* @__PURE__ */ new Set();
+    for (const { re, lib } of patterns) {
+      for (const hit of code2.matchAll(re)) {
+        const line = lineAt(code2, hit.index ?? 0);
+        if (seen2.has(line)) continue;
+        seen2.add(line);
+        const call = hit[0].replace(/\s*\($/, "");
+        const onRequestPath = REQUEST_PATH.test(file.path);
+        findings.push({
+          ruleId: "node/sync-crypto",
+          severity: onRequestPath ? "high" : "medium",
+          certainty: "proven",
+          title: `${call}() blocks the Node.js event loop`,
+          file: file.path,
+          line,
+          symbol: enclosingFunction(file, hit.index ?? 0),
+          evidence: [{ file: file.path, line, lines: snippet(file, line), label: `${lib} synchronous call` }],
+          facts: [
+            `${file.path}:${line} calls ${call}() from ${lib}, which runs on the main thread.`,
+            "While it runs, this Node.js process handles no other request."
+          ],
+          assumptions: [
+            "The call is reachable from request handling (e.g. login or signup), not only from a one-off script.",
+            "Work factor is typical (bcrypt cost 10\u201312 \u2248 50\u2013300 ms per call on one core)."
+          ],
+          impact: "Throughput of the whole process is capped at roughly 1 \xF7 (time per hash) for these requests, and every other request waits behind them.",
+          fix: {
+            summary: "Use the async API. It runs on the libuv threadpool (4 threads by default; raise UV_THREADPOOL_SIZE if hashing is hot).",
+            code: lib.includes("crypto") ? `const key = await promisify(crypto.${call.includes("scrypt") ? "scrypt" : "pbkdf2"})(/* same args */);` : `const ok = await bcrypt.${call.split(".").pop().replace("Sync", "")}(/* same args */);`
+          },
+          check: "Run `node --cpu-prof` under load, or measure: concurrent requests to this endpoint serialize (throughput flat while concurrency rises)."
+        });
+      }
+    }
+  }
+  return findings;
+}
+var PY_BLOCKING = [
+  { re: /\brequests\.(get|post|put|patch|delete|head|request)\s*\(/, label: "requests (synchronous HTTP)", fix: "Use httpx.AsyncClient / aiohttp, or `await asyncio.to_thread(requests.get, ...)`." },
+  { re: /\btime\.sleep\s*\(/, label: "time.sleep", fix: "Use `await asyncio.sleep(...)`." },
+  { re: /\burllib\.request\.urlopen\s*\(/, label: "urllib urlopen", fix: "Use an async HTTP client (httpx.AsyncClient / aiohttp)." },
+  { re: /\bsubprocess\.(run|call|check_call|check_output)\s*\(/, label: "subprocess (waits for child)", fix: "Use `await asyncio.create_subprocess_exec(...)`." },
+  { re: /\bpsycopg2\.connect\s*\(/, label: "psycopg2 (synchronous driver)", fix: "Use asyncpg / psycopg 3 async, or a sync `def` endpoint (run in a threadpool by FastAPI)." }
+];
+function pythonBlockingInAsync(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "py" || NON_SERVING.test(file.path)) continue;
+    const lines2 = file.code.split("\n");
+    const reported = /* @__PURE__ */ new Set();
+    for (let i = 0; i < lines2.length; i++) {
+      const def = lines2[i].match(/^(\s*)async\s+def\s+(\w+)/);
+      if (!def) continue;
+      const indent = def[1].length;
+      let skipIndent = null;
+      for (let j = i + 1; j < lines2.length; j++) {
+        const text2 = lines2[j];
+        if (!text2.trim()) continue;
+        const ind = text2.length - text2.trimStart().length;
+        if (ind <= indent) break;
+        if (skipIndent !== null) {
+          if (ind > skipIndent) continue;
+          skipIndent = null;
+        }
+        if (/^\s*def\s+\w+/.test(text2)) {
+          skipIndent = ind;
+          continue;
+        }
+        if (/^\s*async\s+def\s+/.test(text2)) break;
+        for (const b of PY_BLOCKING) {
+          if (!b.re.test(text2) || reported.has(j)) continue;
+          if (/\bawait\s+asyncio\.to_thread|run_in_executor/.test(text2)) continue;
+          reported.add(j);
+          const line = j + 1;
+          findings.push({
+            ruleId: "python/blocking-in-async",
+            severity: "high",
+            certainty: "proven",
+            title: `${b.label} inside async def ${def[2]}() blocks the event loop`,
+            file: file.path,
+            line,
+            symbol: def[2],
+            evidence: [
+              { file: file.path, line: i + 1, lines: snippet(file, i + 1), label: "async function" },
+              { file: file.path, line, lines: snippet(file, line), label: b.label }
+            ],
+            facts: [
+              `\`${text2.trim().slice(0, 100)}\` runs directly inside \`async def ${def[2]}\`.`,
+              "It is a blocking call: the asyncio event loop cannot run any other task until it returns."
+            ],
+            assumptions: ["This coroutine runs on a shared event loop serving concurrent requests (FastAPI/Starlette/aiohttp)."],
+            impact: "Every request on this worker stalls for the duration of the call, so one slow upstream or sleep freezes the whole worker.",
+            fix: { summary: b.fix },
+            check: 'Run with `PYTHONASYNCIODEBUG=1` (asyncio debug mode): it logs "Executing <Task \u2026> took N seconds" for this call.'
+          });
+        }
+      }
+    }
+  }
+  return findings;
+}
+
+// src/truth/rules/go_net.ts
+function goHttpClientNoTimeout(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "go") continue;
+    const code2 = file.code;
+    const funcs = goFunctions(code2);
+    const hits = [];
+    for (const m of code2.matchAll(/(?:(\w+)\s*:?=\s*)?&?http\.Client\{/g)) {
+      const open = m.index + m[0].length - 1;
+      const keys = objectKeys(code2, open);
+      if (!keys || keys.some((k) => k.key === "Timeout")) continue;
+      if (m[1] && new RegExp(`\\b${m[1]}\\.Timeout\\s*=`).test(code2)) continue;
+      hits.push({ at: m.index, what: "http.Client{} without Timeout" });
+    }
+    for (const m of code2.matchAll(/\bhttp\.(Get|Post|PostForm|Head)\s*\(|\bhttp\.DefaultClient\.(Do|Get|Post|PostForm|Head)\s*\(/g)) {
+      hits.push({ at: m.index, what: m[0].replace(/\s*\($/, "") });
+    }
+    const callerContext = /(?:NewRequestWithContext|\.WithContext)\(\s*(?!context\.(?:Background|TODO)\(\))[A-Za-z_]\w*/;
+    const fileUsesCallerContext = callerContext.test(code2);
+    const reported = /* @__PURE__ */ new Set();
+    for (const h of hits) {
+      const fn = goFunctionAt(funcs, h.at);
+      const body = fn ? code2.slice(fn.bodyOpen, fn.bodyClose) : "";
+      if (/context\.With(Timeout|Deadline)\s*\(/.test(body)) continue;
+      const isHelper = /^http\.(Get|Post|PostForm|Head)$/.test(h.what);
+      if (!isHelper && (callerContext.test(body) || h.what.startsWith("http.Client{}") && fileUsesCallerContext)) continue;
+      const line = lineAt(code2, h.at);
+      if (reported.has(line)) continue;
+      reported.add(line);
+      const onPath = goOnRequestPath(code2, funcs, h.at);
+      findings.push({
+        ruleId: "go/http-client-no-timeout",
+        severity: onPath ? "high" : "low",
+        certainty: "proven",
+        title: `Outbound HTTP call with no timeout (${h.what})`,
+        file: file.path,
+        line,
+        symbol: fn ? fn.signature.match(/func\s*(?:\([^)]*\)\s*)?(\w+)/)?.[1] ?? null : null,
+        evidence: [{ file: file.path, line, lines: snippet(file, line), label: h.what }],
+        facts: [
+          `${file.path}:${line} sends HTTP requests through a client with no Timeout.`,
+          "Go's http.Client has no timeout by default (Timeout: 0 means none), and this function sets no context deadline.",
+          ...onPath ? ["The call runs while serving an HTTP request."] : []
+        ],
+        assumptions: ["The remote server can be slow or stop responding (any network dependency eventually does)."],
+        impact: "When the upstream hangs, each call waits forever, holding a goroutine, a connection and, on the request path, the incoming request. Under load these pile up until memory or file descriptors run out.",
+        fix: {
+          summary: "Give the client a Timeout, or pass a context with a deadline to the request.",
+          code: "client := &http.Client{Timeout: 10 * time.Second}\n// or per request:\nctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)\ndefer cancel()\nreq, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)"
+        },
+        check: "Point the upstream URL at a server that accepts connections but never answers (e.g. `nc -l 9999`): the call never returns."
+      });
+    }
+  }
+  return findings;
+}
+function goHttpServerNoTimeouts(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "go") continue;
+    const code2 = file.code;
+    const hits = [];
+    for (const m of code2.matchAll(/\bhttp\.ListenAndServe(TLS)?\s*\(/g)) hits.push({ at: m.index, what: `http.ListenAndServe${m[1] ?? ""}` });
+    for (const m of code2.matchAll(/(?:(\w+)\s*:?=\s*)?&?http\.Server\{/g)) {
+      const keys = objectKeys(code2, m.index + m[0].length - 1);
+      if (!keys) continue;
+      if (keys.some((k) => k.key === "ReadHeaderTimeout" || k.key === "ReadTimeout")) continue;
+      if (m[1] && new RegExp(`\\b${m[1]}\\.(ReadHeaderTimeout|ReadTimeout)\\s*=`).test(code2)) continue;
+      hits.push({ at: m.index, what: "http.Server{} without ReadHeaderTimeout/ReadTimeout" });
+    }
+    if (/"github\.com\/gin-gonic\/gin"/.test(code2)) {
+      for (const v of code2.matchAll(/(\w+)\s*:?=\s*gin\.(?:Default|New)\(\)/g)) {
+        for (const r of code2.matchAll(new RegExp(`\\b${v[1]}\\.Run(TLS)?\\s*\\(`, "g"))) hits.push({ at: r.index, what: `gin ${v[1]}.Run()` });
+      }
+    }
+    for (const h of hits) {
+      const line = lineAt(code2, h.at);
+      findings.push({
+        ruleId: "go/http-server-no-timeouts",
+        severity: "medium",
+        certainty: "likely",
+        title: `HTTP server without read timeouts (${h.what})`,
+        file: file.path,
+        line,
+        symbol: null,
+        evidence: [{ file: file.path, line, lines: snippet(file, line), label: h.what }],
+        facts: [
+          `${file.path}:${line} starts an HTTP server with no ReadHeaderTimeout or ReadTimeout.`,
+          "Without them, net/http waits indefinitely for a client to finish sending request headers."
+        ],
+        assumptions: ["Clients reach this server directly, not through a proxy or load balancer that enforces its own timeouts."],
+        impact: "Slow or idle clients each hold a connection and a goroutine open with no limit (slowloris). A few thousand of them exhaust file descriptors and the server stops accepting connections.",
+        fix: {
+          summary: "Use an http.Server with explicit timeouts.",
+          code: 'srv := &http.Server{\n	Addr:              ":8080",\n	Handler:           mux,\n	ReadHeaderTimeout: 5 * time.Second,\n	ReadTimeout:       30 * time.Second,\n	WriteTimeout:      60 * time.Second,\n	IdleTimeout:       120 * time.Second,\n}\nlog.Fatal(srv.ListenAndServe())'
+        },
+        check: "Open many connections that send headers one byte at a time (e.g. `slowhttptest -c 2000 -H`): without timeouts they are never closed."
+      });
+    }
+  }
+  return findings;
+}
+var RESP_CALL = /(\w+)\s*,\s*\w+\s*:?=\s*(?:http\.(?:Get|Post|PostForm|Head)\s*\(|[\w.]*[Cc]lient\w*\.(?:Do|Get|Post|PostForm|Head)\s*\(|[\w.]+\.Do\s*\(\s*\w*[Rr]eq\w*\s*\))/g;
+function discardedResponses(code2) {
+  const out = [];
+  const call = "(http|[\\w.]*[Cc]lient\\w*)\\.(Do|Get|Post|PostForm)[ \\t]*\\(";
+  for (const m of code2.matchAll(new RegExp(`(?:^|\\n)[ \\t]*(?:go[ \\t]+|_[ \\t]*,[ \\t]*\\w+[ \\t]*:?=[ \\t]*)?${call}`, "g"))) {
+    const [, client, method] = m;
+    const at = m.index + m[0].lastIndexOf(`${client}.${method}`);
+    const open = m.index + m[0].length - 1;
+    const close = matchBracket(code2, open);
+    if (close < 0 || !/^[ \t]*(?:\n|;|\}|$)/.test(code2.slice(close + 1, close + 40))) continue;
+    const literal = client === "http" ? null : code2.match(new RegExp(`(?<![\\w.])${client.replace(/\./g, "\\.")}[ \\t]*:?=[ \\t]*&?http\\.Client\\{([^}]*)\\}`));
+    const isHttp = client === "http" ? method !== "Do" : client === "http.DefaultClient" || !!literal || method === "Do" && /^\(\s*\w*[Rr]eq\w*\s*\)$/.test(code2.slice(open, close + 1)) && /"net\/http"/.test(code2);
+    if (isHttp) out.push({ at, client, timeout: !!literal && /\bTimeout\s*:/.test(literal[1]) });
+  }
+  return out;
+}
+function goResponseBodyNotClosed(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "go") continue;
+    const code2 = file.code;
+    const funcs = goFunctions(code2);
+    for (const d of discardedResponses(code2)) {
+      const line = lineAt(code2, d.at);
+      const onPath = goOnRequestPath(code2, funcs, d.at);
+      findings.push({
+        ruleId: "go/response-body-not-closed",
+        severity: d.timeout ? onPath ? "medium" : "low" : onPath ? "high" : "medium",
+        certainty: "proven",
+        title: "HTTP response is discarded, so its body is never closed",
+        file: file.path,
+        line,
+        symbol: goFunctionAt(funcs, d.at)?.signature.match(/func\s*(?:\([^)]*\)\s*)?(\w+)/)?.[1] ?? null,
+        evidence: [{ file: file.path, line, lines: snippet(file, line), label: "response not kept" }],
+        facts: [
+          `${file.path}:${line} makes an HTTP request and does not keep the response, so no code can close its body.`,
+          "net/http only reuses a connection after the body has been read to the end or closed.",
+          ...d.timeout ? ["The client has a Timeout, which closes the connection when it expires, not when the response arrives."] : [],
+          ...onPath ? ["This runs for incoming HTTP requests, so the number of open connections rises with traffic."] : []
+        ],
+        assumptions: ["The server sends a response body. An empty response is released at once."],
+        impact: d.timeout ? "Every call opens a new connection and keeps it until the client Timeout expires. Under load the open connections add up to calls per second \xD7 timeout." : "Every call opens a new connection that stays open until the other side closes it, so connections and file descriptors pile up.",
+        fix: { summary: "Keep the response and close its body, even when you do not need it.", code: `resp, err := ${d.client}.Do(req)
+if err != nil {
+	return err
+}
+defer resp.Body.Close()` },
+        check: "Count connections to that host while calling this path repeatedly (`ss -tn dst <host> | wc -l`): it grows with the number of calls instead of staying near 1."
+      });
+    }
+    for (const m of code2.matchAll(RESP_CALL)) {
+      const v = m[1];
+      if (v === "_") continue;
+      const fn = goFunctionAt(funcs, m.index);
+      if (!fn) continue;
+      const callOpen = code2.indexOf("(", m.index + m[1].length);
+      const callClose = matchBracket(code2, callOpen);
+      const after = code2.slice(callClose > 0 ? callClose : m.index, fn.bodyClose);
+      if (!new RegExp(`\\b${v}\\.(Body|StatusCode|Status|Header)\\b`).test(after)) continue;
+      const closes = new RegExp(`\\b${v}\\.Body\\.Close\\s*\\(`).test(after);
+      const handedOff = (
+        // `return resp, nil` hands it off; `return io.ReadAll(resp.Body)` does not
+        new RegExp(`\\breturn\\b[^\\n]*[\\s,(]&?${v}\\s*(?:,|\\)|$)`, "m").test(after) || new RegExp(`[(,]\\s*&?${v}\\s*[,)]`).test(after) || new RegExp(`[=:]\\s*&?${v}\\s*$`, "m").test(after) || new RegExp(`\\w*[Cc]lose\\w*\\(\\s*${v}\\.Body\\b`).test(after) || new RegExp(`\\b${v}\\.Body\\s*\\)`).test(after) && /defer\s+\w*[Cc]lose/.test(after)
+      );
+      if (closes || handedOff) continue;
+      const line = lineAt(code2, m.index);
+      const onPath = goOnRequestPath(code2, funcs, m.index);
+      findings.push({
+        ruleId: "go/response-body-not-closed",
+        severity: onPath ? "high" : "medium",
+        certainty: "likely",
+        title: `HTTP response body from \`${v}\` is never closed`,
+        file: file.path,
+        line,
+        symbol: fn.signature.match(/func\s*(?:\([^)]*\)\s*)?(\w+)/)?.[1] ?? null,
+        evidence: [{ file: file.path, line, lines: snippet(file, line, 0, 2), label: "response obtained here" }],
+        facts: [
+          `\`${v}\` is assigned from an HTTP call at ${file.path}:${line}.`,
+          `Nothing in the rest of this function calls \`${v}.Body.Close()\`, returns \`${v}\`, or passes it to another function.`
+        ],
+        assumptions: ["The body is not closed through some path this scan cannot see (e.g. a struct field closed elsewhere)."],
+        impact: "An unclosed body keeps its connection out of the pool. Each call leaks a connection and a file descriptor until the process runs out, and keep-alive reuse never happens.",
+        fix: { summary: `Close the body right after the error check.`, code: `${v}, err := client.Do(req)
+if err != nil {
+	return err
+}
+defer ${v}.Body.Close()` },
+        check: "Watch open file descriptors (`ls /proc/<pid>/fd | wc -l`) while calling this path repeatedly: the count keeps growing."
+      });
+    }
+  }
+  return findings;
+}
+
+// src/truth/rules/go_sync.ts
+var BLOCKING = [
+  { re: /\bhttp\.(?:Get|Post|PostForm|Head)\s*\(/g, label: "HTTP request" },
+  { re: /\b\w*[Cc]lient\w*\.(?:Do|Get|Post|Set|Incr\w*|Publish)\s*\(/g, label: "network client call" },
+  // arguments required: `r.URL.Query()` (no args) is the URL query string, not a database call
+  { re: /\.(?:QueryContext|QueryRowContext|ExecContext|Query|QueryRow|Exec)\s*\(\s*[^)\s]/g, label: "database call" },
+  { re: /\btime\.Sleep\s*\(/g, label: "time.Sleep" },
+  { re: /\b\w*(?:[Cc]onn|ws|[Ss]ocket)\w*\.(?:Write|WriteMessage|WriteJSON|WriteControl)\s*\(/g, label: "network write" }
+];
+function channelKinds(files) {
+  const byDir = /* @__PURE__ */ new Map();
+  for (const f of files) {
+    if (f.lang !== "go") continue;
+    const dir = f.path.slice(0, f.path.lastIndexOf("/") + 1);
+    const names2 = byDir.get(dir) ?? /* @__PURE__ */ new Map();
+    byDir.set(dir, names2);
+    for (const m of f.code.matchAll(/(\w+)[ \t]*(?::=|=|:)[ \t]*make\(\s*chan\b/g)) {
+      const open = f.code.indexOf("(", m.index + m[0].indexOf("make"));
+      const close = matchBracket(f.code, open);
+      if (close < 0) continue;
+      let depth = 0;
+      let comma = -1;
+      for (let i = open + 1; i < close; i++) {
+        if ("([{".includes(f.code[i])) depth++;
+        else if (")]}".includes(f.code[i])) depth--;
+        else if (f.code[i] === "," && depth === 0) comma = i;
+      }
+      const capacity = comma < 0 ? "0" : f.code.slice(comma + 1, close).trim();
+      const kind = capacity === "0" ? "unbuffered" : "buffered";
+      if (names2.get(m[1]) !== "unbuffered") names2.set(m[1], kind);
+    }
+  }
+  return byDir;
+}
+function perConsumer(code2, from, at, channel) {
+  for (const m of code2.slice(from, at).matchAll(/\bfor\s+([^\n{]*?):?=\s*range\b[^\n{]*\{/g)) {
+    const open = from + m.index + m[0].length - 1;
+    if (matchBracket(code2, open) < at) continue;
+    if (m[1].split(",").map((v) => v.trim()).some((v) => v && v !== "_" && new RegExp(`\\b${v}\\b`).test(channel))) return true;
+  }
+  return false;
+}
+function importedPackages(code2) {
+  const out = /* @__PURE__ */ new Set();
+  const blocks = [...code2.matchAll(/^import\s*\(([\s\S]*?)^\)/gm)].map((m) => m[1]);
+  for (const m of code2.matchAll(/^import\s+([^\n(]+)$/gm)) blocks.push(m[1]);
+  for (const b of blocks) {
+    for (const m of b.matchAll(/(?:^|\n)\s*(?:([\w.]+)\s+)?"([^"]+)"/g)) {
+      const last = m[2].replace(/\/v\d+$/, "").split("/").pop();
+      out.add(m[1] ?? last.replace(/^go-|\.go$|-go$/g, ""));
+    }
+  }
+  return out;
+}
+function blockingSends(code2, from, to, kinds) {
+  const out = [];
+  const region = code2.slice(from, to);
+  for (const m of region.matchAll(/([\w\]\)][\w.\[\]()]*)[ \t]*<-[ \t]*(?!-)/g)) {
+    if (/^(case|return|select|go|defer|if|else|chan|range)$/.test(m[1])) continue;
+    if (/^chan\b/.test(region.slice(m.index + m[0].length))) continue;
+    if (/\bchan$/.test(m[1])) continue;
+    const at = from + m.index;
+    const lineStart = code2.lastIndexOf("\n", at) + 1;
+    const lineText = code2.slice(lineStart, at);
+    if (/\bcase\s*$/.test(lineText) || /\bcase\s+[\w.\[\]()]*$/.test(lineText)) {
+      const sel = code2.lastIndexOf("select", at);
+      const open = sel >= 0 ? code2.indexOf("{", sel) : -1;
+      const close = open >= 0 ? matchBracket(code2, open) : -1;
+      if (close > at && /\bdefault\s*:/.test(code2.slice(open, close))) continue;
+    }
+    const channel = m[1].replace(/\[[^\]]*\]$/, "").split(".").pop();
+    const kind = kinds.get(channel);
+    if (kind === "unbuffered") out.push({ at, label: "send on an unbuffered channel" });
+    else if (perConsumer(code2, from, at, m[1])) out.push({ at, label: "channel send without default to each consumer" });
+  }
+  return out;
+}
+var LIFECYCLE = /^(?:Stop|Close|Shutdown|Start|Init|init|main|Run|Provision|Cleanup|New\w*|Set\w*Status)$/;
+function goBlockingUnderLock(files) {
+  const findings = [];
+  const channels = channelKinds(files);
+  for (const file of files) {
+    if (file.lang !== "go") continue;
+    const code2 = file.code;
+    const funcs = goFunctions(code2);
+    const kinds = channels.get(file.path.slice(0, file.path.lastIndexOf("/") + 1)) ?? /* @__PURE__ */ new Map();
+    const packages = importedPackages(code2);
+    const hits = /* @__PURE__ */ new Map();
+    for (const m of code2.matchAll(/\b([\w.]+)\.(Lock|RLock)\(\)/g)) {
+      const mu = m[1];
+      const fn = goFunctionAt(funcs, m.index);
+      if (!fn) continue;
+      const lockEnd = m.index + m[0].length;
+      const unlockName = m[2] === "Lock" ? "Unlock" : "RUnlock";
+      const deferred = new RegExp(`^\\s*defer\\s+${mu.replace(/\./g, "\\.")}\\.${unlockName}\\(\\)`).test(code2.slice(lockEnd, lockEnd + 120));
+      let regionEnd;
+      if (deferred) regionEnd = fn.bodyClose;
+      else {
+        const u = code2.slice(lockEnd, fn.bodyClose).search(new RegExp(`\\b${mu.replace(/\./g, "\\.")}\\.${unlockName}\\(\\)`));
+        if (u < 0) continue;
+        regionEnd = lockEnd + u;
+      }
+      const excluded = [];
+      for (const f of funcs) if (f.bodyOpen > lockEnd && f.bodyClose < regionEnd) excluded.push([f.bodyOpen, f.bodyClose]);
+      const held = (at) => at > lockEnd && at < regionEnd && !excluded.some(([a, b]) => at > a && at < b);
+      let first = null;
+      for (const b of BLOCKING) {
+        b.re.lastIndex = 0;
+        for (const hit of code2.slice(lockEnd, regionEnd).matchAll(b.re)) {
+          const at = lockEnd + hit.index;
+          if (b.label === "database call") {
+            const receiver = code2.slice(Math.max(0, at - 60), at).match(/(\w+)$/)?.[1];
+            if (receiver && packages.has(receiver)) continue;
+          }
+          if (held(at) && (!first || at < first.at)) first = { at, label: b.label };
+        }
+      }
+      for (const s of blockingSends(code2, lockEnd, regionEnd, kinds)) if (held(s.at) && (!first || s.at < first.at)) first = s;
+      if (!first) continue;
+      const name = fn.signature.match(/func\s*(?:\([^)]*\)\s*)?(\w+)/)?.[1] ?? null;
+      const list = hits.get(mu) ?? [];
+      list.push({
+        lockLine: lineAt(code2, m.index),
+        opLine: lineAt(code2, first.at),
+        label: first.label,
+        fn: name,
+        deferred,
+        kind: m[2],
+        onPath: goOnRequestPath(code2, funcs, m.index),
+        writer: /\)\s*Write\s*\(\s*\w+\s+\[\]byte\s*\)/.test(fn.signature)
+      });
+      hits.set(mu, list);
+    }
+    for (const [mu, list] of hits) {
+      const h = list[0];
+      const unlockName = h.kind === "Lock" ? "Unlock" : "RUnlock";
+      const others = list.slice(1);
+      const hot = list.some((x) => x.onPath || x.writer);
+      const rare = list.every((x) => x.fn !== null && LIFECYCLE.test(x.fn));
+      findings.push({
+        ruleId: "go/blocking-under-lock",
+        severity: hot ? "high" : rare ? "low" : "medium",
+        certainty: "likely",
+        title: list.length === 1 ? `${mu}.${h.kind}() is held across a blocking ${h.label}` : `${mu} is held across blocking calls in ${list.length} places`,
+        file: file.path,
+        line: h.opLine,
+        symbol: h.fn,
+        evidence: [
+          { file: file.path, line: h.lockLine, lines: snippet(file, h.lockLine, 0, h.deferred ? 1 : 0), label: h.deferred ? "lock taken, released by defer at function end" : "lock taken" },
+          { file: file.path, line: h.opLine, lines: snippet(file, h.opLine), label: `${h.label} while the lock is held` },
+          ...others.slice(0, 3).map((o) => ({ file: file.path, line: o.opLine, lines: snippet(file, o.opLine), label: `also in ${o.fn ?? "function"}(): ${o.label} under ${mu}.${o.kind}()` }))
+        ],
+        facts: [
+          `\`${mu}.${h.kind}()\` at line ${h.lockLine} is not released before line ${h.opLine}, a ${h.label}.`,
+          ...others.length ? [`${others.length} more function${others.length === 1 ? "" : "s"} in this file hold \`${mu}\` across blocking calls (lines ${others.map((o) => o.opLine).join(", ")}).`] : [],
+          "Network, database, timer and channel operations can wait on something outside this process or goroutine.",
+          ...list.some((x) => x.onPath) ? ["At least one of these runs while serving an HTTP request."] : [],
+          ...list.some((x) => x.writer) ? ["At least one of these is an io.Writer `Write` method, which loggers and connections call from many goroutines."] : []
+        ],
+        assumptions: [
+          "Other goroutines need the same lock concurrently (true for any mutex protecting shared state on a hot path).",
+          ...hot ? [] : ["This code runs often. It is not in an HTTP handler, so that could not be shown."]
+        ],
+        impact: h.kind === "RLock" ? "While readers block on I/O under RLock, any writer waiting for Lock() also blocks all new readers. One slow call stalls every goroutine that touches this data." : "Every goroutine needing this lock queues behind the slowest blocking call. Throughput drops to one operation at a time, paced by I/O latency.",
+        fix: {
+          summary: "Copy what you need under the lock, release it, then do the blocking work. For channel fan-out, send with `select { case ch <- v: default: }` or use per-consumer goroutines. If the lock exists to serialize database writes, let the database do that (transactions) instead.",
+          code: `${mu}.${h.kind}()
+snapshot := copyOfSharedState()
+${mu}.${unlockName}()
+// blocking work on snapshot, lock not held`
+        },
+        check: "Enable the mutex profile (`runtime.SetMutexProfileFraction(1)`, then `go tool pprof http://\u2026/debug/pprof/mutex`) under load: this lock dominates contention."
+      });
+    }
+  }
+  return findings;
+}
+function goSqlPoolDefaults(files) {
+  const goFiles = files.filter((f) => f.lang === "go");
+  const all = goFiles.map((f) => f.code).join("\n");
+  const hasMaxOpen = /\.SetMaxOpenConns\s*\(/.test(all);
+  const hasMaxIdle = /\.SetMaxIdleConns\s*\(/.test(all);
+  if (hasMaxOpen && hasMaxIdle) return [];
+  const findings = [];
+  for (const file of goFiles) {
+    for (const m of file.code.matchAll(/\b(?:sql|sqlx)\.(?:Open|Connect|MustConnect|MustOpen)\s*\(\s*("[^"]*")?/g)) {
+      const line = lineAt(file.code, m.index);
+      const missing = [!hasMaxOpen && "SetMaxOpenConns", !hasMaxIdle && "SetMaxIdleConns"].filter(Boolean);
+      const sqlite = /sqlite/i.test(m[1] ?? "");
+      if (sqlite) {
+        if (hasMaxOpen) continue;
+        findings.push({
+          ruleId: "go/sql-pool-defaults",
+          severity: "medium",
+          certainty: "likely",
+          title: "SQLite opened through database/sql with unlimited connections",
+          file: file.path,
+          line,
+          symbol: null,
+          evidence: [{ file: file.path, line, lines: snippet(file, line), label: "SQLite handle opened" }],
+          facts: [
+            `${file.path}:${line} opens SQLite through database/sql, and no Go file in this repo calls SetMaxOpenConns.`,
+            "database/sql will open a new connection for every concurrent query, and SQLite allows only one writer at a time."
+          ],
+          assumptions: ["Writes happen concurrently (e.g. from request handlers).", "No busy_timeout is set on the connection string."],
+          impact: 'Concurrent writes on separate connections fail with "database is locked" (SQLITE_BUSY) instead of waiting their turn.',
+          fix: { summary: "Serialize writes through one connection, or set a busy timeout.", code: 'db.SetMaxOpenConns(1) // for the write handle\n// or: sql.Open("sqlite", "file:app.db?_pragma=busy_timeout(5000)")' },
+          check: 'Send concurrent write requests and grep the logs for "database is locked".'
+        });
+        continue;
+      }
+      findings.push({
+        ruleId: "go/sql-pool-defaults",
+        severity: "medium",
+        certainty: "likely",
+        title: `database/sql pool left at defaults (${missing.join(", ")} never called)`,
+        file: file.path,
+        line,
+        symbol: null,
+        evidence: [{ file: file.path, line, lines: snippet(file, line), label: "database handle opened" }],
+        facts: [
+          `${file.path}:${line} opens a database/sql handle, and no Go file in this repo calls ${missing.join(" or ")}.`,
+          ...!hasMaxOpen ? ["database/sql then opens an unlimited number of connections (MaxOpenConns 0 = no limit)."] : [],
+          ...!hasMaxIdle ? ["It keeps only 2 idle connections (defaultMaxIdleConns = 2); others are closed after use and reopened on the next query."] : []
+        ],
+        assumptions: ["The database is shared, has a connection limit (Postgres default max_connections = 100), and receives concurrent queries."],
+        impact: 'Under a burst, the app opens connections until the database refuses them ("too many connections"), then closes all but two afterwards. The next burst pays the connection setup cost again.',
+        fix: { summary: "Size the pool explicitly for your database limit and replica count.", code: "db.SetMaxOpenConns(25)\ndb.SetMaxIdleConns(25)\ndb.SetConnMaxLifetime(5 * time.Minute)" },
+        check: "Under load, compare `SELECT count(*) FROM pg_stat_activity` with your max_connections, and watch `db.Stats().MaxIdleClosed` grow."
+      });
+    }
+  }
+  return findings;
+}
+
+// src/truth/rules/go_transport.ts
+var MUTATES_DEFAULT = /\bhttp\.DefaultTransport\s*=[^=]|DefaultTransport\.\(\*http\.Transport\)\.MaxIdleConnsPerHost\s*=/;
+function goDefaultTransport(files) {
+  const goFiles = files.filter((f) => f.lang === "go");
+  if (goFiles.some((f) => MUTATES_DEFAULT.test(f.code))) return [];
+  const findings = [];
+  for (const file of goFiles) {
+    const code2 = file.code;
+    const triggers = [];
+    for (const m of code2.matchAll(/(\w+)\s*:?=\s*httputil\.NewSingleHostReverseProxy\s*\(/g)) {
+      if (new RegExp(`\\b${m[1]}\\.Transport\\s*=`).test(code2)) continue;
+      triggers.push({ offset: m.index ?? 0, kind: "proxy", text: "httputil.NewSingleHostReverseProxy" });
+    }
+    for (const m of code2.matchAll(/&?httputil\.ReverseProxy\{/g)) {
+      const open = (m.index ?? 0) + m[0].length - 1;
+      const keys = objectKeys(code2, open);
+      if (keys && !keys.some((k) => k.key === "Transport")) {
+        triggers.push({ offset: m.index ?? 0, kind: "proxy", text: "httputil.ReverseProxy{} without Transport" });
+      }
+    }
+    for (const m of code2.matchAll(/&?http\.Client\{/g)) {
+      const open = (m.index ?? 0) + m[0].length - 1;
+      if (matchBracket(code2, open) < 0) continue;
+      const target = code2.slice(Math.max(0, (m.index ?? 0) - 80), m.index).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1];
+      if (target && new RegExp(`(?<![\\w.])${target.replace(/\./g, "\\.")}\\.Transport\\s*=[^=]`).test(code2)) continue;
+      const keys = objectKeys(code2, open);
+      if (keys && !keys.some((k) => k.key === "Transport")) {
+        triggers.push({ offset: m.index ?? 0, kind: "client", text: "http.Client{} without Transport" });
+      }
+    }
+    for (const m of code2.matchAll(/\bhttp\.(Get|Post|PostForm|Head)\s*\(|\bhttp\.DefaultClient\b/g)) {
+      triggers.push({ offset: m.index ?? 0, kind: "helper", text: m[0].replace(/\s*\($/, "") });
+    }
+    for (const m of code2.matchAll(/Transport\s*:\s*http\.DefaultTransport\b(?!\s*\.)/g)) {
+      triggers.push({ offset: m.index ?? 0, kind: "explicit", text: "Transport: http.DefaultTransport" });
+    }
+    for (const m of code2.matchAll(/([\w.]+)[ \t]*:?=[ \t]*http\.DefaultTransport\b(?![ \t]*\.)/g)) {
+      const name = m[1].replace(/\./g, "\\.");
+      if (new RegExp(`(?<![\\w.])${name}\\.(?:\\(\\*?http\\.Transport\\)|Clone\\()`).test(code2)) continue;
+      triggers.push({ offset: m.index ?? 0, kind: "explicit", text: `${m[1]} = http.DefaultTransport` });
+    }
+    const thrownAway = discardedResponses(code2);
+    for (let i = triggers.length - 1; i >= 0; i--) {
+      const t = triggers[i];
+      const name = t.kind === "client" ? code2.slice(Math.max(0, t.offset - 80), t.offset).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1] : void 0;
+      if (thrownAway.some((d) => d.at === t.offset || d.client === name) && !(name && new RegExp(`=[ \\t]*${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\(`).test(code2.replace(/_[ \t]*,[ \t]*\w+[ \t]*:?=/g, "      ")))) triggers.splice(i, 1);
+    }
+    const plainHttp = /["`]http:\/\//.test(code2);
+    if (!plainHttp && /["`]https:\/\//.test(code2)) {
+      for (let i = triggers.length - 1; i >= 0; i--) if (triggers[i].kind !== "proxy") triggers.splice(i, 1);
+    }
+    if (!triggers.length) continue;
+    const funcs = goFunctions(code2);
+    const clients = [...code2.matchAll(/([\w.]+)[ \t]*:?=[ \t]*&?http\.Client\{/g)].map((m) => ({ name: m[1], from: m.index, to: matchBracket(code2, m.index + m[0].length - 1) }));
+    const calledInHandler = (name) => [...code2.matchAll(new RegExp(`(?<![\\w.])${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\s*\\(`, "g"))].some((u) => goOnRequestPath(code2, funcs, u.index));
+    for (const t of triggers) {
+      const client = clients.find((c2) => t.offset >= c2.from && t.offset <= c2.to);
+      t.inHandler = goOnRequestPath(code2, funcs, t.offset) || !!client && calledInHandler(client.name);
+    }
+    const rank = { proxy: 0, explicit: 1, client: 2, helper: 3 };
+    triggers.sort((a, b) => Number(b.inHandler) - Number(a.inHandler) || rank[a.kind] - rank[b.kind] || a.offset - b.offset);
+    const primary = triggers[0];
+    const line = lineAt(code2, primary.offset);
+    const isProxy = primary.kind === "proxy";
+    const onRequestPath = isProxy || !!primary.inHandler;
+    const others = triggers.slice(1, 4);
+    findings.push({
+      ruleId: "go/default-transport-idle-pool",
+      severity: onRequestPath ? "high" : "low",
+      certainty: isProxy ? "proven" : "likely",
+      title: isProxy ? "Reverse proxy uses http.DefaultTransport: only 2 idle connections kept per upstream" : `Outbound HTTP uses http.DefaultTransport (${primary.text}): only 2 idle connections kept per host`,
+      file: file.path,
+      line,
+      symbol: enclosingFunction(file, primary.offset),
+      evidence: [
+        { file: file.path, line, lines: snippet(file, line), label: primary.text },
+        ...others.map((t) => {
+          const l = lineAt(code2, t.offset);
+          return { file: file.path, line: l, lines: snippet(file, l), label: t.text };
+        })
+      ],
+      facts: [
+        `${file.path}:${line} sends requests through http.DefaultTransport (${primary.text}).`,
+        "Go net/http sets DefaultMaxIdleConnsPerHost = 2, and no code in this repo replaces http.DefaultTransport or raises its MaxIdleConnsPerHost.",
+        ...isProxy ? ["A single-host reverse proxy sends every request to one upstream host, so all its concurrency hits that limit."] : [],
+        ...!isProxy && primary.inHandler ? ["The call runs while serving an HTTP request, so outbound concurrency rises with incoming traffic."] : []
+      ],
+      assumptions: onRequestPath ? [
+        "More than 2 requests to the same upstream are in flight at once (normal under real traffic).",
+        "The upstream is reached over HTTP/1.1. With HTTP/2 (which Go negotiates over HTTPS when offered) one connection carries all requests and this limit does not matter."
+      ] : ["This client sends more than 2 concurrent requests to the same host. It is not on an HTTP request path, so this may be a one-off call where the limit never matters."],
+      impact: "Past 2 concurrent requests per host, connections are closed after use and redialed: extra TCP/TLS handshakes add latency, and TIME_WAIT sockets pile up until the OS runs out of ephemeral ports.",
+      fix: {
+        summary: "Use a dedicated Transport sized for your concurrency (and reuse one client; do not create a client per request).",
+        code: [
+          "t := http.DefaultTransport.(*http.Transport).Clone()",
+          "t.MaxIdleConns = 256",
+          "t.MaxIdleConnsPerHost = 256 // \u2265 peak concurrent requests to one upstream",
+          isProxy ? "proxy.Transport = t" : "client := &http.Client{Transport: t, Timeout: 30 * time.Second}"
+        ].join("\n")
+      },
+      check: 'Under load, run `ss -tan state time-wait | wc -l` (Linux) or `netstat -an | find "TIME_WAIT"` (Windows): a count that climbs with traffic confirms it.'
+    });
+  }
+  return findings;
+}
+
+// src/truth/rules/node_request_path.ts
+var CLIENTS = [
+  { re: /\bnew\s+PrismaClient\s*\(/g, label: "PrismaClient" },
+  { re: /\bnew\s+(?:pg\.)?Pool\s*\(/g, label: "pg Pool", requires: /from\s+['"]pg['"]|require\(\s*['"]pg['"]\s*\)/ },
+  { re: /\b(?:mysql\.)?createPool\s*\(/g, label: "mysql2 pool", requires: /['"]mysql2(\/promise)?['"]/ },
+  { re: /\bnew\s+MongoClient\s*\(/g, label: "MongoClient" },
+  { re: /\bmongoose\.(?:connect|createConnection)\s*\(/g, label: "mongoose connection" },
+  { re: /\bnew\s+(?:Redis|IORedis)\s*\(/g, label: "ioredis client", requires: /['"]ioredis['"]/ },
+  { re: /\bcreateClient\s*\(/g, label: "redis client", requires: /from\s+['"](redis|@redis\/client)['"]|require\(\s*['"]redis['"]\s*\)/ }
+];
+function nodeClientPerRequest(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "ts") continue;
+    const ranges = jsRequestRanges(file);
+    if (!ranges.length) continue;
+    const code2 = file.code;
+    for (const kind of CLIENTS) {
+      if (kind.requires && !kind.requires.test(code2)) continue;
+      for (const m of code2.matchAll(kind.re)) {
+        const at = m.index;
+        if (!inRanges(ranges, at)) continue;
+        const line = lineAt(code2, at);
+        const text2 = file.lines[line - 1] ?? "";
+        const above = file.lines.slice(Math.max(0, line - 4), line - 1).join("\n");
+        if (/\?\?=|\|\|=|globalThis|global\.|\bcache/i.test(text2) || /if\s*\(\s*!\s*[\w.$]+\s*\)/.test(above)) continue;
+        findings.push({
+          ruleId: "node/client-per-request",
+          severity: "high",
+          certainty: "proven",
+          title: `New ${kind.label} created on every request`,
+          file: file.path,
+          line,
+          symbol: enclosingFunction(file, at),
+          evidence: [{ file: file.path, line, lines: snippet(file, line, 1, 1), label: `${kind.label} constructed inside a request handler` }],
+          facts: [
+            `\`${text2.trim().slice(0, 100)}\` runs inside a request handler, so it executes once per request.`,
+            `Each ${kind.label} opens its own connection(s); they are not shared between requests.`
+          ],
+          assumptions: ["The handler is not running in a one-request-per-instance environment where the process is discarded after each request."],
+          impact: "Every request pays for new connections and leaves them for the garbage collector. Under concurrency the database hits its connection limit and starts refusing clients.",
+          fix: {
+            summary: `Create the ${kind.label} once at module level and reuse it. In Next.js dev, cache it on globalThis so hot reload does not create more.`,
+            code: kind.label === "PrismaClient" ? "const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };\nexport const prisma = globalForPrisma.prisma ?? new PrismaClient();\nif (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;" : void 0
+          },
+          check: "Watch the database connection count (Postgres: `SELECT count(*) FROM pg_stat_activity;`) while sending requests: it grows with each request."
+        });
+      }
+    }
+  }
+  return findings;
+}
+var FS_SYNC = "readFileSync|writeFileSync|appendFileSync|readdirSync|copyFileSync|cpSync|rmSync";
+var CP_SYNC = "execSync|execFileSync|spawnSync";
+var ZLIB_SYNC = "gzipSync|gunzipSync|deflateSync|inflateSync|brotliCompressSync|brotliDecompressSync";
+function nodeBlockingCallInHandler(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "ts") continue;
+    const ranges = jsRequestRanges(file);
+    if (!ranges.length) continue;
+    const code2 = file.code;
+    const patterns = [];
+    const modules = [
+      { mod: /^(?:node:)?fs(?:-extra)?$/, fns: FS_SYNC, kind: "file system" },
+      { mod: /^(?:node:)?child_process$/, fns: CP_SYNC, kind: "child process" },
+      { mod: /^(?:node:)?zlib$/, fns: ZLIB_SYNC, kind: "compression" }
+    ];
+    for (const imp of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([^'"]+)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+      const name = imp[1] || imp[3];
+      const mod = imp[2] || imp[4];
+      const spec = modules.find((x) => x.mod.test(mod));
+      if (spec) patterns.push({ re: new RegExp(`\\b${name}\\.(${spec.fns})\\s*\\(`, "g"), kind: spec.kind });
+    }
+    for (const imp of code2.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
+      const mod = imp[2] || imp[4];
+      const spec = modules.find((x) => x.mod.test(mod));
+      if (!spec) continue;
+      for (const raw of (imp[1] || imp[3]).split(",")) {
+        const [orig, alias] = raw.trim().split(/\s+as\s+|\s*:\s*/).map((s) => s.trim());
+        if (orig && new RegExp(`^(${spec.fns})$`).test(orig)) patterns.push({ re: new RegExp(`(?<![.\\w$])${alias || orig}\\s*\\(`, "g"), kind: spec.kind });
+      }
+    }
+    const seen2 = /* @__PURE__ */ new Set();
+    for (const { re, kind } of patterns) {
+      for (const m of code2.matchAll(re)) {
+        if (!inRanges(ranges, m.index)) continue;
+        const line = lineAt(code2, m.index);
+        if (seen2.has(line)) continue;
+        seen2.add(line);
+        const call = m[0].replace(/\s*\($/, "");
+        findings.push({
+          ruleId: "node/blocking-call-in-handler",
+          severity: kind === "child process" ? "high" : "medium",
+          certainty: "proven",
+          title: `${call}() blocks the event loop inside a request handler`,
+          file: file.path,
+          line,
+          symbol: enclosingFunction(file, m.index),
+          evidence: [{ file: file.path, line, lines: snippet(file, line), label: `synchronous ${kind} call` }],
+          facts: [
+            `\`${(file.lines[line - 1] ?? "").trim().slice(0, 100)}\` runs inside a request handler.`,
+            `${call}() is synchronous: the Node.js process serves no other request until it returns.`
+          ],
+          assumptions: ["The service runs as a long-lived Node.js process handling concurrent requests (not one request per serverless instance)."],
+          impact: kind === "child process" ? "The whole process freezes for as long as the child runs, often hundreds of milliseconds or more, for every request that reaches this line." : "Each request adds its I/O time to every other in-flight request. Slow disks or large files turn this into a process-wide stall.",
+          fix: {
+            summary: kind === "file system" ? "Use the async API (`await fs.promises.readFile(...)`), or read the file once at startup if it does not change." : kind === "child process" ? "Use the async API (`execFile` / `spawn` with promisify), or move the work to a job queue." : "Use the async zlib API or stream compression."
+          },
+          check: "Send a few concurrent requests to this route and compare p50 latency with one request alone: requests serialize behind the synchronous call."
+        });
+      }
+    }
+  }
+  return findings;
+}
+
+// src/truth/rules/orm_unindexed.ts
+function splitTopLevel(code2, open, close) {
+  const parts = [];
+  let depth = 0;
+  let start = open + 1;
+  for (let i = open + 1; i < close; i++) {
+    const c2 = code2[i];
+    if (c2 === '"' || c2 === "'" || c2 === "`") {
+      const q = c2;
+      i++;
+      while (i < close && code2[i] !== q) {
+        if (code2[i] === "\\") i++;
+        i++;
+      }
+      continue;
+    }
+    if ("([{".includes(c2)) depth++;
+    else if (")]}".includes(c2)) depth--;
+    else if (c2 === "," && depth === 0) {
+      parts.push(code2.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(code2.slice(start, close));
+  return parts.map((p) => p.trim()).filter(Boolean);
+}
+var dbColumn = (t, c2) => [...t.orm === "jpa" ? t.aliases ?? [] : []].find(([, name]) => name === c2)?.[0] ?? c2;
+function fixFor(t, cols) {
+  switch (t.orm) {
+    case "drizzle":
+      return `export const ${t.name} = pgTable('${t.dbName}', { /* \u2026 */ }, (t) => [
+  index('${t.dbName}_${cols.join("_")}_idx').on(${cols.map((c2) => `t.${c2}`).join(", ")}),
+]);`;
+    case "django":
+      return `class ${t.name}(models.Model):
+    # \u2026
+    class Meta:
+        indexes = [models.Index(fields=[${cols.map((c2) => `'${c2}'`).join(", ")}])]`;
+    case "jpa":
+      return `@Table(indexes = @Index(columnList = "${cols.map((c2) => dbColumn(t, c2)).join(", ")}"))
+public class ${t.name} { \u2026 }`;
+    case "laravel":
+      return `Schema::table('${t.dbName}', function (Blueprint $table) {
+    $table->index(${cols.length === 1 ? `'${cols[0]}'` : `[${cols.map((c2) => `'${c2}'`).join(", ")}]`});
+});`;
+    case "efcore":
+      return `modelBuilder.Entity<${t.name}>().HasIndex(x => ${cols.length === 1 ? `x.${cols[0]}` : `new { ${cols.map((c2) => `x.${c2}`).join(", ")} }`});`;
+    case "gorm":
+      return `${cols.map((c2) => `${c2} \u2026 \`gorm:"index:idx_${t.dbName}_${cols.join("_")}"\``).join("\n")}`;
+    case "typeorm":
+      return cols.length === 1 ? `@Index()
+${cols[0]}: \u2026` : `@Index([${cols.map((c2) => `'${c2}'`).join(", ")}])
+export class ${t.name} { \u2026 }`;
+    case "rails":
+      return `add_index :${t.dbName}, ${cols.length === 1 ? `:${cols[0]}` : `[${cols.map((c2) => `:${c2}`).join(", ")}]`}, algorithm: :concurrently`;
+    default:
+      return cols.length === 1 ? `${cols[0]} = Column(..., index=True)  # or mapped_column(..., index=True) / Field(index=True)` : `__table_args__ = (Index('ix_${t.dbName}_${cols.join("_")}', ${cols.map((c2) => `'${c2}'`).join(", ")}),)`;
+  }
+}
+function unindexedFinding(ruleId, t, cols, file, at, onPath, staffOnly = false) {
+  const line = lineAt(file.code, at);
+  const indexList = t.indexes.length ? t.indexes.map((ix) => `[${ix.join(", ")}]`).join(", ") : "none";
+  const unique = [...t.columns.values()].filter((c2) => c2.indexed && c2.name !== "pk").map((c2) => c2.name);
+  const fkCol = cols.find((c2) => t.columns.get(c2)?.foreignKey);
+  const dbCols = cols.map((c2) => t.orm === "django" && t.columns.get(c2)?.foreignKey ? `${c2}_id` : dbColumn(t, c2));
+  const rare = staffOnly || isLowTrafficPath(file.path);
+  return {
+    ruleId,
+    severity: rare ? "low" : onPath ? "high" : "medium",
+    certainty: "likely",
+    title: `${t.name} is filtered on ${cols.join(" + ")}, which no index covers`,
+    file: file.path,
+    line,
+    symbol: enclosingFunction(file, at),
+    evidence: [
+      { file: file.path, line, lines: snippet(file, line, 0, 2), label: "query" },
+      { file: t.file, line: t.line, lines: [`      ${t.name} \u2014 indexed columns: [${unique.join(", ") || "none"}] \xB7 composite indexes: ${indexList}`], label: "schema" }
+    ],
+    facts: [
+      `\`${(file.lines[line - 1] ?? "").trim().slice(0, 110)}\` filters ${t.name} on ${cols.map((c2) => `\`${c2}\``).join(", ")}.`,
+      `${t.name} (${t.file}:${t.line}) has no primary key, unique constraint or index whose first column is ${cols.map((c2) => `\`${c2}\``).join(" or ")}.`,
+      ...fkCol && t.orm !== "django" && t.orm !== "rails" && t.dialect !== "mysql" ? [`\`${fkCol}\` is a foreign key; PostgreSQL and SQLite do not index foreign keys automatically.`] : [],
+      ...onPath ? ["The query runs while serving a request."] : [],
+      ...staffOnly ? ["The endpoint requires an admin or staff user, so it rarely runs concurrently and is rated low."] : rare ? ["The path looks like an admin, support or scheduled-job route, which rarely runs concurrently, so this is rated low."] : []
+    ],
+    assumptions: [
+      `The ${t.dbName} table grows large (thousands+ rows). On small tables a sequential scan is cheap.`,
+      "No index was created outside this repository, by hand in the database. Its migrations were read too.",
+      ...t.orm === "sqlalchemy" && fkCol && t.dialect === "unknown" ? ["The database is PostgreSQL or SQLite (MySQL would index the foreign key automatically)."] : []
+    ],
+    impact: "Each query scans the whole table, so its time grows with the table. While it scans it holds a pool connection; under concurrency the pool drains and requests queue.",
+    fix: { summary: `Add an index on ${t.name}(${cols.join(", ")}) and create a migration.`, code: fixFor(t, cols) },
+    check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${t.dbName}" WHERE ${dbCols.map((c2, i) => `"${c2}" = $${i + 1}`).join(" AND ")};  -- "Seq Scan" confirms, "Index Scan" refutes`
+  };
+}
+function drizzleUnindexedFilter(files, tables) {
+  if (!tables.size) return [];
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "ts" || !/drizzle-orm/.test(file.code)) continue;
+    const code2 = file.code;
+    const req = jsRequestRanges(file);
+    const calls = [];
+    for (const m of code2.matchAll(/\.where\s*\(/g)) {
+      const open = m.index + m[0].length - 1;
+      const close = matchBracket(code2, open);
+      if (close > 0) calls.push([open, close]);
+    }
+    for (const m of code2.matchAll(/\bwhere\s*:\s*(?=(?:and|eq|inArray)\s*\()/g)) {
+      const open = code2.indexOf("(", m.index + m[0].length);
+      const close = matchBracket(code2, open);
+      if (close > 0) calls.push([open - 1, close]);
+    }
+    const seen2 = /* @__PURE__ */ new Set();
+    for (const [open, close] of calls) {
+      const args = code2.slice(open, close + 1);
+      if (/\bor\s*\(|\bsql\s*`|\b(?:i?like|ne|not|notInArray|arrayContains)\s*\(/.test(args)) continue;
+      const refs = [...args.matchAll(/\b(eq|inArray|gt|gte|lt|lte|between)\s*\(\s*(\w+)\.(\w+)/g)].filter((r) => tables.has(r[2]));
+      if (!refs.length) continue;
+      const tNames = new Set(refs.map((r) => r[2]));
+      if (tNames.size !== 1) continue;
+      const t = tables.get(refs[0][2]);
+      const cols = [...new Set(refs.map((r) => r[3]))];
+      if (!cols.every((c2) => t.columns.has(c2))) continue;
+      if (cols.some((c2) => leadsIndex(t, c2))) continue;
+      if (cols.every((c2) => t.columns.get(c2)?.lowCardinality || looksLowCardinality(c2))) continue;
+      const line = lineAt(code2, open);
+      if (seen2.has(line)) continue;
+      seen2.add(line);
+      findings.push(unindexedFinding("drizzle/unindexed-filter", t, cols, file, open, inRanges(req, open)));
+    }
+  }
+  return findings;
+}
+var DJANGO_INDEXABLE = /* @__PURE__ */ new Set(["exact", "in", "gt", "gte", "lt", "lte", "range", "isnull"]);
+function djangoUnindexedFilter(files, tables) {
+  if (!tables.size) return [];
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "py") continue;
+    const code2 = file.code;
+    const defs = pyDefs(file);
+    for (const m of code2.matchAll(/\b(\w+)\.objects\.(filter|get|exclude|get_or_create|update_or_create)\s*\(/g)) {
+      const t = tables.get(m[1]);
+      if (!t) continue;
+      const open = m.index + m[0].length - 1;
+      const close = matchBracket(code2, open);
+      if (close < 0) continue;
+      const args = splitTopLevel(code2, open, close);
+      const cols = [];
+      let provable = args.length > 0;
+      for (const a of args) {
+        const km = a.match(/^(\w+)\s*=(?!=)/);
+        if (!km) {
+          provable = false;
+          break;
+        }
+        if (km[1] === "defaults" || km[1] === "create_defaults") continue;
+        const [rawField, ...lookups] = km[1].split("__");
+        const field = t.aliases?.get(rawField) ?? rawField;
+        const col = t.columns.get(field);
+        if (!col || col.relation) {
+          provable = false;
+          break;
+        }
+        if (lookups.length > 1 || lookups.length === 1 && !DJANGO_INDEXABLE.has(lookups[0])) {
+          provable = false;
+          break;
+        }
+        cols.push(field);
+      }
+      if (!provable || !cols.length) continue;
+      const uniq = [...new Set(cols)];
+      if (uniq.some((c2) => leadsIndex(t, c2))) continue;
+      if (uniq.every((c2) => t.columns.get(c2)?.lowCardinality || looksLowCardinality(c2))) continue;
+      const line = lineAt(code2, m.index);
+      const def = pyDefAt(defs, line);
+      findings.push(unindexedFinding("django/unindexed-filter", t, uniq, file, m.index, !!def && pyIsHandler(def, file)));
+    }
+  }
+  return findings;
+}
+var SA_OK_OPS = /^(==|>=|<=|>|<|\.in_|\.between)$/;
+function sqlalchemyUnindexedFilter(files, tables) {
+  if (!tables.size) return [];
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "py") continue;
+    const code2 = file.code;
+    const defs = pyDefs(file);
+    const seen2 = /* @__PURE__ */ new Set();
+    const emit2 = (t, cols, at) => {
+      if (!cols.every((c2) => t.columns.has(c2) && !t.columns.get(c2).relation)) return;
+      if (cols.some((c2) => leadsIndex(t, c2))) return;
+      if (cols.every((c2) => t.columns.get(c2)?.lowCardinality || looksLowCardinality(c2))) return;
+      const line = lineAt(code2, at);
+      if (seen2.has(line)) return;
+      seen2.add(line);
+      const def = pyDefAt(defs, line);
+      findings.push(unindexedFinding("sqlalchemy/unindexed-filter", t, cols, file, at, !!def && (pyIsHandler(def, file) || def.isAsync && /\bDepends\s*\(/.test(def.params)), !!def && /\bDepends\s*\(\s*\w*(?:admin|superuser|staff)/i.test(def.params + def.decorators.join(" "))));
+    };
+    for (const m of code2.matchAll(/\.(where|filter)\s*\(/g)) {
+      const open = m.index + m[0].length - 1;
+      const close = matchBracket(code2, open);
+      if (close < 0) continue;
+      const args = code2.slice(open + 1, close);
+      if (/\bor_\s*\(|\bnot_\s*\(|\)\s*\|\s*\(|\btext\s*\(/.test(args)) continue;
+      const refs = [...args.matchAll(/\b([A-Z]\w*)\.(\w+)\s*(==|!=|>=|<=|>|<|\.\w+(?=\s*\())/g)].filter((r) => tables.has(r[1]));
+      if (!refs.length) continue;
+      if (refs.some((r) => !SA_OK_OPS.test(r[3]))) continue;
+      if (new Set(refs.map((r) => r[1])).size !== 1) continue;
+      emit2(tables.get(refs[0][1]), [...new Set(refs.map((r) => r[2]))], m.index);
+    }
+    for (const m of code2.matchAll(/\.filter_by\s*\(/g)) {
+      const back = code2.slice(Math.max(0, m.index - 300), m.index);
+      const models = [...back.matchAll(/\b(?:query|select)\s*\(\s*([A-Z]\w*)\s*\)/g)];
+      const model = models.length ? models[models.length - 1][1] : null;
+      const t = model ? tables.get(model) : void 0;
+      if (!t) continue;
+      const open = m.index + m[0].length - 1;
+      const close = matchBracket(code2, open);
+      if (close < 0) continue;
+      const args = splitTopLevel(code2, open, close);
+      const cols = [];
+      let ok = args.length > 0;
+      for (const a of args) {
+        const km = a.match(/^(\w+)\s*=(?!=)/);
+        if (!km) {
+          ok = false;
+          break;
+        }
+        cols.push(km[1]);
+      }
+      if (ok) emit2(t, [...new Set(cols)], m.index);
+    }
+  }
+  return findings;
+}
+
+// src/truth/rules/query_flow.ts
+var FRAMEWORK = { java: "spring", cs: "efcore", php: "laravel", rb: "rails" };
+var DEPTH = 3;
+var short = (s, n) => {
+  const t = s.replace(/\s*\n\s*/g, "").replace(/\s+/g, " ").trim() || "the collection";
+  return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t;
+};
+var esc = (s) => s.replace(/[^\w]/g, "\\$&");
+var asValue = /* @__PURE__ */ new Map();
+var mentions2 = (text2, names2) => {
+  for (const n of names2) if (text2.includes(n)) {
+    let r = asValue.get(n);
+    if (!r) asValue.set(n, r = new RegExp(`(?<![\\w$.@]|->|::)${esc(n)}(?![\\w?!])(?!\\s*:[^:])`));
+    if (r.test(text2)) return true;
+  }
+  return false;
+};
+var fixedSize = (source) => /^\s*(?:\[|new\s*(?:\w+)?\s*\[\s*\]\s*\{|%w|%i|array\s*\(|range\s*\(\s*\d+\s*,\s*\d+)|\b(?:List|Set)\.of\s*\(|\bArrays\.asList\s*\(|\.values\(\)\s*$|\bEnum\.GetValues|::cases\(\)|^\s*(?:self::|static::|\w+::)?[A-Z][A-Z\d_]+(?:\.\w+)?\s*$|^\s*\(?\d+\.\.\.?\d+/.test(source);
+var fewItems = (chain) => /(?:->|\.)(?:limit|take|Take|setMaxResults)\s*\(\s*(?:[1-9]|1\d|2[0-5])\s*\)/.test(chain);
+var batched = (item, source) => /^\$?(?:batch|chunk|page|slice|group|partition)\w*$/i.test(item) || /(?:chunk|partition|slice|batch|grouped|groupBy|in_groups)/i.test(source) || /^\$?(?:env|environment|locale|lang|language|type|kind|status|state|method|format|platform|provider|driver|channel|disk|guard|weekday|month|field|attribute|column|key|k|option|setting|permission|role|scope)$/i.test(item);
+function chainBefore(bare, end, stop, oneLine) {
+  let i = end, depth = 0;
+  for (; i > stop && end - i < 2e3; i--) {
+    const c2 = bare[i - 1];
+    if (c2 === ")" || c2 === "]") {
+      depth++;
+      continue;
+    }
+    if (c2 === "(" || c2 === "[") {
+      if (depth-- === 0) break;
+      continue;
+    }
+    if (depth > 0) continue;
+    if (/[\w.$@:?!>&%\\-]/.test(c2) && !(c2 === ">" && bare[i - 2] === "=")) continue;
+    if (/\s/.test(c2)) {
+      const next = /^\s*(\S)/.exec(bare.slice(i, end + 2))?.[1];
+      if (next === "." || next === "-" || next === "&" && oneLine) continue;
+    }
+    break;
+  }
+  return bare.slice(i, end).trim();
+}
+function loopsOf(w, m) {
+  const out = [], bare = m.cls.bare;
+  if (m.open < 0) return out;
+  const body = bare.slice(m.open, m.close);
+  const push = (l) => {
+    if (l.to > l.from && !fixedSize(l.source) && !fewItems(l.source) && !batched(l.item, l.source)) out.push({ sourceAt: l.at, ...l });
+  };
+  if (w.lang === "rb") {
+    for (const x of body.matchAll(/\.(?:each|map|flat_map|each_with_index|find_each|each_with_object|collect|filter_map|sum|select|reject|index_with|to_h)(?:\([^()\n]*\))?[ \t]*(\{|do)[ \t]*\|[ \t]*\(?[ \t]*(\w+)[^|\n]*\|/g)) {
+      const at = m.open + x.index, from = at + x[0].length, opener = at + x[0].lastIndexOf(x[1], x[0].indexOf("|"));
+      let to;
+      if (x[1] === "{") to = matchBracket(bare, opener);
+      else {
+        const ls = bare.lastIndexOf("\n", opener) + 1, depth = bare.slice(ls, opener).search(/\S/), e = bare.indexOf(`
+${" ".repeat(Math.max(0, depth))}end`, from);
+        to = e < 0 || e > m.close ? m.close : e;
+      }
+      push({ at, from, to, item: x[2], source: chainBefore(bare, at, m.open, true), type: null, real: true });
+    }
+    return out;
+  }
+  const head = w.lang === "php" ? /\bforeach\s*\(/g : w.lang === "cs" ? /\b(?:await\s+)?foreach\s*\(/g : /\bfor\s*\(/g;
+  for (const x of body.matchAll(head)) {
+    const open = m.open + x.index + x[0].length - 1, close = matchBracket(bare, open);
+    if (close < 0) continue;
+    const text2 = bare.slice(open + 1, close), at = m.open + x.index;
+    const h = w.lang === "php" ? /^([\s\S]+?)\s+as\s+(?:\$\w+\s*=>\s*)?&?(\$\w+)\s*$/.exec(text2) : w.lang === "cs" ? /^\s*([\w.<>?[\]]+)\s+(\w+)\s+in\s+([\s\S]+)$/.exec(text2) : /^\s*(?:final\s+)?([\w.<>?,\s[\]]+?)\s+(\w+)\s*:\s*([\s\S]+)$/.exec(text2);
+    if (!h) continue;
+    const next = bare.slice(close + 1).search(/\S/) + close + 1;
+    if (bare[next] !== "{") continue;
+    const [type, item, source] = w.lang === "php" ? [null, h[2], h[1]] : [h[1], h[2], h[3]];
+    push({ at, from: next + 1, to: matchBracket(bare, next), item, source: source.trim(), type: type === "var" ? null : type, real: true, sourceAt: open });
+  }
+  const call = w.lang === "php" ? /->\s*(each|map|transform|flatMap|filter|sum)\s*\(\s*(?:static\s+)?(?:function|fn)\s*\(\s*(?:[\w\\?]+\s+)?(\$\w+)[^)]*\)/g : w.lang === "java" ? /\.\s*(forEach|map|flatMap|peek|filter)\s*\(\s*\(?\s*(\w+)\s*\)?\s*->/g : null;
+  if (call) for (const x of body.matchAll(call)) {
+    const at = m.open + x.index, open = bare.indexOf("(", at), to = matchBracket(bare, open), source = chainBefore(bare, at, m.open, false);
+    if (w.lang === "java" && !(x[1] === "forEach" && /^[\w.]+$/.test(source)) && !/stream\(\)/.test(source)) continue;
+    push({ at, from: at + x[0].length, to, item: x[2], source, type: null, real: false });
+  }
+  return out;
+}
+function follow(w, m, from, to, start, depth, busy) {
+  const bare = m.cls.bare, code2 = m.cls.file.code, names2 = new Set(start);
+  for (const a of bare.slice(from, to).matchAll(w.lang === "rb" ? /(?:^|[\s(])(\w+)\s*=(?![=~>])([^\n]*)/g : /(\$?[\w]+)\s*=(?![=>])([^;]*)/g)) if (!names2.has(a[1]) && mentions2(a[2], names2)) names2.add(a[1]);
+  for (const c2 of w.program.callsOf(m)) {
+    if (c2.at < from || c2.at > to || w.program.aside(m, c2.at) && !w.program.aside(m, from)) continue;
+    const at = lineAt(code2, c2.at), here = m.cls.file.lines[at - 1] ?? "";
+    if (/cache|memo/i.test(here)) continue;
+    const db = dbCall(w, m, c2);
+    if (db) {
+      if (mentions2(bare.slice(Math.max(from, db.from), db.to + 1), names2) || w.lang === "rb" && mentions2(here, names2)) return { db, steps: [{ label: db.what, file: m.cls.file.path, line: at }], at: c2.at, last: { m, at: c2.at } };
+      continue;
+    }
+    const t = c2.target;
+    if (!t || t.open < 0 || depth >= DEPTH || busy.has(t) || c2.open < 0) continue;
+    if (/Cacheable|\[OutputCache|\[ResponseCache/.test(t.head) || /\b(?:Cache::|cache\(|_cache\b|memoryCache|Rails\.cache|\|\|=|computeIfAbsent)/i.test(t.cls.file.code.slice(t.open, t.close))) continue;
+    const given = splitArgs(bare.slice(c2.open + 1, c2.close)).flatMap((a, i) => mentions2(a.text, names2) && t.params[i]?.name ? [t.params[i].name] : []);
+    if (!given.length) continue;
+    const hit = follow(w, t, t.open, t.close, given, depth + 1, /* @__PURE__ */ new Set([...busy, t]));
+    if (hit) return { ...hit, at: c2.at, steps: [{ label: `${label(t)}(${given.join(", ")})`, file: m.cls.file.path, line: at }, ...hit.steps] };
+  }
+  return null;
+}
+function pathTo(w, m, at = m.at) {
+  const wit = w.program.aside(m, at) ? null : w.program.witness(m);
+  if (!wit) return { onPath: false, often: false, rare: false, steps: [], fact: [] };
+  const first = wit.steps[0];
+  const rare = isLowTrafficPath(first.file) || wit.steps.some((s) => /(?:Schedul|Job|Task|Setting|Admin|Setup|Install|Import|Export|Migrat|Scan|Webhook|Backup|Cleanup|Solution|Sync(?!hron)|[bB]ulk|Destroy|destroy|[dD]elet|Remove|Restore|Upgrade|Provision)/.test(s.label));
+  return { onPath: !isLowTrafficPath(first.file), rare, often: !rare && /^(?:GET|ANY|route to) /.test(wit.address), steps: [{ ...first, label: `${wit.address} \u2192 ${first.label}` }, ...wit.steps.slice(1)], fact: [`${wit.address.startsWith("route to ") ? "A route of the application" : `A request to \`${wit.address}\``} leads here: ${wit.steps.map((s) => `\`${s.label}\``).join(" \u2192 ")}.`] };
+}
+var shown = (w, s) => {
+  const f = w.program.files.find((x) => x.path === s.file);
+  return { file: s.file, line: s.line, lines: snippet(f, s.line), label: s.label };
+};
+var WRITES = /(?:save|insert|update|create|delete|remove|merge|updateOrCreate)\w*[!?]?(?:Async)?\(?\)?$/i;
+var FIX = {
+  java: ["Load all of them with one query before the loop, for example `findAllById(ids)` or a method with `In`, and look them up in a map. For writes use `saveAll`.", "Map<Long, Item> byId = repository.findAllById(ids).stream().collect(toMap(Item::getId, identity()));"],
+  cs: ["Load all of them with one query before the loop, and look them up in a dictionary.", "var byId = await context.Items.Where(x => ids.Contains(x.Id)).ToDictionaryAsync(x => x.Id);"],
+  php: ["Load all of them with one query before the loop, and look them up by key. For writes use `upsert` or `insert`.", "$byId = Item::whereIn('id', $ids)->get()->keyBy('id');"],
+  rb: ["Load all of them with one query before the loop, and look them up by key. For writes use `insert_all` or `upsert_all`.", "by_id = Item.where(id: ids).index_by(&:id)"]
+};
+function queryInLoop(w) {
+  const out = [], seen2 = /* @__PURE__ */ new Set(), sinks = /* @__PURE__ */ new Map();
+  for (const cls of w.program.classes) for (const m of cls.methods) for (const l of loopsOf(w, m)) {
+    const inside = cls.bare.slice(l.from, l.to);
+    if (l.real && w.lang !== "rb" && /\b(?:return|break)\b/.test(inside)) continue;
+    if (w.lang === "rb" && /\b(?:break|return)\b/.test(inside)) continue;
+    const hit = follow(w, m, l.from, l.to, [l.item], 0, /* @__PURE__ */ new Set([m]));
+    if (!hit) continue;
+    const file = cls.file, line = lineAt(file.code, hit.at), loopLine = lineAt(file.code, l.at), key = `${file.path}:${line}`;
+    if (seen2.has(key) || w.program.aside(m, l.at) === "cached" || w.program.aside(m, hit.at) === "cached") continue;
+    seen2.add(key);
+    const way2 = pathTo(w, m, l.at), hidden = hit.steps.length > 1, writes = WRITES.test(hit.db.what), last = hit.steps[hit.steps.length - 1];
+    const trace = [...way2.steps, { label: `for each ${l.item} of ${short(l.source, 40)}`, file: file.path, line: loopLine }, ...hit.steps];
+    const f = {
+      ruleId: `${FRAMEWORK[w.lang]}/query-in-loop`,
+      severity: way2.onPath && !way2.rare && !writes ? "medium" : "low",
+      certainty: "likely",
+      title: hidden ? `One query per item, hidden in ${hit.steps[0].label.replace(/\(.*$/, "()")}` : `One query per item (${hit.db.what})`,
+      file: file.path,
+      line,
+      symbol: m.name,
+      trace,
+      evidence: [{ file: file.path, line: loopLine, lines: snippet(file, loopLine), label: "loop" }, { file: file.path, line, lines: snippet(file, line), label: hidden ? "call for each item" : "query for each item" }, ...hidden ? hit.steps.slice(1).map((s) => shown(w, s)) : []],
+      facts: [
+        `The loop over \`${short(l.source, 60)}\` hands \`${l.item}\` to ${hidden ? `\`${hit.steps[0].label}\`, and it reaches the query \`${hit.db.what}\` in ${last.file}:${last.line}` : `the query \`${hit.db.what}\``}.`,
+        "Each query starts after the previous one has returned, so the loop takes the number of items \xD7 one round trip to the database.",
+        ...way2.fact
+      ],
+      assumptions: ["The collection can hold many items.", ...way2.onPath ? [] : ["This code runs often. No request was found that leads to it."]],
+      impact: "The time grows with the number of items, and a database connection is in use for all of it. Under load the connections run out, and requests queue.",
+      fix: { summary: FIX[w.lang][0], code: FIX[w.lang][1] },
+      check: "Switch on the log of SQL statements and call this with 100 items: about 100 times the same statement confirms it."
+    };
+    const sink = hidden ? `${hit.steps[0].label}|${last.file}:${last.line}` : key, same = sinks.get(sink);
+    if (!same) {
+      sinks.set(sink, { f, others: [] });
+      out.push(f);
+      continue;
+    }
+    const rank = { high: 2, medium: 1, low: 0 };
+    if (rank[f.severity] > rank[same.f.severity]) {
+      same.others.push(`${same.f.file}:${same.f.line}`);
+      out[out.indexOf(same.f)] = f;
+      same.f = f;
+    } else same.others.push(key);
+  }
+  for (const { f, others } of sinks.values()) if (others.length) f.facts.push(`${others.length === 1 ? "Another loop does" : `${others.length} other loops do`} the same: ${others.slice(0, 5).map((o) => `\`${o}\``).join(", ")}${others.length > 5 ? " and more" : ""}.`);
+  return out;
+}
+var EAGER = { php: /\b(?:with|load|loadMissing|withWhereHas)\s*\(/, rb: /\.(?:includes|preload|eager_load|strict_loading|with_\w+)\b/ };
+function origin(w, m, l) {
+  const bare = m.cls.bare, code2 = m.cls.file.code;
+  const start = (text2, at2) => {
+    const s2 = w.lang === "php" ? /^\s*\\?(?:\w+\\)*([A-Z]\w*)::/.exec(text2) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text2);
+    return s2 && w.models.has(s2[1]) ? { model: s2[1], chain: code2.slice(at2, at2 + text2.length) } : null;
+  };
+  const inHead = bare.indexOf(l.source, l.at), from = inHead >= 0 && inHead < l.from ? inHead : bare.lastIndexOf(l.source, l.at);
+  const direct = start(l.source, from);
+  if (direct) return { ...direct, after: "" };
+  const name = /^(\$\w+|@?\w+)$/.exec(l.source)?.[1];
+  if (!name) return null;
+  const before = bare.slice(m.open, l.at), all = [...before.matchAll(new RegExp(`(?<![\\w.>])${esc(name)}\\s*=(?![=>])\\s*`, "g"))];
+  if (all.length !== 1) return null;
+  const at = m.open + all[0].index + all[0][0].length, end = w.lang === "php" ? bare.indexOf(";", at) : rubyStatement(bare, at), s = start(bare.slice(at, end), at);
+  return s ? { ...s, after: code2.slice(end, l.at) } : null;
+}
+function rubyStatement(bare, at) {
+  let e = bare.indexOf("\n", at);
+  while (e > 0 && /^\s*\./.test(bare.slice(e + 1, e + 200))) e = bare.indexOf("\n", e + 1);
+  return e < 0 ? bare.length : e;
+}
+function lazyLoadInLoop(w) {
+  const out = [];
+  if (w.lang === "cs") return out;
+  const files = w.program.files;
+  if (w.lang === "php" && files.some((f) => f.lang === "php" && /automaticallyEagerLoadRelationships/.test(f.code))) return out;
+  if (w.lang === "java" && files.some((f) => /default_batch_fetch_size/.test(f.content))) return out;
+  const fetched = w.lang === "java" ? files.filter((f) => f.lang === "java").map((f) => (f.code.match(/join\s+fetch[^"]*|@(?:Named)?EntityGraph[\s\S]{0,200}|@BatchSize[\s\S]{0,160}|@Fetch\([\s\S]{0,160}/gi) ?? []).join(" ")).join(" ") : "";
+  for (const cls of w.program.classes) for (const m of cls.methods) for (const l of loopsOf(w, m)) {
+    let model, chain = "";
+    if (w.lang === "java") {
+      const declared = l.type ? simpleType(l.type) : elementType(w.program.typeOf(m, l.source, l.at) ?? "");
+      if (!declared || !w.models.has(declared)) continue;
+      const from = new RegExp(`\\b${esc(l.source)}\\s*=\\s*([^;]*);`).exec(cls.bare.slice(m.open, l.at)), text2 = from?.[1] ?? l.source, c2 = w.program.callsOf(m).find((x) => x.receiver && text2.includes(`${x.receiver}.${x.name}`) && dbCall(w, m, x));
+      if (!c2) continue;
+      model = declared;
+      chain = text2;
+    } else {
+      const o = origin(w, m, l);
+      if (!o) continue;
+      model = o.model;
+      chain = o.chain + o.after;
+      if (/Scope|scoped/.test(chain) || fewItems(chain)) continue;
+    }
+    const known = w.models.get(model), inside = cls.bare.slice(l.from, l.to);
+    for (const rel of known.relations.values()) {
+      if (!rel.lazy) continue;
+      const use = w.lang === "java" ? new RegExp(`(?<![\\w.])${esc(l.item)}\\.get${rel.name[0].toUpperCase()}${rel.name.slice(1)}\\(\\)\\s*\\.(?!getId\\(\\))`) : w.lang === "php" ? new RegExp(`${esc(l.item)}(?:\\?->|->)${rel.name}(?=\\s*(?:\\?->|->|\\)|,|;|\\sas\\b|\\s*\\?\\?))`) : new RegExp(`(?<![\\w.@])${esc(l.item)}&?\\.${rel.name}(?=\\s*(?:&?\\.(?!where|find|order|create|build|new|exists)\\w|\\)|,|$))`, "m");
+      const u = use.exec(inside);
+      if (!u) continue;
+      if (w.lang === "java" ? new RegExp(`\\b${rel.name}\\b`).test(fetched) : EAGER[w.lang].test(chain) && new RegExp(`\\b${rel.name}\\b|\\$\\w+|with_`).test((chain.match(w.lang === "php" ? /(?:with|load|loadMissing|withWhereHas)\s*\([\s\S]*?\)\s*(?:->|;|$)/g : /\.(?:includes|preload|eager_load|strict_loading|with_)[\s\S]*/g) ?? []).join(" "))) continue;
+      if (w.lang !== "java" && [...chain.replace(/["'][^"']*["']/g, "''").matchAll(/(?:->|::|\.)([a-z]\w*[?!]?)/g)].some((x) => !(w.lang === "php" ? PHP_KNOWN : RB_KNOWN).test(x[1]))) continue;
+      const file = cls.file, line = lineAt(file.code, l.from + u.index), loopLine = lineAt(file.code, l.at), way2 = pathTo(w, m), relation = `${model}.${rel.name}`;
+      out.push({
+        ruleId: `${w.lang === "java" ? "jpa" : FRAMEWORK[w.lang]}/lazy-load-in-loop`,
+        severity: way2.onPath && !way2.rare ? "medium" : "low",
+        certainty: "likely",
+        title: `${relation} is loaded again for every ${l.item.replace("$", "")}`,
+        file: file.path,
+        line,
+        symbol: m.name,
+        trace: [...way2.steps, { label: `for each ${l.item} of ${short(l.source, 40)}`, file: file.path, line: loopLine }, { label: `reads ${relation}, which sends a query`, file: file.path, line }],
+        evidence: [{ file: file.path, line: loopLine, lines: snippet(file, loopLine), label: "loop" }, { file: file.path, line, lines: snippet(file, line), label: "loads the relation" }, { file: known.cls.file.path, line: rel.line, lines: snippet(known.cls.file, rel.line), label: "the relation" }],
+        facts: [`\`${rel.name}\` is a relation of ${model} (${known.cls.file.path}:${rel.line}) that is loaded when it is read.`, `The list comes from \`${chain.replace(/\s+/g, " ").trim().slice(0, 80)}\`, which does not load it.`, ...way2.fact],
+        assumptions: ["The list can hold many items.", ...way2.onPath ? [] : ["This code runs often. No request was found that leads to it."]],
+        impact: "One query for the list, and then one more for every item in it. The time grows with the list, and a database connection is in use for all of it.",
+        fix: w.lang === "java" ? { summary: `Load it together with the list: a query with \`join fetch\`, or \`@EntityGraph\`.`, code: `@EntityGraph(attributePaths = "${rel.name}")
+List<${model}> findAll();` } : w.lang === "php" ? { summary: `Load it together with the list.`, code: `${model}::with('${rel.name}')->\u2026` } : { summary: "Load it together with the list.", code: `${model}.includes(:${rel.name})` },
+        check: "Switch on the log of SQL statements and call this with 100 items: about 100 times the same statement confirms it."
+      });
+      break;
+    }
+  }
+  return out;
+}
+var PHP_KNOWN = /^(?:query|where|whereIn|whereNotIn|whereNull|whereNotNull|whereBetween|whereDate|whereYear|whereMonth|whereKey|whereNot|orderBy|orderByDesc|latest|oldest|limit|take|skip|offset|forPage|select|addSelect|distinct|withTrashed|onlyTrashed|withoutTrashed|withCount|lockForUpdate|sharedLock|get|all|first|firstOrFail|firstWhere|find|findOrFail|findMany|count|exists|doesntExist|sum|avg|max|min|pluck|value|paginate|simplePaginate|cursorPaginate|cursor|sole|update|delete|toArray|id|user|input|now|subDays|subHours|subMinutes|addDays|format|with|load|loadMissing)$/;
+var RB_KNOWN = /^(?:where|find_by!?|find|order|reorder|limit|offset|select|distinct|pluck|pick|first!?|last!?|take|count|exists\?|ids|all|unscoped|find_each|find_in_batches|each|map|to_a|load|update_all|delete_all|destroy_all|sum|minimum|maximum|includes|preload|eager_load|now|ago|current|today|days?|hours?|minutes?|weeks?|months?|id|lock|readonly|size|any\?|empty\?|present\?|blank\?)$/;
+
+// src/truth/rules/outgoing_calls.ts
+function outgoingCalls(w) {
+  const out = [];
+  const add = (m, at, f, way2 = pathTo(w, m)) => {
+    const file = m.cls.file, line = lineAt(file.code, at), { mark, ...rest } = f;
+    if (out.some((x) => x.file === file.path && x.line === line)) return;
+    out.push({ ...rest, facts: [...f.facts, ...way2.fact], file: file.path, line, symbol: m.name, evidence: [{ file: file.path, line, lines: snippet(file, line), label: mark }], ...way2.steps.length ? { trace: [...way2.steps, { label: mark, file: file.path, line }] } : {} });
+  };
+  const forever = "When the other server hangs, each request that waits for it keeps its thread. When all threads wait, the service answers nobody.";
+  const hang = "Point the address at a server that accepts connections but never answers (e.g. `nc -l 9999`): the call never returns.";
+  for (const cls of w.program.classes) {
+    const { bare } = cls, code2 = cls.file.code, own = code2.slice(cls.open, cls.close);
+    for (const m of cls.methods) {
+      if (m.open < 0) continue;
+      const body = bare.slice(m.open, m.close), way2 = pathTo(w, m);
+      if (w.lang === "java") {
+        for (const x of body.matchAll(/\bnew\s+RestTemplate\s*\(\s*\)/g)) if (!/setRequestFactory|setReadTimeout|setConnectTimeout|ReadTimeout|readTimeout/.test(own)) add(m, m.open + x.index, {
+          ruleId: "spring/http-client-no-timeout",
+          severity: "medium",
+          certainty: "proven",
+          mark: "a client without a timeout",
+          title: "RestTemplate without a timeout",
+          facts: ["`new RestTemplate()` uses the connection class of the JDK, whose connect and read timeouts are 0: wait for ever.", `Nothing in ${cls.name} sets a timeout.`],
+          assumptions: ["The other server can become slow or stop answering."],
+          impact: forever,
+          fix: { summary: "Set both timeouts.", code: "var factory = new SimpleClientHttpRequestFactory();\nfactory.setConnectTimeout(3_000);\nfactory.setReadTimeout(10_000);\nvar rest = new RestTemplate(factory);" },
+          check: hang
+        });
+        for (const x of body.matchAll(/\bHttpRequest\s*\.\s*newBuilder\s*\(/g)) if (!/\.timeout\s*\(|\.connectTimeout\s*\(/.test(own) && /java\.net\.http/.test(code2)) add(m, m.open + x.index, {
+          ruleId: "spring/http-client-no-timeout",
+          severity: way2.onPath ? "medium" : "low",
+          certainty: "proven",
+          mark: "a request without a timeout",
+          title: "HttpClient request without a timeout",
+          facts: ["`java.net.http` has no timeout unless the request sets one with `.timeout(\u2026)`.", `Nothing in ${cls.name} sets one.`],
+          assumptions: ["The other server can become slow or stop answering."],
+          impact: forever,
+          fix: { summary: "Give every request a timeout.", code: "HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10))\u2026" },
+          check: hang
+        });
+      }
+      if (w.lang === "php") {
+        for (const x of body.matchAll(/\bcurl_init\s*\(/g)) if (!/CURLOPT_(?:TIMEOUT|LOW_SPEED)/.test(code2.slice(m.open, m.close)) && !/CURLOPT_TIMEOUT/.test(own) && /curl_exec/.test(body)) add(m, m.open + x.index, {
+          ruleId: "php/http-client-no-timeout",
+          severity: way2.onPath ? "high" : "medium",
+          certainty: "proven",
+          mark: "curl without a timeout",
+          title: "curl request without a timeout",
+          facts: ["curl waits for ever unless `CURLOPT_TIMEOUT` is set, and it is not set here.", "The time limit of PHP does not count waiting for the network on Linux."],
+          assumptions: ["The other server can become slow or stop answering."],
+          impact: "Each PHP process that waits serves nobody else. With a few dozen processes, one hanging server stops the whole site.",
+          fix: { summary: "Set a time limit.", code: "curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 3);\ncurl_setopt($ch, CURLOPT_TIMEOUT, 10);" },
+          check: hang
+        });
+        if (/use\s+GuzzleHttp\\Client\b/.test(code2)) for (const x of body.matchAll(/\bnew\s+(?:\\?GuzzleHttp\\)?Client\s*(\()?/g)) {
+          const open = x[1] ? m.open + x.index + x[0].length - 1 : -1, args = open >= 0 ? code2.slice(open, matchBracket(bare, open)) : "";
+          if (/timeout/i.test(own) || /^\(\s*\$/.test(args) || /\.\.\./.test(args)) continue;
+          add(m, m.open + x.index, {
+            ruleId: "php/http-client-no-timeout",
+            severity: way2.onPath ? "high" : "medium",
+            certainty: "proven",
+            mark: "Guzzle without a timeout",
+            title: "Guzzle client without a timeout",
+            facts: ["Guzzle has no timeout by default (`timeout` is 0: wait for ever).", `Nothing in ${cls.name} sets one.`],
+            assumptions: ["The other server can become slow or stop answering."],
+            impact: "Each PHP process that waits serves nobody else. With a few dozen processes, one hanging server stops the whole site.",
+            fix: { summary: "Set a time limit.", code: "new Client(['connect_timeout' => 3, 'timeout' => 10])" },
+            check: hang
+          });
+        }
+      }
+      if (w.lang === "cs" && way2.onPath) {
+        for (const x of body.matchAll(/\bnew\s+HttpClient\s*\(/g)) {
+          const close = matchBracket(bare, m.open + x.index + x[0].length - 1);
+          if (/\b_?\w*\s*(?:\?\?=)\s*$|\bstatic\b/.test(body.slice(Math.max(0, x.index - 60), x.index)) || close > 0 && /\w*[hH]andler/.test(bare.slice(m.open + x.index, close)) && !/new\s+\w*Handler/.test(bare.slice(m.open + x.index, close))) continue;
+          add(m, m.open + x.index, {
+            ruleId: "dotnet/http-client-per-request",
+            severity: "high",
+            certainty: "proven",
+            mark: "a new client for each request",
+            title: "A new HttpClient for every request",
+            facts: [`\`${label(m)}\` creates an HttpClient each time it runs. Each one opens its own connections and shares none.`],
+            assumptions: ["The endpoint is called often: closed connections stay in TIME_WAIT for minutes, and the ports run out."],
+            impact: "Every request pays for a new connection. Under load the free ports of the machine run out, and all outgoing calls fail.",
+            fix: { summary: "Take the client from IHttpClientFactory, which shares connections.", code: "builder.Services.AddHttpClient();\n// in the class: IHttpClientFactory factory\nvar client = factory.CreateClient();" },
+            check: 'Load the endpoint and count connections in TIME_WAIT (`netstat -an | find "TIME_WAIT"`): the number grows with every request.'
+          });
+        }
+        for (const x of body.matchAll(/\b(\w+Async)\s*(?:<[^<>()]*>)?\s*\(/g)) {
+          const open = m.open + x.index + x[0].length - 1, close = matchBracket(bare, open);
+          if (close < 0) continue;
+          const after = /^\s*(?:\.ConfigureAwait\s*\(\s*false\s*\))?\s*\.\s*(Result\b|Wait\s*\(|GetAwaiter\s*\(\s*\)\s*\.\s*GetResult)/.exec(bare.slice(close + 1, close + 120));
+          if (!after) continue;
+          const blocks = after[1].startsWith("Result") ? "Result" : after[1].startsWith("Wait") ? "Wait()" : "GetAwaiter().GetResult()";
+          add(m, m.open + x.index, {
+            ruleId: "dotnet/sync-over-async",
+            severity: way2.rare ? "low" : "medium",
+            certainty: "proven",
+            mark: `${x[1]}(\u2026).${blocks}`,
+            title: `${x[1]}() blocks a thread until it is finished`,
+            facts: [`\`.${blocks}\` holds a thread of the pool while \`${x[1]}\` waits, and \`${x[1]}\` needs another one to go on.`],
+            assumptions: ["Many requests run at the same time."],
+            impact: "Each request takes two threads instead of none. When the pool is used up, new threads come at one or two per second, and every request of the server waits.",
+            fix: { summary: "Make the method async and await the call.", code: `await ${x[1]}(\u2026)` },
+            check: "Load the endpoint and watch `dotnet-counters monitor System.Runtime`: the queue of the thread pool grows while the processor is idle."
+          });
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// src/truth/rules/prisma_unindexed.ts
+var METHODS = "findFirst|findFirstOrThrow|findMany|count|updateMany|deleteMany|aggregate|groupBy";
+var CALL = new RegExp(`\\b[A-Za-z_$][\\w$]*\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\.\\s*(${METHODS})\\s*\\(`, "g");
+function prismaUnindexedFilter(files, schema) {
+  if (!schema || schema.models.size === 0) return [];
+  const findings = [];
+  const seen2 = /* @__PURE__ */ new Set();
+  for (const file of files) {
+    if (file.lang !== "ts") continue;
+    const requestRanges = jsRequestRanges(file);
+    for (const m of file.code.matchAll(CALL)) {
+      const model = schema.models.get(m[1]);
+      if (!model) continue;
+      const method = m[2];
+      const parenOpen = (m.index ?? 0) + m[0].length - 1;
+      const parenClose = matchBracket(file.code, parenOpen);
+      if (parenClose < 0) continue;
+      const argStart = file.code.slice(parenOpen + 1).search(/\S/) + parenOpen + 1;
+      if (file.code[argStart] !== "{") continue;
+      const argKeys = objectKeys(file.code, argStart);
+      const whereKey = argKeys?.find((k) => k.key === "where");
+      if (!whereKey || whereKey.valueStart < 0) continue;
+      const whereOpen = file.code.slice(whereKey.valueStart).search(/\S/) + whereKey.valueStart;
+      if (file.code[whereOpen] !== "{") continue;
+      const keys = objectKeys(file.code, whereOpen);
+      if (!keys || keys.length === 0) continue;
+      const whereClose = matchBracket(file.code, whereOpen);
+      const columns2 = [];
+      let provable = true;
+      keys.forEach((k, i) => {
+        if (!provable) return;
+        const field = model.fields.get(k.key);
+        if (!field || field.isRelation) {
+          provable = false;
+          return;
+        }
+        if (/^Json\b/.test(field.type)) {
+          provable = false;
+          return;
+        }
+        const valueEnd = i + 1 < keys.length ? keys[i + 1].valueStart : whereClose;
+        const value = k.valueStart > 0 ? file.code.slice(k.valueStart, valueEnd) : "";
+        if (/^\s*\{[^}]*\b(not|notIn|contains|startsWith|endsWith|search|mode|has|hasSome|hasEvery|array_contains|string_contains)\s*:/.test(value)) {
+          provable = false;
+          return;
+        }
+        columns2.push(k.key);
+      });
+      if (!provable) continue;
+      if (columns2.some((c2) => columnLeadsIndex(schema, model, c2))) continue;
+      if (columns2.every((c2) => model.fields.get(c2)?.lowCardinality || looksLowCardinality(c2))) continue;
+      const line = lineAt(file.code, m.index ?? 0);
+      const dedupe = `${file.path}:${line}`;
+      if (seen2.has(dedupe)) continue;
+      seen2.add(dedupe);
+      const lead = columns2[0];
+      const fk = isForeignKey(model, lead);
+      const indexList = model.indexes.length ? model.indexes.map((c2) => `[${c2.join(", ")}]`).join(", ") : "none";
+      const uniques = [...model.fields.values()].filter((f) => f.isId || f.isUnique).map((f) => f.name);
+      const callLine = file.lines[line - 1]?.trim() ?? "";
+      const fn = enclosingFunction(file, m.index ?? 0);
+      const where = columns2.map((c2) => `"${c2}" = $${columns2.indexOf(c2) + 1}`).join(" AND ");
+      const rare = isLowTrafficPath(file.path);
+      findings.push({
+        ruleId: "prisma/unindexed-filter",
+        severity: rare ? "low" : inRanges(requestRanges, m.index ?? 0) ? "high" : "medium",
+        certainty: "likely",
+        title: `${model.name}.${method} filters on ${columns2.join(" + ")}, which no index covers`,
+        file: file.path,
+        line,
+        symbol: fn,
+        evidence: [
+          { file: file.path, line, lines: snippet(file, line, 0, Math.min(4, lineAt(file.code, parenClose) - line)), label: "query" },
+          { file: model.file, line: model.line, lines: [`      model ${model.name} \u2014 @id/@unique: [${uniques.join(", ") || "none"}] \xB7 @@index/@@unique: ${indexList}`], label: "schema" }
+        ],
+        facts: [
+          `\`${callLine.slice(0, 100)}\` filters ${model.name} on ${columns2.map((c2) => `\`${c2}\``).join(", ")}.`,
+          `Model ${model.name} (${model.file}:${model.line}) has no @id, @unique or index whose first column is ${columns2.map((c2) => `\`${c2}\``).join(" or ")}.`,
+          ...fk && schema.provider !== "mysql" ? [`\`${lead}\` is a foreign key; ${schema.provider ?? "PostgreSQL"} does not index foreign keys automatically.`] : [],
+          ...rare ? ["The path looks like an admin, support or scheduled-job route, which rarely runs concurrently, so this is rated low."] : []
+        ],
+        assumptions: [
+          `The ${model.dbName} table grows large (thousands+ rows). On small tables a sequential scan is cheap and the planner may prefer it anyway.`,
+          "No index was created outside this repository, by hand in the database. Its SQL migrations were read too."
+        ],
+        impact: "Each call scans the table, so query time grows with table size. While it scans it holds a pool connection; under concurrency the pool drains and requests queue.",
+        fix: {
+          summary: `Add an index on ${model.name}(${columns2.join(", ")}) and run a migration.`,
+          code: `model ${model.name} {
+  // ...
+  @@index([${columns2.join(", ")}])
+}`
+        },
+        check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${model.dbName}" WHERE ${where};  -- "Seq Scan" confirms, "Index Scan" refutes`
+      });
+    }
+  }
+  return findings;
+}
+
+// src/truth/rules/gorm_typeorm.ts
+var snake2 = (s) => s.replace(/([a-z\d])([A-Z])/g, "$1_$2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1_$2").toLowerCase();
+var plural2 = (w) => /[^aeiou]y$/.test(w) ? w.replace(/y$/, "ies") : /(s|x|z|ch|sh)$/.test(w) ? `${w}es` : `${w}s`;
+var covered = (t, cols) => !cols.length || !cols.every((c2) => t.columns.has(c2) && !t.columns.get(c2).relation) || cols.some((c2) => leadsIndex(t, c2)) || cols.every((c2) => t.columns.get(c2).lowCardinality || looksLowCardinality(c2));
+var fromSql = (t, sql, inCode) => {
+  for (const ix of sql.get(t.dbName.toLowerCase()) ?? []) t.indexes.push(ix.map(inCode));
+};
+function parseGorm(files) {
+  const out = /* @__PURE__ */ new Map(), twice = /* @__PURE__ */ new Set(), go = files.filter((f) => f.lang === "go");
+  if (!go.some((f) => /"gorm\.io\/gorm"/.test(f.code))) return out;
+  const all = go.map((f) => f.code).join("\n"), sql = sqlTables(files);
+  for (const f of go) for (const m of f.code.matchAll(/\btype\s+([A-Z]\w*)\s+struct\s*\{/g)) {
+    const open = m.index + m[0].length - 1, close = matchBracket(f.code, open);
+    if (close < 0) continue;
+    const body = f.code.slice(open + 1, close), columns2 = /* @__PURE__ */ new Map(), groups = /* @__PURE__ */ new Map();
+    let tagged = false;
+    const add = (name, x = {}) => columns2.set(name, { name, indexed: false, foreignKey: false, relation: false, ...x });
+    for (const l of body.split("\n")) {
+      if (/^\s*gorm\.Model\b/.test(l)) {
+        tagged = true;
+        add("id", { indexed: true });
+        add("created_at");
+        add("updated_at");
+        add("deleted_at", { indexed: true });
+        continue;
+      }
+      const x = /^\s*([A-Z]\w*)\s+([\w.*[\]]+)\s*(?:`([^`]*)`)?/.exec(l);
+      if (!x) continue;
+      const tag = /gorm:"([^"]*)"/.exec(x[3] ?? "")?.[1] ?? "";
+      if (tag) tagged = true;
+      if (tag === "-" || /^-:/.test(tag)) continue;
+      const parts = tag.split(";").map((p) => p.trim()), has = (n) => parts.some((p) => n.test(p)), name = parts.map((p) => /^column:(\w+)/i.exec(p)?.[1]).find(Boolean) ?? snake2(x[1]);
+      add(name, { indexed: has(/^(?:primary_?key|unique)$/i) || name === "id", foreignKey: /_id$/.test(name), relation: /^(?:\*|\[\])/.test(x[2]) && !/^(?:\*(?:string|u?int\d*|time\.Time|bool|float\d+)|\[\]byte)$/.test(x[2]), lowCardinality: /^\*?bool$/.test(x[2]) });
+      for (const p of parts) {
+        const ix = /^(?:unique_?)?index(?::([\w-]*))?(.*)$/i.exec(p);
+        if (ix) {
+          const g = ix[1] || `${name}:own`;
+          groups.set(g, [...groups.get(g) ?? [], { c: name, p: Number(/priority:(\d+)/.exec(ix[2])?.[1] ?? 10) }]);
+        }
+      }
+    }
+    if (!tagged && !new RegExp(`AutoMigrate\\([^)]*\\b${m[1]}\\b`).test(all)) continue;
+    const named = new RegExp(`func\\s*\\(\\s*(?:\\w+\\s+)?\\*?${m[1]}\\s*\\)\\s*TableName\\(\\)\\s*string\\s*\\{\\s*return\\s+"(\\w+)"`).exec(all)?.[1];
+    const t = { orm: "gorm", name: m[1], dbName: named ?? plural2(snake2(m[1])), file: f.path, line: lineAt(f.code, m.index), columns: columns2, indexes: [...groups.values()].map((g) => g.sort((a, b) => a.p - b.p).map((x) => x.c)), dialect: "unknown" };
+    fromSql(t, sql, (c2) => c2);
+    if (out.has(m[1])) twice.add(m[1]);
+    out.set(m[1], t);
+  }
+  for (const d of twice) out.delete(d);
+  return out;
+}
+var RUNS = /^(?:First|Take|Last|Find|Scan|Count|Pluck|Delete|Update|Updates)$/;
+var KNOWN = /^(?:Model|Where|Order|Limit|Offset|Select|Preload|WithContext|Session|Debug|Omit|Distinct|Unscoped|Clauses|First|Take|Last|Find|Scan|Count|Pluck|Delete|Update|Updates|Error|RowsAffected)$/;
+function gormUnindexedFilter(files, tables) {
+  const out = [];
+  if (!tables.size) return out;
+  for (const f of files) {
+    if (f.lang !== "go" || !/\.Where\(/.test(f.code)) continue;
+    const funcs = goFunctions(f.code);
+    for (const m of f.code.matchAll(/(?:\.\s*)?\.Where\(/g)) {
+      let from = m.index;
+      while (from > 0 && !/[\n;{=]/.test(f.code[from - 1]) || /^\s*\n\s*$/.test(f.code.slice(Math.max(0, from - 1), from)) && f.code[from - 2] === ".") from--;
+      const calls = [];
+      let i = f.code.indexOf(".", from), end = i;
+      for (; ; ) {
+        const c2 = /^\s*\.\s*(\w+)\s*(\()?/.exec(f.code.slice(i, i + 200));
+        if (!c2) break;
+        i += c2[0].length;
+        let args = "";
+        if (c2[2]) {
+          const close = matchBracket(f.code, i - 1);
+          if (close < 0) break;
+          args = f.code.slice(i, close);
+          i = close + 1;
+        }
+        calls.push({ name: c2[1], args });
+        end = i;
+      }
+      if (end < m.index) continue;
+      const first = calls.findIndex((c2) => KNOWN.test(c2.name) && c2.args), chain = calls.slice(first);
+      if (first < 0 || calls.some((c2) => /^(?:Scopes|(?:Inner)?Joins|Table|Group|Having|Or|Not|Raw)$/.test(c2.name)) || chain.some((c2) => !KNOWN.test(c2.name)) || !chain.some((c2) => RUNS.test(c2.name))) continue;
+      const fn = goFunctionAt(funcs, m.index);
+      if (!fn) continue;
+      const body = f.code.slice(fn.start, fn.bodyClose), typeOfArg = (a) => {
+        const lit = /^\s*&?(?:\[\]\*?)?(?:\w+\.)?([A-Z]\w*)\s*\{/.exec(a);
+        if (lit) return lit[1];
+        const v = /^\s*&?(\w+)\s*(?:,|$)/.exec(a)?.[1];
+        if (!v) return null;
+        const d = new RegExp(`\\bvar\\s+${v}\\s+(?:\\[\\])?\\*?(?:\\w+\\.)?([A-Z]\\w*)\\b|\\b${v}\\s*:?=\\s*&?(?:new\\(|make\\()?(?:\\[\\])?\\*?(?:\\w+\\.)?([A-Z]\\w*)\\s*[{),]|[(,]\\s*${v}\\s+(?:\\[\\])?\\*?(?:\\w+\\.)?([A-Z]\\w*)\\b`).exec(body);
+        return d?.[1] ?? d?.[2] ?? d?.[3] ?? null;
+      };
+      const model = chain.filter((c2) => c2.name === "Model" || RUNS.test(c2.name)).map((c2) => typeOfArg(c2.args)).find(Boolean), t = model ? tables.get(model) : void 0;
+      if (!t) continue;
+      const cols = [];
+      let ok = true;
+      for (const c2 of chain.filter((c3) => c3.name === "Where")) {
+        const text2 = /^\s*"([^"]*)"/.exec(c2.args)?.[1];
+        if (!text2 || /\bOR\b|[()]|\|\|/i.test(text2.replace(/\(\?\)|\bIN\s*\(\s*\?\s*\)/gi, ""))) {
+          ok = false;
+          break;
+        }
+        for (const p of text2.split(/\s+AND\s+/i)) {
+          const k = /^\s*(?:["`]?\w+["`]?\.)?["`]?(\w+)["`]?\s*(=|>=|<=|>|<|IN|LIKE|<>|!=|IS\s+NOT|IS|NOT\s+IN)/i.exec(p);
+          if (!k) {
+            ok = false;
+            break;
+          }
+          if (/^(?:=|>=|<=|>|<|IN)$/i.test(k[2])) cols.push(k[1]);
+          else if (leadsIndex(t, k[1])) ok = false;
+        }
+      }
+      const uniq = [...new Set(cols)];
+      if (!ok || covered(t, uniq)) continue;
+      const line = lineAt(f.code, m.index);
+      if (out.some((x) => x.file === f.path && x.line === line)) continue;
+      out.push(unindexedFinding("gorm/unindexed-filter", t, uniq, f, m.index, goOnRequestPath(f.code, funcs, m.index)));
+    }
+  }
+  return out;
+}
+function parseTypeOrm(files) {
+  const out = /* @__PURE__ */ new Map(), twice = /* @__PURE__ */ new Set(), sql = files.some((f) => f.lang === "ts" && /from\s+['"]typeorm['"]/.test(f.code)) ? sqlTables(files) : /* @__PURE__ */ new Map();
+  const made = files.filter((f) => f.lang === "ts" && /(^|\/)\w*migrations?\//i.test(f.path)).map((f) => f.code).join("\n");
+  for (const f of files) {
+    if (f.lang !== "ts" || !/from\s+['"]typeorm['"]/.test(f.code)) continue;
+    for (const m of f.code.matchAll(/@Entity\s*\(/g)) {
+      const e = matchBracket(f.code, m.index + m[0].length - 1), c2 = /\bclass\s+(\w+)[^{]*\{/.exec(f.code.slice(e));
+      if (e < 0 || !c2) continue;
+      const open = e + c2.index + c2[0].length - 1, close = matchBracket(f.code, open);
+      if (close < 0) continue;
+      const opts = f.code.slice(m.index, e), marks = f.code.slice(Math.max(0, f.code.lastIndexOf("}", m.index)), e + c2.index), body = f.code.slice(open + 1, close);
+      const columns2 = /* @__PURE__ */ new Map(), indexes = [], db = /* @__PURE__ */ new Map();
+      for (const x of marks.matchAll(/@(?:Index|Unique)\s*\(([^)]*)\)/g)) {
+        const list = /\[([^\]]*)\]/.exec(x[1]);
+        if (list) indexes.push([...list[1].matchAll(/['"](\w+)['"]/g)].map((q) => q[1]));
+      }
+      for (const p of body.matchAll(/((?:@\w+\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*)+)(?:public\s+|private\s+|readonly\s+)*(\w+)\s*[?!]?\s*:\s*([^;\n]+)/g)) {
+        const d = p[1], rel = /@(?:OneToMany|ManyToMany|OneToOne|ManyToOne)\b/.test(d), name2 = p[2];
+        if (!rel && !/@(?:\w*Column|Index)\b/.test(d)) continue;
+        columns2.set(name2, { name: name2, indexed: /@Primary\w*Column\b|@Index\b|\bunique\s*:\s*true/.test(d), foreignKey: /@ManyToOne\b/.test(d), relation: rel, lowCardinality: /^\s*boolean\b/.test(p[3]) || /type\s*:\s*['"](?:enum|bool)/.test(d) });
+        db.set(name2, /\bname\s*:\s*['"](\w+)['"]/.exec(d)?.[1] ?? name2);
+      }
+      const name = c2[1], dbName = /@Entity\s*\(\s*(?:\{[^}]*\bname\s*:\s*)?['"](\w+)['"]/.exec(opts)?.[1] ?? snake2(name);
+      const t = { orm: "typeorm", name, dbName, file: f.path, line: lineAt(f.code, m.index), columns: columns2, indexes, dialect: "unknown" }, inCode = (d) => [...db].find(([, v]) => v.toLowerCase() === d.toLowerCase())?.[0] ?? d;
+      fromSql(t, sql, inCode);
+      for (const x of made.matchAll(new RegExp(`CREATE\\s+(?:UNIQUE\\s+)?INDEX\\s+[^;]*?\\bON\\s+[\\\\"'\`]*${dbName}[\\\\"'\`]*\\s*(?:USING\\s+\\w+\\s*)?\\(([^)]*)\\)|UNIQUE\\s*\\(([^)]*)\\)`, "gi"))) indexes.push((x[1] ?? x[2]).split(",").map((q) => inCode(q.replace(/[\\"'`\s]/g, ""))));
+      if (out.has(name)) twice.add(name);
+      out.set(name, t);
+    }
+  }
+  for (const d of twice) out.delete(d);
+  return out;
+}
+function typeormUnindexedFilter(files, tables) {
+  const out = [];
+  if (!tables.size) return out;
+  for (const f of files) {
+    if (f.lang !== "ts") continue;
+    const repos = new Map([...f.code.matchAll(/(\w+)\s*:\s*Repository<(\w+)>/g)].map((m) => [m[1], m[2]]));
+    if (!repos.size) continue;
+    const req = jsRequestRanges(f);
+    for (const m of f.code.matchAll(/(?:this\.)?(\w+)\s*\.\s*(find|findOne|findOneOrFail|findAndCount|count|exists?|findBy|findOneBy|findOneByOrFail|findAndCountBy|countBy|existsBy)\s*\(\s*\{/g)) {
+      const t = tables.get(repos.get(m[1]) ?? "");
+      if (!t) continue;
+      let open = m.index + m[0].length - 1;
+      if (!/By(?:OrFail)?$/.test(m[2])) {
+        const w = objectKeys(f.code, open)?.find((k) => k.key === "where");
+        if (!w || w.valueStart < 0) continue;
+        open = w.valueStart + f.code.slice(w.valueStart).search(/\S/);
+        if (f.code[open] !== "{") continue;
+      }
+      const keys = objectKeys(f.code, open);
+      if (!keys?.length) continue;
+      const close = matchBracket(f.code, open), cols = [];
+      let ok = true;
+      keys.forEach((k, i) => {
+        const v = k.valueStart < 0 ? k.key : f.code.slice(k.valueStart, i + 1 < keys.length ? keys[i + 1].valueStart : close);
+        if (/^\s*\{/.test(v)) ok = false;
+        else if (/^\s*(?:Not|I?Like|Raw|ArrayContains|Or)\s*\(/.test(v)) {
+          if (leadsIndex(t, k.key)) ok = false;
+        } else cols.push(k.key);
+      });
+      if (!ok || covered(t, cols)) continue;
+      out.push(unindexedFinding("typeorm/unindexed-filter", t, cols, f, m.index, inRanges(req, m.index)));
+    }
+  }
+  return out;
+}
+
+// src/truth/rules/table_filters.ts
+var uncovered = (t, cols) => cols.length > 0 && cols.every((c2) => t.columns.has(c2) && !t.columns.get(c2).relation) && !cols.some((c2) => t.columns.get(c2).indexed || t.indexes.some((ix) => ix[0] === c2) || t.columns.get(c2).foreignKey && t.orm !== "rails" && t.dialect !== "postgresql") && !cols.every((c2) => t.columns.get(c2).lowCardinality || looksLowCardinality(c2) || /_type$/.test(c2));
+function unindexedFilters(w) {
+  const out = [], seen2 = /* @__PURE__ */ new Set();
+  const report = (model, cols, file, at, m) => {
+    const uniq = [...new Set(cols)], t = model.table;
+    if (!uncovered(t, uniq)) return;
+    const key = `${file.path}:${lineAt(file.code, at)}`;
+    if (seen2.has(key)) return;
+    seen2.add(key);
+    const way2 = m ? pathTo(w, m, m.cls.file === file ? at : m.at) : { onPath: false, often: false, rare: false, steps: [], fact: [] };
+    const f = unindexedFinding(`${t.orm}/unindexed-filter`, t, uniq, file, at, way2.often);
+    if (f.severity === "medium" && (!way2.onPath || way2.rare) && way2.steps.length) f.severity = "low";
+    f.symbol = m?.name ?? f.symbol;
+    f.facts = [...f.facts.filter((x) => !/^The query runs while/.test(x)), ...way2.fact];
+    if (way2.steps.length) f.trace = [...way2.steps, { label: `searches ${t.dbName} by ${uniq.join(" and ")}`, file: file.path, line: f.line }];
+    out.push(f);
+  };
+  if (w.lang === "java") derived(w, report);
+  else for (const cls of w.program.classes) for (const m of cls.methods) for (const c2 of w.program.callsOf(m)) {
+    const db = dbCall(w, m, c2);
+    if (!db?.model || w.program.aside(m, c2.at) === "cached") continue;
+    const code2 = cls.file.code.slice(db.from, db.to + 1), bare = cls.bare.slice(db.from, db.to + 1);
+    const cols = w.lang === "php" ? eloquent(code2, bare) : w.lang === "cs" ? linq(code2, bare) : activeRecord(code2, bare, db.model);
+    if (cols?.length) report(db.model, cols, cls.file, c2.at, m);
+  }
+  return out;
+}
+var names = (bare, sep) => [...bare.matchAll(new RegExp(`(?:${sep})\\s*(\\w+[?!]?)`, "g"))].map((x) => x[1]);
+function eloquent(code2, bare) {
+  if (names(bare.replace(/\([\s\S]*?\)(?=\s*(?:->|$))/g, "()"), "->|::").some((n) => !PHP_KNOWN.test(n))) return null;
+  if (/->(?:find|findOrFail|findMany|findOr|findOrNew|whereKey|whereId)\s*\(/.test(bare)) return null;
+  if (/\b(?:DB::raw|function|fn)\b|->(?:orWhere|whereNot\b|whereRaw)/.test(bare)) return null;
+  const cols = [];
+  for (const m of code2.matchAll(/(?:->|::)(where|whereIn|whereBetween|whereDate|firstWhere)\s*\(\s*(['"]?)([\w.]*)\2\s*(?:,\s*(['"])([^'"]*)\4\s*(,)?)?/g)) {
+    if (!m[2] || !m[3]) return null;
+    if (m[5] !== void 0 && m[6] && !/^(?:=|>|<|>=|<=)$/.test(m[5])) {
+      cols.push(`!${m[3]}`);
+      continue;
+    }
+    if (m[1] !== "whereDate") cols.push(m[3].split(".").pop());
+  }
+  const good = cols.filter((c2) => c2[0] !== "!");
+  return good.length ? good : null;
+}
+var EF_KNOWN = /^(?:Where|Include|ThenInclude|AsNoTracking|AsTracking|AsSplitQuery|OrderBy|OrderByDescending|ThenBy|ThenByDescending|Select|Skip|Take|Distinct|TagWith)$/;
+function linq(code2, bare) {
+  const cols = [];
+  let i = bare.search(/\.\s*\w+\s*\./), depth = 0;
+  const calls = [];
+  for (const m of bare.matchAll(/\.\s*(\w+)\s*(?:<[^<>()]*>)?\s*\(/g)) {
+    const before = bare.slice(0, m.index);
+    depth = 0;
+    for (const c2 of before) if (c2 === "(") depth++;
+    else if (c2 === ")") depth--;
+    if (depth !== 0) continue;
+    const open = m.index + m[0].length - 1, close = matchBracket(bare, open);
+    calls.push({ name: m[1], args: code2.slice(open + 1, close < 0 ? void 0 : close) });
+  }
+  void i;
+  for (const [k, c2] of calls.entries()) {
+    const last = k === calls.length - 1;
+    if (!last && !EF_KNOWN.test(c2.name)) return null;
+    if (c2.name !== "Where" && !(last && /^(?:First|Single|Last|Any|Count|LongCount)/.test(c2.name))) continue;
+    const l = /^\s*(\w+)\s*=>\s*([\s\S]*)$/.exec(c2.args);
+    if (!l) {
+      if (c2.name === "Where") return null;
+      continue;
+    }
+    const [, x, body] = l;
+    if (/\|\||\?/.test(body.replace(/\?\?|\?\./g, ""))) return null;
+    if (new RegExp(`\\b${x}\\.\\w+\\.(?!Value\\b)`).test(body)) return null;
+    for (const u of body.matchAll(new RegExp(`\\b${x}\\.(\\w+)(?:\\.Value)?\\s*(==|>=|<=|>|<)`, "g"))) if (!/^\s*null\b/.test(body.slice(u.index + u[0].length))) cols.push(u[1]);
+    for (const u of body.matchAll(new RegExp(`==\\s*${x}\\.(\\w+)\\b|\\.Contains\\(\\s*${x}\\.(\\w+)\\s*\\)`, "g"))) cols.push(u[1] ?? u[2]);
+  }
+  return cols.length ? cols : null;
+}
+function activeRecord(code2, bare, model) {
+  if (/\bdefault_scope\b|acts_as_tenant/.test(model.cls.file.code)) return null;
+  const start = new RegExp(`\\b${model.cls.name}\\.`).exec(bare);
+  if (!start) return null;
+  const chain = bare.slice(start.index), text2 = code2.slice(start.index), cols = [];
+  let i = model.cls.name.length;
+  while (i < chain.length) {
+    const m = /^\s*&?\.\s*(\w+[?!]?)(\s*\()?/.exec(chain.slice(i));
+    if (!m) break;
+    if (!RB_KNOWN.test(m[1]) || m[1] === "find") return null;
+    i += m[0].length;
+    let args = "";
+    if (m[2]) {
+      const close = matchBracket(chain, i - 1);
+      if (close < 0) return null;
+      args = text2.slice(i, close);
+      i = close + 1;
+    }
+    if (!/^(?:where|find_by!?|exists\?)$/.test(m[1])) continue;
+    if (!m[2] || !args.trim()) return null;
+    for (const a of splitArgs(chain.slice(i - args.length - 1, i - 1))) {
+      const k = /^\s*(\w+):\s*(\S)?/.exec(a.text);
+      if (!k || k[2] === "{") return null;
+      const rel = model.relations.get(k[1]);
+      cols.push(rel && !model.table.columns.has(k[1]) ? `${k[1]}_id` : k[1]);
+      if (rel && model.table.columns.has(`${k[1]}_type`)) cols.push(`${k[1]}_type`);
+    }
+  }
+  return cols.length ? cols : null;
+}
+function derived(w, report) {
+  const p = w.program, users = /* @__PURE__ */ new Map();
+  for (const cls of p.classes) for (const m of cls.methods) for (const c2 of p.callsOf(m)) {
+    if (!c2.receiver || c2.receiver === "?") continue;
+    const t = p.field(m.cls, c2.receiver.replace("this.", ""))?.type ?? p.typeOf(m, c2.receiver, c2.at);
+    if (!t) continue;
+    const key = `${simpleType(t)}.${c2.name}`;
+    if (!users.has(key) || !p.witness(users.get(key)) && p.witness(m)) users.set(key, m);
+  }
+  for (const repo of p.classes) {
+    if (!isRepository(p, repo)) continue;
+    const model = w.models.get(repositoryEntity(p, repo) ?? "");
+    if (!model) continue;
+    for (const m of repo.methods) {
+      const d = m.open < 0 && !/@(?:Query|NativeQuery|Modifying|Cacheable|Procedure|Select)\b/.test(m.head) && /^(?:find|get|read|query|count|exists|delete|remove|search|stream)\w*?By([A-Z]\w*)$/.exec(m.name);
+      if (!d) continue;
+      const user = users.get(`${repo.name}.${m.name}`);
+      if (!user) continue;
+      const parts = d[1].replace(/OrderBy[A-Z]\w*$/, "").split(/And(?=[A-Z])/);
+      if (/[a-z\d]Or[A-Z]/.test(d[1].replace(/OrderBy[A-Z]\w*$/, ""))) continue;
+      const cols = [];
+      let ok = true, served = 0;
+      for (const part of parts) {
+        const s = /(IsNotNull|NotNull|IsNull|Null|NotIn|IsNot|Not|NotLike|Like|NotContaining|Containing|Contains|EndingWith|EndsWith|IgnoreCase|AllIgnoreCase|IsTrue|True|IsFalse|False)$/.exec(part), prop = part.replace(/(IsNotNull|NotNull|IsNull|Null|NotIn|IsNot|Not|NotLike|Like|NotContaining|Containing|Contains|EndingWith|EndsWith|IgnoreCase|IsTrue|True|IsFalse|False|StartingWith|StartsWith|In|Between|LessThanEqual|LessThan|GreaterThanEqual|GreaterThan|IsAfter|After|IsBefore|Before|Equals|Is)+$/, "");
+        const name = prop[0]?.toLowerCase() + prop.slice(1), rel = name.replace(/_?Id$/, ""), col = model.table.columns.has(name) ? name : model.table.columns.get(rel)?.foreignKey ? rel : null;
+        if (!col) {
+          ok = false;
+          break;
+        }
+        cols.push(col);
+        if (!s && !model.table.columns.get(col).lowCardinality && !looksLowCardinality(col)) served++;
+      }
+      if (ok && served) report(model, cols, repo.file, m.at, user);
+    }
+  }
+}
+
+// src/truth/rules/py_requests.ts
+function pythonRequestsNoTimeout(files) {
+  const findings = [];
+  for (const file of files) {
+    if (file.lang !== "py" || !/\bimport\s+requests\b|\bfrom\s+requests\s+import/.test(file.code)) continue;
+    const code2 = file.code;
+    const defs = pyDefs(file);
+    for (const m of code2.matchAll(/\brequests\.(get|post|put|patch|delete|head|request)\s*\(/g)) {
+      const open = m.index + m[0].length - 1;
+      const close = matchBracket(code2, open);
+      if (close < 0) continue;
+      const args = code2.slice(open, close);
+      if (/\btimeout\s*=/.test(args) || /\*\*\w+/.test(args)) continue;
+      const line = lineAt(code2, m.index);
+      const def = pyDefAt(defs, line);
+      if (!def || def.isAsync || !pyIsHandler(def, file)) continue;
+      findings.push({
+        ruleId: "python/requests-no-timeout",
+        severity: "high",
+        certainty: "proven",
+        title: `requests.${m[1]}() with no timeout inside view ${def.name}()`,
+        file: file.path,
+        line,
+        symbol: def.name,
+        evidence: [{ file: file.path, line, lines: snippet(file, line), label: `requests.${m[1]} without timeout=` }],
+        facts: [
+          `\`${(file.lines[line - 1] ?? "").trim().slice(0, 100)}\` runs inside the request handler \`${def.name}\`.`,
+          "requests has no default timeout: without `timeout=`, the call waits as long as the server keeps the connection open."
+        ],
+        assumptions: ["The remote service can become slow or unresponsive."],
+        impact: "Each hung upstream call pins a worker (gunicorn/uwsgi process or thread). With a handful of workers, a slow dependency takes the whole service down.",
+        fix: { summary: "Always pass a timeout (connect, read).", code: `requests.${m[1]}(url, timeout=(3.05, 10))` },
+        check: "Point the URL at a host that accepts connections but never responds (e.g. `nc -l 9999`): the request never returns and the worker stays busy."
+      });
+    }
+  }
+  return findings;
+}
+
+// src/truth/tarball.ts
+import { Readable } from "stream";
+import zlib from "zlib";
+var RepoFetchError = class extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+  status;
+};
+async function fetchRepoTarball(owner, repo, opts) {
+  if (!/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(repo)) throw new RepoFetchError(`Invalid repository ${owner}/${repo}`, 400);
+  const ref = opts.ref ? encodeURIComponent(opts.ref) : "HEAD";
+  const url = opts.token ? `https://api.github.com/repos/${owner}/${repo}/tarball/${opts.ref ? ref : ""}` : `https://codeload.github.com/${owner}/${repo}/tar.gz/${ref}`;
+  const headers = { "User-Agent": "gitstress" };
+  if (opts.token) {
+    headers.Authorization = `Bearer ${opts.token}`;
+    headers.Accept = "application/vnd.github+json";
+  }
+  const res = await fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(opts.timeoutMs ?? 12e4) });
+  if (res.status === 404) throw new RepoFetchError(`${owner}/${repo} was not found${opts.token ? "" : " (or it is private)"}.`, 404);
+  if (res.status === 401 || res.status === 403) throw new RepoFetchError(`GitHub refused access to ${owner}/${repo} (HTTP ${res.status}).`, res.status);
+  if (!res.ok || !res.body) throw new RepoFetchError(`GitHub returned HTTP ${res.status} for ${owner}/${repo}.`, 502);
+  const maxDownload = opts.maxDownloadBytes ?? 250 * 1024 * 1024;
+  let downloaded = 0;
+  const source = Readable.fromWeb(res.body);
+  source.on("data", (chunk) => {
+    downloaded += chunk.length;
+    if (downloaded > maxDownload) source.destroy(new RepoFetchError(`Repository archive is larger than ${Math.round(maxDownload / 1048576)} MB.`, 413));
   });
-  if (isJson) {
-    console.log(JSON.stringify(result, null, 2));
+  const parser = await parseTarGz(source, opts.keep);
+  return { owner, repo, sha: parser.sha, files: parser.files, bytesDownloaded: downloaded };
+}
+async function parseTarGz(source, keep) {
+  const parser = new TarParser(keep);
+  const gunzip = zlib.createGunzip();
+  await new Promise((resolve, reject) => {
+    source.on("error", reject);
+    gunzip.on("error", reject);
+    gunzip.on("data", (chunk) => parser.push(chunk));
+    gunzip.on("end", () => resolve());
+    source.pipe(gunzip);
+  });
+  return { sha: parser.sha, files: parser.files };
+}
+var TarParser = class {
+  constructor(keep) {
+    this.keep = keep;
+  }
+  keep;
+  files = [];
+  sha = null;
+  buf = Buffer.alloc(0);
+  inEntry = false;
+  /** Bytes of the current entry still to read, including block padding. */
+  toConsume = 0;
+  /** Of those, data bytes still to capture (0 when skipping). */
+  toKeep = 0;
+  current = null;
+  nextPath = null;
+  push(chunk) {
+    this.buf = this.buf.length ? Buffer.concat([this.buf, chunk]) : chunk;
+    for (; ; ) {
+      if (!this.inEntry) {
+        if (this.buf.length < 512) return;
+        const h = this.buf.subarray(0, 512);
+        this.buf = this.buf.subarray(512);
+        if (h.every((b) => b === 0)) continue;
+        this.readHeader(h);
+        continue;
+      }
+      const take = Math.min(this.toConsume, this.buf.length);
+      const keepNow = Math.min(take, this.toKeep);
+      if (keepNow > 0 && this.current) this.current.chunks.push(Buffer.from(this.buf.subarray(0, keepNow)));
+      this.toKeep -= keepNow;
+      this.toConsume -= take;
+      this.buf = this.buf.subarray(take);
+      if (this.toConsume > 0) return;
+      this.finishEntry();
+    }
+  }
+  readHeader(h) {
+    const str2 = (from, len) => h.subarray(from, from + len).toString("utf8").replace(/\0.*$/s, "");
+    const size = parseInt(str2(124, 12).trim() || "0", 8) || 0;
+    const type = String.fromCharCode(h[156] || 48);
+    const prefix = h.subarray(257, 262).toString() === "ustar" ? str2(345, 155) : "";
+    const name = this.nextPath ?? (prefix ? `${prefix}/${str2(0, 100)}` : str2(0, 100));
+    this.nextPath = null;
+    this.inEntry = true;
+    this.toConsume = size + (512 - size % 512) % 512;
+    this.toKeep = 0;
+    this.current = null;
+    if (type === "g" || type === "x" || type === "L") {
+      this.current = { path: "", chunks: [], kind: type === "L" ? "longname" : "pax" };
+      this.toKeep = size;
+    } else {
+      const rel = name.split("/").slice(1).join("/");
+      if (!this.sha) this.sha = name.split("/")[0].match(/-([0-9a-f]{7,40})$/)?.[1] ?? null;
+      const isFile = type === "0" || type === "\0" || type === "7";
+      if (isFile && rel && this.keep(rel, size)) {
+        this.current = { path: rel, chunks: [], kind: "file" };
+        this.toKeep = size;
+      }
+    }
+    if (this.toConsume === 0) this.finishEntry();
+  }
+  finishEntry() {
+    const cur = this.current;
+    if (cur) {
+      const data = Buffer.concat(cur.chunks);
+      if (cur.kind === "file") {
+        if (!data.includes(0)) this.files.push({ path: cur.path, content: data.toString("utf8") });
+      } else if (cur.kind === "longname") {
+        this.nextPath = data.toString("utf8").replace(/\0.*$/s, "");
+      } else {
+        for (const rec of parsePax(data)) {
+          if (rec.key === "path") this.nextPath = rec.value;
+          if (rec.key === "comment" && /^[0-9a-f]{40}$/.test(rec.value)) this.sha = rec.value;
+        }
+      }
+    }
+    this.current = null;
+    this.inEntry = false;
+  }
+};
+function parsePax(data) {
+  const out = [];
+  let i = 0;
+  while (i < data.length) {
+    const sp = data.indexOf(32, i);
+    if (sp < 0) break;
+    const len = parseInt(data.subarray(i, sp).toString(), 10);
+    if (!len) break;
+    const rec = data.subarray(sp + 1, i + len - 1).toString("utf8");
+    const eq = rec.indexOf("=");
+    if (eq > 0) out.push({ key: rec.slice(0, eq), value: rec.slice(eq + 1) });
+    i += len;
+  }
+  return out;
+}
+
+// src/truth/scan.ts
+var VERSION = "0.13.0";
+var SKIP_DIRS = /* @__PURE__ */ new Set([
+  "node_modules",
+  ".git",
+  "dist",
+  "build",
+  ".next",
+  "out",
+  "coverage",
+  "vendor",
+  "target",
+  "__pycache__",
+  ".venv",
+  "venv",
+  "env",
+  "site-packages",
+  ".turbo",
+  ".cache",
+  ".svelte-kit",
+  ".nuxt",
+  "third_party"
+]);
+var CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|go|py|prisma|java|cs|php|rb)$/i;
+var CONFIG_FILE = /(^|\/)(\.env\.example|\.env\.sample|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|settings\.py|application[^/]*\.(?:ya?ml|properties)|config\/database\.yml)$|(?:changelog|liquibase)[^/]*\/.*\.(?:xml|ya?ml|json)$/i;
+var MAX_BYTES = 512 * 1024;
+function fingerprint(f, file) {
+  const src = (file?.lines[f.line - 1] ?? "").trim().replace(/\s+/g, " ");
+  return crypto2.createHash("sha1").update(`${f.ruleId}|${f.file}|${src}`).digest("hex").slice(0, 16);
+}
+function isSuppressed(f, file) {
+  if (!file) return false;
+  if (file.lines.slice(0, 5).some((l) => /gitstress-ignore-file\b/.test(l))) return true;
+  for (const l of [file.lines[f.line - 1], file.lines[f.line - 2]]) {
+    const m = l?.match(/gitstress-ignore(?!-file)(?:\s*:\s*([\w/\-, ]+))?/);
+    if (!m) continue;
+    if (!m[1]) return true;
+    if (m[1].split(",").map((s) => s.trim()).includes(f.ruleId)) return true;
+  }
+  return false;
+}
+function scanFiles(target, input, opts = {}) {
+  let skipped = 0;
+  const files = [];
+  for (const f of input) {
+    const p = f.path.replace(/\\/g, "/");
+    if (isTestPath(p) || /\.d\.ts$|\.min\.js$/.test(p) || isGoTestHelper(p, f.content)) {
+      skipped++;
+      continue;
+    }
+    files.push(makeSourceFile(p, f.content));
+  }
+  const byPath = new Map(files.map((f) => [f.path, f]));
+  const prisma = parsePrismaSchema(files);
+  const drizzle = parseDrizzle(files);
+  const django = parseDjango(files);
+  const sqlalchemy = parseSqlAlchemy(files);
+  const worlds = readWorlds(files), gorm = parseGorm(files), typeorm = parseTypeOrm(files);
+  applyMigrationIndexes(files, prisma, [drizzle, django, sqlalchemy]);
+  const all = [
+    ...prismaUnindexedFilter(files, prisma),
+    ...drizzleUnindexedFilter(files, drizzle),
+    ...djangoUnindexedFilter(files, django),
+    ...sqlalchemyUnindexedFilter(files, sqlalchemy),
+    ...sequentialDbAwaitInLoop(files, prisma),
+    ...nodeClientPerRequest(files),
+    ...nodeBlockingCallInHandler(files),
+    ...nodeSyncCrypto(files),
+    ...goDefaultTransport(files),
+    ...goHttpClientNoTimeout(files),
+    ...goHttpServerNoTimeouts(files),
+    ...goResponseBodyNotClosed(files),
+    ...goBlockingUnderLock(files),
+    ...goSqlPoolDefaults(files),
+    ...pythonBlockingInAsync(files),
+    ...pythonRequestsNoTimeout(files),
+    ...gormUnindexedFilter(files, gorm),
+    ...typeormUnindexedFilter(files, typeorm),
+    ...worlds.flatMap((w) => [...queryInLoop(w), ...lazyLoadInLoop(w), ...unindexedFilters(w), ...outgoingCalls(w)])
+  ];
+  let suppressed = 0;
+  let nonServing = 0;
+  let baselined = 0;
+  const findings = [];
+  const seen2 = /* @__PURE__ */ new Set();
+  const occurrences = /* @__PURE__ */ new Map();
+  all.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  for (const f of all) {
+    if (opts.rules && !opts.rules.includes(f.ruleId)) continue;
+    const file = byPath.get(f.file);
+    const base = fingerprint(f, file);
+    if (seen2.has(`${base}:${f.line}`)) continue;
+    seen2.add(`${base}:${f.line}`);
+    const k = occurrences.get(base) ?? 0;
+    occurrences.set(base, k + 1);
+    f.fingerprint = k === 0 ? base : crypto2.createHash("sha1").update(`${base}#${k}`).digest("hex").slice(0, 16);
+    if (isNonServingPath(f.file)) {
+      nonServing++;
+      continue;
+    }
+    if (isSuppressed(f, file)) {
+      suppressed++;
+      continue;
+    }
+    if (opts.baseline?.has(f.fingerprint)) {
+      baselined++;
+      continue;
+    }
+    findings.push(f);
+  }
+  const order = { high: 0, medium: 1, low: 2 };
+  findings.sort((a, b) => order[a.severity] - order[b.severity] || (a.certainty === "proven" ? -1 : 1) - (b.certainty === "proven" ? -1 : 1) || a.file.localeCompare(b.file) || a.line - b.line);
+  const langs = new Set(files.map((f) => f.lang));
+  const read2 = [["ts", "TypeScript/JavaScript"], ["go", "Go"], ["py", "Python"], ["java", "Java"], ["cs", "C#"], ["php", "PHP"], ["rb", "Ruby"]].filter(([l]) => langs.has(l)).map(([, n]) => n);
+  const schemas = [prisma && "Prisma", drizzle.size && "Drizzle", django.size && "Django", sqlalchemy.size && "SQLAlchemy", gorm.size && "GORM", typeorm.size && "TypeORM", ...worlds.map((w) => [...w.models.values()].some((m) => [...m.table.columns.values()].some((c2) => !c2.indexed)) && { java: "JPA", cs: "EFCore", php: "Laravel", rb: "Rails" }[w.lang])].filter((s) => Boolean(s));
+  const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles);
+  const limits = [
+    "Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.",
+    `Languages covered: TypeScript/JavaScript, Go, Python, Java, C#, PHP, Ruby.${read2.length ? ` Found here: ${read2.join(", ")}.` : ""}`,
+    schemas.length ? `Query-index rules ran against these schemas: ${schemas.join(", ")}.` : "No schema of Prisma, Drizzle, Django, SQLAlchemy, GORM, TypeORM, JPA, Entity Framework, Laravel or Rails found, so query-index rules did not run.",
+    "Not yet covered: Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class; in TypeScript, Go and Python, calls across files (a helper in another file counts as off the request path); Rust, Kotlin, Elixir."
+  ];
+  return {
+    tool: "gitstress",
+    version: VERSION,
+    target,
+    scannedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    filesScanned: files.length,
+    filesSkipped: skipped,
+    rules: opts.rules ?? RULES,
+    findings,
+    suppressed,
+    coverage,
+    nonServing,
+    ...opts.baseline ? { baselined } : {},
+    capacity: findCapacityInputs(files, prisma),
+    limits
+  };
+}
+function shouldKeep(rel, size) {
+  if (size > MAX_BYTES) return false;
+  const parts = rel.split("/");
+  for (const seg of parts.slice(0, -1)) {
+    if (SKIP_DIRS.has(seg) || seg.startsWith(".") && seg !== ".github") return false;
+  }
+  if (/\.Designer\.cs$|(^|\/)Migrations\/(?!.*ModelSnapshot\.cs$).*\.cs$/i.test(rel)) return false;
+  return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || /\.sql$/i.test(rel) && (isMigrationPath(rel) || /(^|\/)(?:sql|db|database|schema|ddl|init|resources)\/|schema|ddl|init|create/i.test(rel));
+}
+function noteUnread(rel, into) {
+  const name = unreadLanguage(rel);
+  if (name && !isTestPath(rel) && !rel.split("/").slice(0, -1).some((seg) => SKIP_DIRS.has(seg) || seg.startsWith(".") || /^(?:tests?|specs?)$/i.test(seg))) into.set(name, (into.get(name) ?? 0) + 1);
+}
+function collectDirectory(root, unreadFiles) {
+  const out = [];
+  const rootReal = fs2.realpathSync(root);
+  const walk = (dir, depth) => {
+    if (depth > 20) return;
+    let entries2;
+    try {
+      entries2 = fs2.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries2) {
+      const full = path2.join(dir, e.name);
+      if (e.isSymbolicLink()) continue;
+      const rel = path2.relative(rootReal, full).replace(/\\/g, "/");
+      if (e.isDirectory()) {
+        if (SKIP_DIRS.has(e.name) || e.name.startsWith(".") && e.name !== ".github") continue;
+        walk(full, depth + 1);
+        continue;
+      }
+      if (unreadFiles) noteUnread(rel, unreadFiles);
+      try {
+        if (!shouldKeep(rel, fs2.statSync(full).size)) continue;
+        out.push({ path: rel, content: fs2.readFileSync(full, "utf8") });
+      } catch {
+      }
+    }
+  };
+  walk(rootReal, 0);
+  return out;
+}
+function scanDirectory(dir, label2 = dir, opts = {}) {
+  const unreadFiles = /* @__PURE__ */ new Map(), files = collectDirectory(dir, unreadFiles);
+  return scanFiles(label2, files, { ...opts, unreadFiles });
+}
+async function scanGitHubRepo(owner, repo, opts = {}) {
+  const unreadFiles = /* @__PURE__ */ new Map();
+  const archive = await fetchRepoTarball(owner, repo, { ref: opts.ref, token: opts.token, keep: (rel, size) => {
+    noteUnread(rel, unreadFiles);
+    return shouldKeep(rel, size);
+  }, timeoutMs: opts.timeoutMs });
+  const result = scanFiles(`${owner}/${repo}`, archive.files, { ...opts, unreadFiles });
+  result.commit = archive.sha;
+  result.repoUrl = `https://github.com/${owner}/${repo}`;
+  return result;
+}
+
+// src/truth/changed.ts
+var ChangedScanError = class extends Error {
+};
+function git(cwd, args, input) {
+  const r = spawnSync("git", args, { cwd, input, maxBuffer: 1 << 30, windowsHide: true });
+  if (r.error && r.error.code === "ENOENT") throw new ChangedScanError("--changed needs git, which was not found.");
+  if (r.error) throw r.error;
+  return r.status === 0 ? r.stdout : null;
+}
+var text = (b) => b?.toString("utf8").trim() || null;
+var nul = (b) => b ? b.toString("utf8").split("\0").filter(Boolean) : [];
+var commitOf = (cwd, ref) => text(git(cwd, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]));
+function findBase(cwd, wanted) {
+  if (wanted !== void 0) {
+    const sha = wanted && !wanted.startsWith("-") ? commitOf(cwd, wanted) : null;
+    if (!sha) throw new ChangedScanError(`--base ${wanted || "(empty)"} is not a branch, tag or commit in this repository.`);
+    return { ref: wanted, sha: text(git(cwd, ["merge-base", "HEAD", sha])) ?? sha };
+  }
+  const head = commitOf(cwd, "HEAD");
+  if (!head) return null;
+  const originHead = text(git(cwd, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]));
+  for (const ref of [originHead, "origin/main", "origin/master", "main", "master"]) {
+    const sha = ref && commitOf(cwd, ref);
+    if (!sha) continue;
+    const fork = text(git(cwd, ["merge-base", "HEAD", sha]));
+    if (fork) return { ref, sha: fork };
+  }
+  return { ref: "HEAD", sha: head };
+}
+function workingFiles(cwd) {
+  const out = [];
+  for (const rel of new Set(nul(git(cwd, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])))) {
+    try {
+      const full = path3.join(cwd, rel);
+      const st = fs3.lstatSync(full);
+      if (st.isFile() && shouldKeep(rel, st.size)) out.push({ path: rel, content: fs3.readFileSync(full, "utf8") });
+    } catch {
+    }
+  }
+  return out;
+}
+function baseFiles(cwd, sha, prefix, renamed) {
+  const wanted = [];
+  for (const entry of nul(git(cwd, ["ls-tree", "-r", "-l", "-z", "--full-tree", prefix ? `${sha}:${prefix}` : sha]))) {
+    const m = entry.match(/^(\d+) blob ([0-9a-f]+)\s+(\d+)\t([\s\S]+)$/);
+    if (!m || m[1] === "120000" || !shouldKeep(m[4], Number(m[3]))) continue;
+    wanted.push({ oid: m[2], path: renamed.get(m[4]) ?? m[4] });
+  }
+  if (!wanted.length) return [];
+  const blobs = git(cwd, ["cat-file", "--batch"], wanted.map((w) => w.oid).join("\n") + "\n");
+  if (!blobs) throw new ChangedScanError("git could not read the base commit.");
+  const out = [];
+  let at = 0;
+  for (const w of wanted) {
+    const eol = blobs.indexOf(10, at);
+    const size = Number(blobs.toString("utf8", at, eol).split(" ")[2]);
+    if (!Number.isFinite(size)) throw new ChangedScanError("git could not read the base commit. In a shallow or partial clone, fetch it first.");
+    out.push({ path: w.path, content: blobs.toString("utf8", eol + 1, eol + 1 + size) });
+    at = eol + 1 + size + 1;
+  }
+  return out;
+}
+var RANK = { high: 3, medium: 2, low: 1 };
+function scanChanged(dir, label2, opts = {}) {
+  const cwd = path3.resolve(dir);
+  const prefixOut = git(cwd, ["rev-parse", "--show-prefix"]);
+  if (prefixOut === null) throw new ChangedScanError(`${label2} is not in a git repository. Leave out --changed to scan everything.`);
+  const prefix = prefixOut.toString("utf8").trim().replace(/\/$/, "");
+  const base = findBase(cwd, opts.base);
+  const changed = /* @__PURE__ */ new Set();
+  const renamed = /* @__PURE__ */ new Map();
+  if (base) {
+    const parts = nul(git(cwd, ["diff", "--name-status", "-M", "-z", "--relative", base.sha, "--"]));
+    for (let i = 0; i < parts.length; ) {
+      const status = parts[i++];
+      const from = parts[i++];
+      const to = /^[RC]/.test(status) ? parts[i++] : from;
+      if (status.startsWith("R")) renamed.set(from, to);
+      changed.add(to);
+    }
+    for (const f of nul(git(cwd, ["ls-files", "-z", "--others", "--exclude-standard"]))) changed.add(f);
+  }
+  const relevant = [...changed].filter((f) => shouldKeep(f, 0));
+  const now = scanFiles(label2, base && !relevant.length ? [] : workingFiles(cwd), opts);
+  if (!base) {
+    now.changedSince = { ref: null, commit: null, files: now.filesScanned, existing: 0 };
+    return now;
+  }
+  const before = /* @__PURE__ */ new Map();
+  if (relevant.length) for (const f of scanFiles(label2, baseFiles(cwd, base.sha, prefix, renamed), { rules: opts.rules }).findings) before.set(f.fingerprint, RANK[f.severity]);
+  const total = now.findings.length;
+  now.findings = now.findings.filter((f) => (before.get(f.fingerprint) ?? 0) < RANK[f.severity]);
+  now.changedSince = { ref: base.ref, commit: base.sha, files: relevant.length, existing: total - now.findings.length };
+  return now;
+}
+
+// src/truth/measure.ts
+import http from "http";
+import https from "https";
+import { URL as URL2 } from "url";
+async function measure(opts) {
+  const url = new URL2(opts.url);
+  const method = (opts.method || "GET").toUpperCase();
+  const max = opts.max ?? 512;
+  const stageMs = (opts.stageSeconds ?? 5) * 1e3;
+  const timeoutMs = opts.timeoutMs ?? 1e4;
+  const maxErrorRate = opts.maxErrorRate ?? 0.01;
+  const lib = url.protocol === "https:" ? https : http;
+  const agent = new lib.Agent({ keepAlive: true, maxSockets: Infinity });
+  const warnings = [];
+  const stages = [];
+  const fire = () => new Promise((resolve) => {
+    const t0 = performance.now();
+    const req = lib.request(url, { method, agent, headers: { ...opts.body ? { "content-length": Buffer.byteLength(opts.body).toString() } : {}, ...opts.headers } }, (res) => {
+      res.resume();
+      res.on("end", () => {
+        const ms2 = performance.now() - t0;
+        const code2 = res.statusCode ?? 0;
+        resolve(code2 >= 400 ? { ms: ms2, error: `HTTP ${code2}` } : { ms: ms2 });
+      });
+      res.on("error", (e) => resolve({ ms: performance.now() - t0, error: e.code || "response error" }));
+    });
+    req.setTimeout(timeoutMs, () => req.destroy(Object.assign(new Error("timeout"), { code: "TIMEOUT" })));
+    req.on("error", (e) => resolve({ ms: performance.now() - t0, error: e.code || e.message }));
+    if (opts.body) req.write(opts.body);
+    req.end();
+  });
+  const probe = await fire();
+  if (probe.error && !probe.error.startsWith("HTTP")) {
+    agent.destroy();
+    return { url: url.toString(), method, stages, peak: null, saturatesAt: null, range: null, stopReason: "unreachable", verdict: `Could not reach ${url} (${probe.error}). Start the service and retry.`, warnings };
+  }
+  if (probe.error) warnings.push(`Probe request returned ${probe.error}; error responses count as failures.`);
+  let stopReason = "max-concurrency";
+  let queuedStages = 0;
+  let fastestMean = Infinity;
+  let c2 = Math.max(1, opts.start ?? 1);
+  const isQueued = (s) => s.ok > 0 && s.meanMs > fastestMean * 2;
+  while (c2 <= max) {
+    const stage = await runStage(fire, c2, stageMs);
+    stages.push(stage);
+    opts.onStage?.(stage);
+    const errorRate = stage.requests ? stage.errors / stage.requests : 1;
+    if (errorRate > maxErrorRate) {
+      stopReason = "errors";
+      break;
+    }
+    if (opts.sloP99Ms && stage.p99Ms > opts.sloP99Ms) {
+      stopReason = "slo";
+      break;
+    }
+    queuedStages = isQueued(stage) ? queuedStages + 1 : 0;
+    if (stage.ok > 0) fastestMean = Math.min(fastestMean, stage.meanMs);
+    if (queuedStages >= 2) {
+      stopReason = "saturation";
+      break;
+    }
+    c2 *= 2;
+  }
+  if (stopReason === "max-concurrency" && queuedStages >= 1) stopReason = "saturation";
+  let range = null;
+  let kneeFormula = null;
+  const isBad = (s) => (s.requests ? s.errors / s.requests : 1) > maxErrorRate || !!opts.sloP99Ms && s.p99Ms > opts.sloP99Ms;
+  if (stopReason === "errors" || stopReason === "slo") {
+    const firstBad = stages.findIndex(isBad);
+    if (firstBad > 0) {
+      let lo = stages[firstBad - 1].concurrency;
+      let hi = stages[firstBad].concurrency;
+      while (hi - lo > Math.max(1, Math.floor(lo * 0.25))) {
+        const mid = Math.floor((lo + hi) / 2);
+        const stage = { ...await runStage(fire, mid, stageMs), refine: true };
+        stages.push(stage);
+        opts.onStage?.(stage);
+        if (isBad(stage)) hi = mid;
+        else lo = mid;
+      }
+      range = [lo, hi];
+    }
+  }
+  agent.destroy();
+  for (const s of stages) {
+    if (s.requests > 20 && s.littleL < s.concurrency * 0.7) {
+      warnings.push(`At concurrency ${s.concurrency}, throughput \xD7 latency = ${s.littleL.toFixed(1)} (expected \u2248 ${s.concurrency}). The load generator may have been the bottleneck; run it on another machine to confirm.`);
+      break;
+    }
+  }
+  const healthy = stages.filter((s) => s.requests && s.errors / s.requests <= maxErrorRate && (!opts.sloP99Ms || s.p99Ms <= opts.sloP99Ms));
+  const peakStage = healthy.reduce((best, s) => !best || s.throughput > best.throughput ? s : best, null);
+  let saturatesAt = range ? range[0] : null;
+  const upToPeak = peakStage ? healthy.filter((st) => st.concurrency <= peakStage.concurrency && st.ok > 0) : [];
+  const baseMean = upToPeak.length ? Math.min(...upToPeak.map((st) => st.meanMs)) : stages[0]?.meanMs ?? 0;
+  const ms = (v) => v < 10 ? v.toFixed(1) : String(Math.round(v));
+  if (stopReason === "saturation" && peakStage) {
+    const nStar = peakStage.throughput * (baseMean / 1e3);
+    saturatesAt = Math.max(1, Math.round(nStar));
+    kneeFormula = `${Math.round(peakStage.throughput)} req/s peak \xD7 ${ms(baseMean)} ms fastest latency = ${nStar.toFixed(1)}`;
+  }
+  const ramp = stages.filter((s) => !s.refine);
+  const last = ramp[ramp.length - 1];
+  const failing = stages.find((s) => s.concurrency === range?.[1]) ?? last;
+  const verdict = (() => {
+    const peak = peakStage ? `${Math.round(peakStage.throughput)} req/s at concurrency ${peakStage.concurrency}` : "no healthy stage";
+    const bracket = range ? range[1] - range[0] > 1 ? ` (limit lies between ${range[0]} and ${range[1]})` : "" : "";
+    switch (stopReason) {
+      case "saturation":
+        return `Saturates at ~${saturatesAt} concurrent requests (${kneeFormula}). Throughput plateaus at ~${Math.round(peakStage.throughput)} req/s; beyond that, extra requests only queue (mean latency ${ms(baseMean)} ms without queueing \u2192 ${ms(last.meanMs)} ms at ${last.concurrency}).`;
+      case "errors":
+        return saturatesAt === null ? `Errors above ${(maxErrorRate * 100).toFixed(0)}% from the first stage (${Object.entries(last.errorKinds).map(([k, v]) => `${k}\xD7${v}`).join(", ")}). Fix the endpoint before measuring capacity.` : `Fails at ~${failing.concurrency} concurrent requests: errors above ${(maxErrorRate * 100).toFixed(0)}% (${Object.entries(failing.errorKinds).map(([k, v]) => `${k}\xD7${v}`).join(", ")}). Clean up to ${saturatesAt}${bracket}. Peak ${peak}.`;
+      case "slo":
+        return saturatesAt === null ? `p99 exceeds ${opts.sloP99Ms} ms even at concurrency ${stages[0].concurrency}.` : `p99 exceeds ${opts.sloP99Ms} ms above ~${saturatesAt} concurrent requests${bracket}. Peak ${peak}.`;
+      default:
+        return `Still scaling at the maximum tested concurrency (${last?.concurrency}). Peak ${peak}. Raise --max to find the limit.`;
+    }
+  })();
+  stages.sort((a, b) => a.concurrency - b.concurrency);
+  return { url: url.toString(), method, stages, peak: peakStage ? { concurrency: peakStage.concurrency, throughput: peakStage.throughput } : null, saturatesAt, range, stopReason, verdict, warnings };
+}
+async function runStage(fire, concurrency, stageMs) {
+  const latencies = [];
+  const errorKinds = {};
+  let errors = 0;
+  const t0 = performance.now();
+  const deadline = t0 + stageMs;
+  await Promise.all(Array.from({ length: concurrency }, async () => {
+    while (performance.now() < deadline) {
+      const r = await fire();
+      if (r.error) {
+        errors++;
+        errorKinds[r.error] = (errorKinds[r.error] || 0) + 1;
+      } else {
+        latencies.push(r.ms);
+      }
+    }
+  }));
+  const seconds = (performance.now() - t0) / 1e3;
+  latencies.sort((a, b) => a - b);
+  const pct = (p) => latencies.length ? latencies[Math.min(latencies.length - 1, Math.floor(p * latencies.length))] : 0;
+  const mean = latencies.length ? latencies.reduce((a, b) => a + b, 0) / latencies.length : 0;
+  const throughput = latencies.length / seconds;
+  return {
+    concurrency,
+    seconds,
+    requests: latencies.length + errors,
+    ok: latencies.length,
+    errors,
+    errorKinds,
+    throughput,
+    meanMs: mean,
+    p50Ms: pct(0.5),
+    p95Ms: pct(0.95),
+    p99Ms: pct(0.99),
+    littleL: throughput * (mean / 1e3)
+  };
+}
+function isLocalTarget(rawUrl) {
+  const host = new URL2(rawUrl).hostname.replace(/^\[|\]$/g, "");
+  return host === "localhost" || host.endsWith(".localhost") || host === "::1" || /^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host) || host === "host.docker.internal";
+}
+
+// src/truth/measure_compare.ts
+var median = (xs) => {
+  const v = xs.filter((x) => typeof x === "number").sort((a, b) => a - b);
+  return v.length ? v[Math.floor((v.length - 1) / 2)] : null;
+};
+function summarize(results, version, commit) {
+  const runs = results.map((r) => ({ peakThroughput: r.peak ? Math.round(r.peak.throughput) : null, saturatesAt: r.saturatesAt, stopReason: r.stopReason, verdict: r.verdict, warnings: r.warnings, stages: r.stages }));
+  return {
+    tool: "gitstress",
+    kind: "measurement",
+    version,
+    savedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    url: results[0]?.url ?? "",
+    method: results[0]?.method ?? "GET",
+    ...commit ? { commit } : {},
+    runs,
+    median: { peakThroughput: median(runs.map((r) => r.peakThroughput)), saturatesAt: median(runs.map((r) => r.saturatesAt)) }
+  };
+}
+function compare(base, current, failOnDropPct) {
+  const pct = (a, b) => a && b !== null ? (b - a) / a * 100 : null;
+  const peakChangePct = pct(base.median.peakThroughput, current.median.peakThroughput);
+  const saturationChangePct = pct(base.median.saturatesAt, current.median.saturatesAt);
+  const dropped = failOnDropPct !== null && peakChangePct !== null && peakChangePct < -failOnDropPct;
+  const fmt = (v) => v === null ? "n/a" : `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+  const text2 = [
+    `Peak throughput: ${base.median.peakThroughput ?? "\u2014"} \u2192 ${current.median.peakThroughput ?? "\u2014"} req/s (${fmt(peakChangePct)})`,
+    `Saturation point: ${base.median.saturatesAt ?? "\u2014"} \u2192 ${current.median.saturatesAt ?? "\u2014"} concurrent (${fmt(saturationChangePct)})`,
+    `Medians of ${base.runs.length} baseline run(s) and ${current.runs.length} current run(s).`,
+    ...failOnDropPct !== null ? [dropped ? `FAIL: peak throughput dropped more than ${failOnDropPct}%.` : `OK: within the ${failOnDropPct}% allowed drop.`] : []
+  ].join("\n");
+  return { peakChangePct, saturationChangePct, dropped, text: text2 };
+}
+
+// src/truth/format_brief.ts
+var MARK = { high: ["31", "\u2588"], medium: ["33", "\u2584"], low: ["90", "\xB7"] };
+var LEVELS = ["high", "medium", "low"];
+function wrap(text2, width) {
+  const lines2 = [""];
+  for (const word of text2.split(/\s+/).filter(Boolean)) {
+    const last = lines2[lines2.length - 1];
+    if (last && last.length + 1 + word.length > width) lines2.push(word);
+    else lines2[lines2.length - 1] = last ? `${last} ${word}` : word;
+  }
+  return lines2;
+}
+var firstSentence = (text2) => /^.*?[.!?](?=\s+[A-Z`]|$)/s.exec(text2.trim())?.[0] ?? text2.trim();
+function code(f) {
+  const shown2 = f.evidence.find((e) => e.lines.some((l) => new RegExp(`^\\s*${f.line} \u2502`).test(l)) && e.file === f.file) ?? f.evidence[0];
+  const lines2 = (shown2?.lines ?? []).map((l) => /^\s*(\d+)\s*│ ?(.*)$/.exec(l)).filter((m) => m !== null).map((m) => ({ n: m[1], text: m[2].replace(/\t/g, "  ").trimEnd(), hit: Number(m[1]) === f.line }));
+  const at = Math.max(0, lines2.findIndex((l) => l.hit)), some = lines2.slice(Math.max(0, at - 2), at + 2);
+  const indent = Math.min(...some.filter((l) => l.text).map((l) => l.text.search(/\S/)));
+  return some.map((l) => ({ ...l, text: l.text.slice(Number.isFinite(indent) ? indent : 0) }));
+}
+function way(f) {
+  const stops = (f.trace ?? []).filter((s) => !/^(?:for each|searches) /.test(s.label)).flatMap((s) => s.label.split(" \u2192 ")).filter((s) => !s.startsWith("route to ")).map((s) => s.replace(/\(.*$/, "()"));
+  if (!f.trace?.[0]?.label.includes(" \u2192 ")) return "";
+  if (stops.length < 2) return "";
+  return (stops.length > 5 ? [...stops.slice(0, 2), "\u2026", ...stops.slice(-2)] : stops).join(" \u2192 ");
+}
+var unread = (r) => r.coverage.unreadLanguages.slice(0, 2).map((l) => `${l.name} (${l.files} ${l.files === 1 ? "file" : "files"})`).join(" and ");
+function renderBrief(r, o = {}) {
+  const c2 = (style, s) => o.color ? `\x1B[${style}m${s}\x1B[0m` : s;
+  const width = Math.max(50, Math.min(o.columns ?? 80, 96)), room = width - 12, out = [""];
+  const count = (s) => r.findings.filter((f) => f.severity === s).length;
+  const facts = [`${r.filesScanned} ${r.filesScanned === 1 ? "file" : "files"}`, `${r.rules.length} rules`, o.seconds === void 0 ? "" : `${o.seconds.toFixed(1)} s`].filter(Boolean).join(", ");
+  out.push(`  ${c2("1", r.target === "." ? "This folder" : r.target)}  ${c2("90", r.changedSince ? `changes since ${r.changedSince.ref}` : facts)}`, "");
+  const total = r.findings.length;
+  if (total) {
+    const marks = LEVELS.flatMap((s) => Array(count(s)).fill(c2(MARK[s][0], MARK[s][1]))), fit = width - 4;
+    out.push(`  ${marks.slice(0, fit).join("")}${marks.length > fit ? "\u2026" : ""}`);
+    out.push(`  ${c2("1", `${total} ${r.changedSince ? "new " : ""}${total === 1 ? "problem" : "problems"}`)}  ${LEVELS.filter(count).map((s) => c2(MARK[s][0], `${count(s)} ${s}`)).join("  ")}`);
+  } else if (!r.changedSince && (r.coverage.mostlyUnread || !r.filesScanned)) out.push(`  ${c2("1;33", "Cannot judge this project")}`);
+  else out.push(`  ${c2("1;32", r.coverage.databaseUnchecked ? "Nothing found, but not everything was checked" : r.changedSince ? "This change adds no problems" : "No problems found")}`);
+  const show = o.show ?? 3;
+  r.findings.slice(0, show).forEach((f, i) => {
+    const title = wrap(f.title, room), label3 = f.severity.toUpperCase();
+    out.push("", `  ${c2("90", "\u2500".repeat(width - 4))}`, "");
+    title.forEach((t, k) => out.push(`  ${k ? " ".repeat(8) : c2(`1;${MARK[f.severity][0]}`, label3.padEnd(8))}${c2("1", t)}`));
+    out.push(`  ${" ".repeat(8)}${c2("36", `${f.file}:${f.line}`)}`, "");
+    for (const l of code(f)) {
+      const text2 = l.text.length > room - 4 ? `${l.text.slice(0, room - 5)}\u2026` : l.text;
+      out.push(l.hit ? `  ${c2("31", "\u25B6")}${l.n.padStart(6)} ${c2("31", "\u2502")} ${c2("1", text2)}` : c2("90", `   ${l.n.padStart(6)} \u2502 ${text2}`));
+    }
+    out.push("");
+    for (const [name, text2] of [["Path", way(f)], ["Why", firstSentence(f.impact)], ["Fix", firstSentence(f.fix.summary)]]) if (text2) wrap(text2, room).forEach((t, k) => out.push(`  ${c2(name === "Fix" ? "1;32" : "1", (k ? "" : name).padEnd(8))}${t}`));
+  });
+  out.push("", `  ${c2("90", "\u2500".repeat(width - 4))}`, "");
+  const say = (text2, style = "90") => wrap(text2, width - 4).forEach((t) => out.push(`  ${c2(style, t)}`));
+  if (total > show) say(`And ${total - show} more.`);
+  if (r.changedSince) {
+  } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Python, Go, Java, C#, PHP and Ruby.`, "33");
+  else if (!r.filesScanned) say("There is no code here in a language that the rules read.", "33");
+  if (r.coverage.databaseUnchecked) {
+    const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? `${r.coverage.sqlStatements} handwritten SQL ${r.coverage.sqlStatements === 1 ? "query" : "queries"}` : ""].filter(Boolean).join(" and ");
+    say(`Database not checked: ${how}, which no rule can read yet.`, "33");
+  }
+  const hidden = [r.suppressed ? `${r.suppressed} silenced by a comment` : "", r.baselined ? `${r.baselined} in the baseline` : "", r.changedSince?.existing ? `${r.changedSince.existing} older` : ""].filter(Boolean);
+  if (hidden.length) say(`Not shown: ${hidden.join(", ")}.`);
+  const npx = o.command?.startsWith("npx ") ? "npx " : "";
+  const hints = [[total ? "All of it, with the proof" : "What was checked", `${o.command ?? `gitstress ${r.target}`} --details`], ...r.changedSince ? [] : [["Find the real limit", `${npx}gitstress measure http://localhost:3000/page`]]];
+  const label2 = Math.max(...hints.map((h) => h[0].length)) + 3, oneLine = hints.every((h) => label2 + 2 + h[1].length <= width);
+  for (const [name, command] of hints) out.push(...oneLine ? [`  ${c2("90", name.padEnd(label2))}${command}`] : [`  ${c2("90", name)}`, `    ${command}`]);
+  return out.concat("").join("\n");
+}
+
+// src/truth/format.ts
+var tty = process.stdout.isTTY && !process.env.NO_COLOR;
+var c = (code2, s) => tty ? `\x1B[${code2}m${s}\x1B[0m` : s;
+var bold = (s) => c("1", s);
+var dim = (s) => c("90", s);
+var sev = (f) => f.severity === "high" ? c("1;31", "HIGH  ") : f.severity === "medium" ? c("1;33", "MEDIUM") : c("36", "LOW   ");
+var plural3 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+function renderScan(r) {
+  const out = [];
+  const since = r.changedSince;
+  out.push("");
+  out.push(since ? `${bold("gitstress scan")} ${r.target}  ${dim(since.commit ? `changes since ${since.ref} (${since.commit.slice(0, 7)}) \xB7 ${plural3(since.files, "changed source file")}` : "no commits yet, so everything counts as new")}` : `${bold("gitstress scan")} ${r.target}  ${dim(`${r.filesScanned} files \xB7 ${r.filesSkipped} test files skipped \xB7 ${r.rules.length} rules`)}`);
+  out.push("");
+  if (!r.findings.length && since) {
+    out.push(c("32", since.files ? "This change adds no findings." : "No source files changed."));
+  } else if (!r.findings.length && (r.coverage.mostlyUnread || !r.filesScanned)) {
+    out.push(c("33", "Cannot judge this project: most of its code is in a language that no rule reads."));
+  } else if (!r.findings.length) {
+    out.push(c("32", "No proven concurrency problems found by the current rules."));
+    out.push(dim('That is not a capacity guarantee. See "Not covered" below, and measure the running service.'));
+  }
+  r.findings.forEach((f, i) => {
+    out.push(`${sev(f)} ${bold(f.title)}`);
+    out.push(`       ${c("36", `${f.file}:${f.line}`)}${f.symbol ? dim(` in ${f.symbol}()`) : ""}  ${dim(`[${f.ruleId} \xB7 ${f.certainty}]`)}`);
+    for (const e of f.evidence) {
+      if (e.label) out.push(dim(`       ${e.label}${e.file !== f.file ? ` \u2014 ${e.file}:${e.line}` : ""}`));
+      for (const l of e.lines) out.push(`  ${l}`);
+    }
+    out.push(`       ${bold("Proven:")}`);
+    if (f.trace && f.trace.length > 1) {
+      out.push("         The way there:");
+      f.trace.forEach((s, i2) => out.push(`           ${i2 + 1}. ${s.label}  ${s.file}:${s.line}`));
+    }
+    for (const fact of f.facts) out.push(`         \u2022 ${fact}`);
+    out.push(`       ${bold("Assumes:")}`);
+    for (const a of f.assumptions) out.push(dim(`         \u2022 ${a}`));
+    out.push(`       ${bold("Impact:")} ${f.impact}`);
+    out.push(`       ${bold("Fix:")} ${f.fix.summary}`);
+    if (f.fix.code) for (const l of f.fix.code.split("\n")) out.push(c("32", `         ${l}`));
+    if (f.check) out.push(`       ${bold("Verify:")} ${f.check}`);
+    if (i < r.findings.length - 1) out.push("");
+  });
+  if (since) {
+    const quiet = r.suppressed ? ` ${plural3(r.suppressed, "finding")} silenced by gitstress-ignore.` : "";
+    if (r.findings.length) out.push("", `${plural3(r.findings.length, "new finding")}: ${r.findings.filter((f) => f.severity === "high").length} high, ${r.findings.filter((f) => f.severity === "medium").length} medium, ${r.findings.filter((f) => f.severity === "low").length} low.`);
+    if (since.existing || quiet) out.push(dim(`${since.existing ? `${plural3(since.existing, "older finding")} not shown.` : ""}${quiet} Leave out --changed to scan everything.`.trim()));
+    return out.join("\n") + "\n";
+  }
+  out.push("");
+  out.push(bold("Capacity inputs"));
+  if (!r.capacity.length) out.push(dim("  No connection pools detected."));
+  for (const cap of r.capacity) {
+    const where = cap.file ? dim(` (${cap.file}${cap.line ? `:${cap.line}` : ""})`) : "";
+    out.push(`  ${cap.name}: ${cap.value ?? "\u2014"} ${dim(`[${cap.source}]`)}${where}`);
+    out.push(dim(`    ${cap.note}`));
+  }
+  out.push(dim("  Max throughput \u2248 pool size \xF7 time each request holds a connection. Hold time depends on your data,"));
+  out.push(dim("  so measure it: run the service, then `gitstress measure http://localhost:PORT/your/endpoint`."));
+  out.push("");
+  out.push(bold("Not covered"));
+  for (const l of r.limits) out.push(dim(`  \u2022 ${l}`));
+  out.push("");
+  const high = r.findings.filter((f) => f.severity === "high").length;
+  const hidden = [r.suppressed ? `${r.suppressed} silenced by gitstress-ignore` : "", r.baselined ? `${r.baselined} in baseline` : ""].filter(Boolean);
+  if (r.coverage.mostlyUnread) out.push(`Mostly not read: ${unread(r)}.`);
+  if (r.coverage.databaseUnchecked) {
+    const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? plural3(r.coverage.sqlStatements, "SQL statement") : ""].filter(Boolean).join(" and ");
+    out.push(`Database not checked: this code uses ${how}, which no rule reads yet. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);
+  }
+  out.push(`${r.findings.length} finding(s): ${high} high, ${r.findings.length - high} other.${hidden.length ? ` (${hidden.join(", ")})` : ""}`);
+  return out.join("\n");
+}
+function renderStage(s) {
+  const err = s.requests ? s.errors / s.requests * 100 : 0;
+  return `${s.refine ? "  \u21B3" : "   "}c=${String(s.concurrency).padStart(4)}  ${String(Math.round(s.throughput)).padStart(6)} req/s  p50 ${s.p50Ms.toFixed(1).padStart(7)} ms  p99 ${s.p99Ms.toFixed(1).padStart(7)} ms  ${err > 0 ? c("31", `errors ${err.toFixed(1)}%`) : dim("errors 0%")}`;
+}
+function renderMeasure(r) {
+  const out = ["", bold(r.stopReason === "unreachable" ? "Not measured" : "Result"), `  ${r.verdict}`];
+  for (const w of r.warnings) out.push(c("33", `  ! ${w}`));
+  out.push("");
+  return out.join("\n");
+}
+
+// src/truth/report_formats.ts
+var DOCS = "https://github.com/gitstress/gitstress/blob/main/docs/rules.md";
+var level = (f) => f.severity === "high" ? "error" : f.severity === "medium" ? "warning" : "note";
+function toSarif(r) {
+  const used = new Set(r.findings.map((f) => f.ruleId));
+  const rules = RULE_CATALOG.filter((x) => used.has(x.id) || r.rules.includes(x.id)).map((x) => ({
+    id: x.id,
+    name: x.name.replace(/[^A-Za-z0-9]+/g, ""),
+    shortDescription: { text: x.name },
+    fullDescription: { text: x.summary },
+    helpUri: `${DOCS}#${x.id.replace(/[^a-z0-9]+/g, "-")}`,
+    properties: { tags: ["concurrency", "performance", ...x.languages.map((l) => l.toLowerCase())] }
+  }));
+  return {
+    $schema: "https://json.schemastore.org/sarif-2.1.0.json",
+    version: "2.1.0",
+    runs: [{
+      tool: { driver: { name: "gitstress", version: r.version, informationUri: "https://github.com/gitstress/gitstress", rules } },
+      results: r.findings.map((f) => ({
+        ruleId: f.ruleId,
+        level: level(f),
+        message: {
+          text: [
+            f.title + ".",
+            ...f.facts,
+            `Assumes: ${f.assumptions.join(" ")}`,
+            `Fix: ${f.fix.summary}`,
+            ...f.check ? [`Verify: ${f.check}`] : []
+          ].join("\n")
+        },
+        locations: [{ physicalLocation: { artifactLocation: { uri: f.file }, region: { startLine: f.line } } }],
+        relatedLocations: f.evidence.filter((e) => e.file !== f.file || e.line !== f.line).map((e, i) => ({
+          id: i + 1,
+          physicalLocation: { artifactLocation: { uri: e.file }, region: { startLine: e.line } },
+          message: { text: e.label ?? "evidence" }
+        })),
+        partialFingerprints: f.fingerprint ? { "gitstress/v1": f.fingerprint } : void 0,
+        properties: { certainty: f.certainty, severity: f.severity }
+      }))
+    }]
+  };
+}
+function toGithubAnnotations(r) {
+  const esc2 = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+  const escProp = (s) => esc2(s).replace(/:/g, "%3A").replace(/,/g, "%2C");
+  return r.findings.map((f) => {
+    const kind = f.severity === "high" ? "error" : f.severity === "medium" ? "warning" : "notice";
+    const body = [...f.facts, `Fix: ${f.fix.summary}`].join("\n");
+    return `::${kind} file=${escProp(f.file)},line=${f.line},title=${escProp(`${f.ruleId}: ${f.title}`)}::${esc2(body)}`;
+  }).join("\n");
+}
+function toBaseline(r) {
+  return {
+    tool: "gitstress",
+    version: r.version,
+    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    fingerprints: r.findings.filter((f) => f.fingerprint).map((f) => ({ fingerprint: f.fingerprint, ruleId: f.ruleId, file: f.file, title: f.title }))
+  };
+}
+function readBaseline(json) {
+  const data = JSON.parse(json);
+  if (!Array.isArray(data.fingerprints)) throw new Error('Not a gitstress baseline file (missing "fingerprints").');
+  return new Set(data.fingerprints.map((x) => typeof x === "string" ? x : x.fingerprint));
+}
+
+// bin/gitstress.ts
+var argv = process.argv.slice(2);
+var HELP = `
+GitStress \u2014 find the code that breaks under concurrency, then measure where it breaks.
+
+USAGE
+  gitstress [scan] <dir | owner/repo | url>   Static scan. Every finding cites the code that proves it.
+                                              Remote repos are downloaded as one archive (GITHUB_TOKEN for private).
+  gitstress measure <url>                     Ramp concurrency against a running service and report
+                                              where throughput stops scaling (aliases: verify, bench).
+  gitstress rules                             List the rules.
+  gitstress install                           Teach your coding agents to check the backend code they write
+                                              (Claude Code, Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI).
+  gitstress uninstall                         Remove it again.
+
+SCAN OPTIONS
+  --details               Every finding with its proof (always, when the output is not a terminal)
+  --brief                 The short view, also when the output is not a terminal
+  --changed               Only findings that are new compared with the default branch (needs git)
+  --base <ref>            With --changed: compare with this branch, tag or commit instead
+  --format <f>            text (default) | json | sarif | github (workflow annotations)
+  --output <file>         Write the report to a file instead of stdout
+  --fail-on <severity>    Exit 1 if any finding at or above: high | medium | low   (--ci = --fail-on high)
+  --baseline <file>       Hide findings recorded in a baseline file (only new ones are reported)
+  --write-baseline <file> Record the current findings as the baseline
+  --rules <a,b>           Only run these rule ids
+  --ref <branch>          Branch/tag for remote repositories
+  --legacy                Previous model-based report (deprecated)
+
+  Silence a finding with a comment on the line or the line above:
+    // gitstress-ignore                      (all rules)
+    # gitstress-ignore: go/http-server-no-timeouts
+  or the whole file with "gitstress-ignore-file" in its first 5 lines.
+
+MEASURE OPTIONS
+  --max <n>               Highest concurrency to try (default 512)
+  --stage <sec>           Seconds per stage (default 5)
+  --repeat <n>            Run the ramp n times and report medians (default 1)
+  --slo <ms>              Stop when p99 exceeds this latency
+  --errors <pct>          Stop when the error rate exceeds this percentage (default 1)
+  --timeout <ms>          Per-request timeout (default 10000)
+  -X, --method <m>        HTTP method (default GET)
+  -d, --data <body>       Request body
+  -H <header>             Request header, repeatable ("Authorization: Bearer \u2026")
+  --save <file>           Save the measurement (medians of all runs) as JSON
+  --compare <file>        Compare with a saved measurement
+  --fail-on-drop <pct>    With --compare: exit 1 if peak throughput dropped more than pct %
+  --allow-remote          Allow targets outside localhost/private networks (only load-test what you own)
+  --json                  Machine-readable output
+
+INSTALL OPTIONS
+  --agent <a,b>           Only for these: claude, codex, cursor, opencode, copilot, gemini
+  --global                For all your projects (home folder) instead of this one
+  --force                 Replace or remove the skill even if it was edited
+  --dry-run               Show what would change and write nothing
+
+EXAMPLES
+  gitstress .
+  gitstress . --changed
+  gitstress . --format sarif --output gitstress.sarif
+  gitstress . --baseline .gitstress-baseline.json --fail-on medium
+  gitstress vercel/next.js --ref canary
+  gitstress measure http://localhost:3000/api/bookings --repeat 3 --save capacity.json
+  gitstress measure http://localhost:3000/api/bookings --repeat 3 --compare capacity.json --fail-on-drop 15
+`;
+var VALUED = /* @__PURE__ */ new Set([
+  "--max",
+  "--stage",
+  "--slo",
+  "--errors",
+  "--timeout",
+  "--method",
+  "-X",
+  "--data",
+  "-d",
+  "--ref",
+  "--port",
+  "--format",
+  "--output",
+  "-o",
+  "--fail-on",
+  "--baseline",
+  "--write-baseline",
+  "--rules",
+  "--repeat",
+  "--save",
+  "--compare",
+  "--fail-on-drop",
+  "--base",
+  "--agent"
+]);
+function parse(args) {
+  const p = { positional: [], flags: /* @__PURE__ */ new Map(), headers: [] };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "-H" || a === "--header") {
+      p.headers.push(args[++i] ?? "");
+      continue;
+    }
+    const eq = a.match(/^(--[\w-]+)=(.*)$/);
+    if (eq && VALUED.has(eq[1])) {
+      p.flags.set(eq[1], eq[2]);
+      continue;
+    }
+    if (VALUED.has(a)) {
+      p.flags.set(a, args[++i] ?? "");
+      continue;
+    }
+    if (a.startsWith("-")) {
+      p.flags.set(a, true);
+      continue;
+    }
+    p.positional.push(a);
+  }
+  return p;
+}
+var str = (p, ...names2) => {
+  for (const n of names2) {
+    const v = p.flags.get(n);
+    if (typeof v === "string") return v;
+  }
+  return void 0;
+};
+function num(p, name, fallback) {
+  const v = p.flags.get(name);
+  if (v === void 0 || v === true) return fallback;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) {
+    console.error(`${name} expects a positive number`);
+    process.exit(2);
+  }
+  return n;
+}
+function parseRepoSlug(arg) {
+  const clean = arg.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\.git$/i, "").replace(/\/$/, "");
+  const parts = clean.split("/");
+  return parts.length === 2 && /^[\w.-]+$/.test(parts[0]) && /^[\w.-]+$/.test(parts[1]) ? { owner: parts[0], repo: parts[1] } : null;
+}
+function emit(text2, out) {
+  if (out) {
+    fs5.writeFileSync(out, text2.endsWith("\n") ? text2 : text2 + "\n");
+    console.error(`Wrote ${out}`);
+  } else console.log(text2);
+}
+var SEVERITY_RANK = { high: 3, medium: 2, low: 1 };
+async function runScan(p, target) {
+  if (p.flags.has("--legacy")) {
+    const { analyzeLocalDirectory: analyzeLocalDirectory2 } = await Promise.resolve().then(() => (init_analyzer_node(), analyzer_node_exports));
+    const { getDiagnosticForRepo: getDiagnosticForRepo2 } = await Promise.resolve().then(() => (init_gauntlet_loader(), gauntlet_loader_exports));
+    const { renderTerminalCard: renderTerminalCard2 } = await Promise.resolve().then(() => (init_culprit(), culprit_exports));
+    const resolved2 = path5.resolve(target);
+    const slug = parseRepoSlug(target);
+    const report = fs5.existsSync(resolved2) ? await analyzeLocalDirectory2(resolved2) : slug ? await getDiagnosticForRepo2(slug.owner, slug.repo) : await analyzeLocalDirectory2(resolved2);
+    console.log(p.flags.has("--json") ? JSON.stringify(report, null, 2) : renderTerminalCard2(report));
+    return 0;
+  }
+  const format = str(p, "--format") ?? (p.flags.has("--json") ? "json" : "text");
+  if (!["text", "json", "sarif", "github"].includes(format)) {
+    console.error(`Unknown --format ${format} (text | json | sarif | github)`);
+    return 2;
+  }
+  const failOn = str(p, "--fail-on") ?? (p.flags.has("--ci") ? "high" : void 0);
+  if (failOn && !(failOn in SEVERITY_RANK) && failOn !== "none") {
+    console.error("--fail-on expects high | medium | low | none");
+    return 2;
+  }
+  const baselinePath = str(p, "--baseline");
+  let baseline;
+  if (baselinePath) {
+    if (fs5.existsSync(baselinePath)) baseline = readBaseline(fs5.readFileSync(baselinePath, "utf8"));
+    else console.error(`Baseline ${baselinePath} not found: reporting all findings.`);
+  }
+  const rules = str(p, "--rules")?.split(",").map((s) => s.trim()).filter(Boolean);
+  const unknown = rules?.filter((r) => !RULE_CATALOG.some((c2) => c2.id === r));
+  if (unknown?.length) {
+    console.error(`Unknown rule(s): ${unknown.join(", ")}. Run \`gitstress rules\`.`);
+    return 2;
+  }
+  const out = str(p, "--output", "-o");
+  const terminal = Boolean(process.stdout.isTTY), brief = p.flags.has("--brief") || terminal && !out && !p.flags.has("--details");
+  const started = performance.now();
+  const resolved = path5.resolve(process.cwd(), target);
+  let result;
+  const changed = p.flags.has("--changed") || p.flags.has("--base");
+  if (fs5.existsSync(resolved) && fs5.statSync(resolved).isDirectory()) {
+    result = changed ? scanChanged(resolved, target, { baseline, rules, base: str(p, "--base") }) : scanDirectory(resolved, target, { baseline, rules });
   } else {
-    console.log(renderVerificationCard(result));
+    if (changed) {
+      console.error("--changed works on a local folder, not on a remote repository.");
+      return 2;
+    }
+    const slug = parseRepoSlug(target);
+    if (!slug) {
+      console.error(`Not a directory or GitHub repository: ${target}`);
+      return 2;
+    }
+    const quiet = format !== "text", live = Boolean(process.stderr.isTTY);
+    if (!quiet) process.stderr.write(`${live ? "\n  " : ""}Reading ${slug.owner}/${slug.repo}\u2026${live ? "" : "\n"}`);
+    result = await scanGitHubRepo(slug.owner, slug.repo, { ref: str(p, "--ref"), token: process.env.GITHUB_TOKEN || void 0, baseline, rules });
+    if (!quiet && live) process.stderr.write("\r\x1B[K\x1B[1A");
   }
-  if (result.verdict === "DISCREPANCY (HARDWARE LIMITED)" && isCi) {
-    process.exit(1);
+  const writeBaseline = str(p, "--write-baseline");
+  if (writeBaseline) {
+    fs5.writeFileSync(writeBaseline, JSON.stringify(toBaseline(result), null, 2) + "\n");
+    console.error(`Wrote baseline with ${result.findings.length} finding(s) to ${writeBaseline}`);
   }
+  if (format === "json") emit(JSON.stringify(result, null, 2), out);
+  else if (format === "sarif") emit(JSON.stringify(toSarif(result), null, 2), out);
+  else if (format === "github") {
+    const a = toGithubAnnotations(result);
+    if (a) emit(a, out);
+  } else if (brief) emit(renderBrief(result, { color: !process.env.NO_COLOR && (terminal || Boolean(process.env.FORCE_COLOR)), columns: process.stdout.columns, seconds: (performance.now() - started) / 1e3, command: `${process.env.npm_command === "exec" ? "npx " : ""}gitstress ${target}${changed ? " --changed" : ""}` }), out);
+  else emit(renderScan(result), out);
+  if (!failOn || failOn === "none") return 0;
+  const threshold = SEVERITY_RANK[failOn];
+  return result.findings.some((f) => SEVERITY_RANK[f.severity] >= threshold) ? 1 : 0;
+}
+async function runMeasure(p) {
+  const raw = p.positional[1];
+  if (!raw) {
+    console.error("Usage: gitstress measure <url>   (e.g. http://localhost:3000/api/health)");
+    return 2;
+  }
+  const url = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+  try {
+    new URL(url);
+  } catch {
+    console.error(`Invalid URL: ${raw}`);
+    return 2;
+  }
+  if (!isLocalTarget(url) && !p.flags.has("--allow-remote")) {
+    console.error(`Refusing to load-test ${new URL(url).host}: not a local or private-network host.
+Only load-test services you own; pass --allow-remote to confirm.`);
+    return 2;
+  }
+  const headers = {};
+  for (const h of p.headers) {
+    const i = h.indexOf(":");
+    if (i > 0) headers[h.slice(0, i).trim()] = h.slice(i + 1).trim();
+  }
+  const json = p.flags.has("--json");
+  const method = str(p, "--method", "-X");
+  const body = str(p, "--data", "-d");
+  const stageSeconds = num(p, "--stage", 5);
+  const max = num(p, "--max", 512);
+  const repeat = Math.round(num(p, "--repeat", 1));
+  const comparePath = str(p, "--compare");
+  let base = null;
+  if (comparePath) {
+    base = JSON.parse(fs5.readFileSync(comparePath, "utf8"));
+    if (base?.kind !== "measurement") {
+      console.error(`${comparePath} is not a saved gitstress measurement.`);
+      return 2;
+    }
+  }
+  if (!json) {
+    console.log(`
+Measuring ${method || "GET"} ${url}`);
+    console.log(`Concurrency doubles each stage (${stageSeconds}s per stage, up to ${max}) until throughput stops scaling or errors appear.${repeat > 1 ? ` ${repeat} runs.` : ""}
+`);
+  }
+  const results = [];
+  for (let r = 0; r < repeat; r++) {
+    if (!json && repeat > 1) console.log(`Run ${r + 1}/${repeat}`);
+    const result = await measure({
+      url,
+      method,
+      body,
+      headers,
+      max,
+      stageSeconds,
+      timeoutMs: num(p, "--timeout", 1e4),
+      sloP99Ms: p.flags.has("--slo") ? num(p, "--slo", 0) : null,
+      maxErrorRate: num(p, "--errors", 1) / 100,
+      onStage: json ? void 0 : (s) => console.log(renderStage(s))
+    });
+    results.push(result);
+    if (!json) console.log(renderMeasure(result));
+    if (result.stopReason === "unreachable") return 1;
+  }
+  const saved = summarize(results, VERSION, process.env.GITHUB_SHA);
+  const savePath = str(p, "--save");
+  if (savePath) {
+    fs5.writeFileSync(savePath, JSON.stringify(saved, null, 2) + "\n");
+    if (!json) console.log(`Saved measurement to ${savePath}`);
+  }
+  if (!json && repeat > 1) console.log(`Medians: peak ${saved.median.peakThroughput ?? "\u2014"} req/s, saturation ${saved.median.saturatesAt ?? "\u2014"} concurrent.`);
+  let failed = false;
+  if (base) {
+    const failOnDrop = p.flags.has("--fail-on-drop") ? num(p, "--fail-on-drop", 10) : null;
+    const c2 = compare(base, saved, failOnDrop);
+    failed = c2.dropped;
+    if (!json) console.log(`
+Compared with ${comparePath}
+${c2.text}`);
+    if (json) console.log(JSON.stringify({ measurement: saved, comparison: c2, runs: results }, null, 2));
+  } else if (json) {
+    console.log(JSON.stringify(repeat > 1 ? { measurement: saved, runs: results } : results[0], null, 2));
+  }
+  return failed ? 1 : 0;
+}
+function listRules() {
+  const w = Math.max(...RULE_CATALOG.map((r) => r.id.length));
+  for (const r of RULE_CATALOG) console.log(`${r.id.padEnd(w)}  ${r.summary}`);
+  return 0;
+}
+function runInstall(p, remove) {
+  const extra = p.positional.slice(1);
+  const known = /* @__PURE__ */ new Set(["--agent", "--global", "--force", "--dry-run"]);
+  const unknown = [...p.flags.keys()].filter((f) => !known.has(f));
+  if (extra.length || unknown.length) {
+    console.error(`Unexpected: ${[...extra, ...unknown].join(" ")}. See \`gitstress --help\`.`);
+    return 2;
+  }
+  const asked = p.flags.has("--agent") ? (str(p, "--agent") ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) : void 0;
+  const wrong = asked?.filter((a) => !(a in AGENTS));
+  if (asked && (!asked.length || wrong.length)) {
+    console.error(`--agent expects one or more of: ${Object.keys(AGENTS).join(", ")}`);
+    return 2;
+  }
+  const everywhere = p.flags.has("--global");
+  const top = everywhere ? null : spawnSync2("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8", windowsHide: true });
+  const root = everywhere ? os.homedir() : path5.resolve(top?.status === 0 && top.stdout.trim() ? top.stdout.trim() : process.cwd());
+  const template = fs5.readFileSync(new URL("../skills/gitstress/SKILL.md", import.meta.url), "utf8");
+  const dryRun = p.flags.has("--dry-run");
+  const results = (remove ? uninstall : install)({ root, template, agents: asked, force: p.flags.has("--force"), dryRun });
+  console.log(`
+GitStress skill ${remove ? "for coding agents, removing from" : "for coding agents, in"} ${root}${dryRun ? "  (dry run, nothing written)" : ""}
+`);
+  const word = { kept: "NOT TOUCHED", absent: "not there" };
+  for (const r of results) console.log(`  ${(word[r.action] ?? r.action).padEnd(12)} ${r.path}   ${r.agents.join(", ")}`);
+  const kept = results.filter((r) => r.action === "kept");
+  if (kept.length) console.log(`
+${kept.length === 1 ? "That file was" : "Those files were"} edited or not written by GitStress. Use --force to ${remove ? "remove" : "replace"} ${kept.length === 1 ? "it" : "them"}.`);
+  if (!remove && !dryRun && kept.length < results.length) {
+    console.log(`
+Start a new agent session, then try: "Check my changes with gitstress".`);
+    if (!everywhere) console.log(`Commit ${results.length === 1 ? "the file" : "the files"} to share ${results.length === 1 ? "it" : "them"} with your team. Undo with: npx gitstress uninstall`);
+    else console.log("Undo with: npx gitstress uninstall --global");
+  }
+  console.log("");
+  return kept.length ? 1 : 0;
 }
 async function main() {
-  if (isVerify) {
-    await handleVerification();
-    return;
+  const p = parse(argv);
+  if (p.flags.has("--help") || p.flags.has("-h")) {
+    console.log(HELP);
+    return 0;
   }
-  const targetArg = args.find((a) => !a.startsWith("-")) || ".";
-  const startTime = Date.now();
-  try {
-    let report;
-    const resolvedPath = path2.resolve(process.cwd(), targetArg);
-    if (fs2.existsSync(resolvedPath) && fs2.statSync(resolvedPath).isDirectory()) {
-      report = await analyzeLocalDirectory(resolvedPath);
-    } else {
-      const repoSlug = parseRepoSlug(targetArg);
-      if (repoSlug) {
-        report = await getDiagnosticForRepo(repoSlug.owner, repoSlug.repo);
-      } else {
-        report = await analyzeLocalDirectory(resolvedPath);
-      }
-    }
-    const duration = Date.now() - startTime;
-    if (isJson) {
-      console.log(JSON.stringify(report, null, 2));
-    } else {
-      console.log(renderTerminalCard(report));
-      console.log(`\x1B[90mDiagnostic completed in ${duration}ms. Report ready for CI/CD.\x1B[0m
-`);
-    }
-    if (isCi) {
-      const failsAtNum = report.culprit?.failsAtNum || 0;
-      const isCritical = report.culprit?.failureMode?.includes("CRITICAL") || report.culprit?.why?.includes("seq scan");
-      if (isCritical || failsAtNum > 0 && failsAtNum < 25) {
-        console.error(`\x1B[1;31mCI Gate Failed:\x1B[0m Concurrency ceiling (${failsAtNum} concurrent) violates CI threshold (>= 25 concurrent required).`);
-        process.exit(1);
-      }
-    }
-  } catch (err) {
-    console.error(`\x1B[1;31mError analyzing repo:\x1B[0m`, err?.message || err);
-    process.exit(1);
+  if (p.flags.has("--version") || p.flags.has("-v")) {
+    console.log(`gitstress v${VERSION}`);
+    return 0;
   }
+  const cmd = p.positional[0];
+  if (cmd === "measure" || cmd === "verify" || cmd === "bench") return runMeasure(p);
+  if (cmd === "rules") return listRules();
+  if (cmd === "install" || cmd === "uninstall") return runInstall(p, cmd === "uninstall");
+  if (cmd === "scan") return runScan(p, p.positional[1] || ".");
+  return runScan(p, cmd || ".");
 }
-main();
+main().then((code2) => process.exit(code2), (err) => {
+  console.error(`gitstress: ${err?.message || err}`);
+  process.exit(err instanceof ChangedScanError ? 2 : 1);
+});

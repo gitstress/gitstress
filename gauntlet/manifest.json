@@ -54,7 +54,7 @@
       "id": "tkngate-tkngate",
       "owner": "tkngate",
       "repo": "tkngate",
-      "stars": "12k",
+      "stars": "19",
       "stack": "Go + HTTP Reverse Proxy",
       "primaryHotspot": "http_default_transport_max_idle_conns_churn",
       "expectedCulpritSymbol": "proxy.NewProxy",

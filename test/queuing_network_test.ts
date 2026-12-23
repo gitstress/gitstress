@@ -104,16 +104,16 @@ function assert(desc: string, condition: boolean, extraInfo?: string) {
     composeData: { dbPoolSize: 50, workerCount: 8 },
     codeFindings: [{
       type: 'UNBOUNDED_SELECT',
-      severity: 'HIGH',
-      symbol: 'fleet.SwarmMesh.BroadcastTelemetry',
-      route: '/fleet/peers',
-      file: 'pkg/mesh/broadcast.go',
-      line: 88,
-      table: 'swarm/epoll',
-      querySnippet: 'for _, peer := range peers { peer.Write(data) }',
-      rawWhy: 'Synchronous socket write loop across peer connections exhausts epoll buffer under 2,500 concurrent peers',
-      fixSql: 'peerChan := make(chan []byte, 1024); go workerBroadcast(peerChan, peers)',
-      reproExplain: 'autocannon -c 2500 -d 10 http://localhost:9876/fleet/peers'
+      severity: 'CRITICAL',
+      symbol: 'fleet.Server.handleRegister',
+      route: '/api/nodes',
+      file: 'pkg/fleet/server.go',
+      line: 242,
+      table: 'swarm/lifecycle',
+      querySnippet: 'defer s.unregisterNode(node.ID)',
+      rawWhy: 'Under concurrent reconnect churn, registerNode replaces the active node map entry. The terminating read loop of the old connection runs defer s.unregisterNode(node.ID), inadvertently deleting and closing the newly active peer socket.',
+      fixSql: '// Guard unregister against reconnect lifecycle race condition:\ndefer func(target *Node) { s.mu.Lock(); if current, ok := s.nodes[target.ID]; ok && current == target { delete(s.nodes, target.ID) }; s.mu.Unlock() }(node)',
+      reproExplain: 'autocannon -c 2500 -d 10 http://localhost:9876/api/nodes'
     }],
     repoInfo: { name: 'msh', owner: 'msh-protocol' }
   });
@@ -176,7 +176,7 @@ function assert(desc: string, condition: boolean, extraInfo?: string) {
       severity: 'CRITICAL',
       symbol: 'fetcher.fetchLiveGitHubRepo (outbound socket pool)',
       route: '/api/diagnose',
-      file: 'com/src/core/github_fetcher.ts',
+      file: 'src/core/github_fetcher.ts',
       line: 272,
       table: 'http/agent-pool',
       querySnippet: 'let files = await downloadRawFiles(owner, repo, defaultBranch, candidatePaths, token);',

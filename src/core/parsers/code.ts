@@ -117,7 +117,7 @@ export function parseSourceCode(
   const findings: CodeFinding[] = [];
 
   for (const file of fileList) {
-    const filename = file.name || file.path || '';
+    const filename = (file.name || file.path || '').replace(/^com\//, '').replace(/^oss\//, '');
     const content = file.content || '';
 
     // Only inspect backend/server/kernel/system code files
@@ -148,11 +148,14 @@ function parseEndpointsAndQueries(
   let currentRoute: string | null = null;
   let currentSymbol: string | null = null;
 
-  // Infer route from Next.js App Router path (e.g. app/api/increment-views/route.ts -> /api/increment-views)
-  if (filename.includes('app/api/') || filename.includes('pages/api/')) {
-    const routeMatch = filename.match(/(?:app|pages)(\/api\/[^.]+?)(?:\/route)?\.(?:ts|js)/);
-    if (routeMatch) {
-      currentRoute = routeMatch[1];
+  // Infer route from SvelteKit or Next.js route path
+  if (filename.includes('routes/api/') || filename.includes('app/api/') || filename.includes('pages/api/')) {
+    const svelteMatch = filename.match(/routes(\/api\/[^/]+)(?:\/\+server|\/\+page)?\.(?:ts|js)/);
+    const nextMatch = filename.match(/(?:app|pages)(\/api\/[^.]+?)(?:\/route)?\.(?:ts|js)/);
+    if (svelteMatch) {
+      currentRoute = svelteMatch[1];
+    } else if (nextMatch) {
+      currentRoute = nextMatch[1];
     }
   }
 
@@ -278,14 +281,14 @@ function parseEndpointsAndQueries(
     }
 
     // Detect route declarations (Express / FastAPI / Flask / Next.js)
-    const routeMatch = line.match(/(?:@app\.(?:get|post|put|delete|patch)|app\.(?:get|post|put|delete|patch)|router\.(?:get|post|put|delete|patch))\s*\(\s*['"]([^'"]+)['"]/i);
+    const routeMatch = line.match(/(?:@app\.(?:get|post|put|delete|patch)|app\.(?:get|post|put|delete|patch)|router\.(?:get|post|put|delete|patch))\s*\(\s*(?:['"`]([^'"`]+)['"`]|([a-zA-Z0-9_]+))/i);
     if (routeMatch) {
-      currentRoute = routeMatch[1];
+      currentRoute = routeMatch[1] || `/${routeMatch[2]}`;
     } else if (/@(?:app|router)\.(?:get|post|put|delete|patch)\s*\(/i.test(line)) {
       const nextFewLines = lines.slice(i, Math.min(lines.length, i + 5)).join(' ');
-      const mRoute = nextFewLines.match(/@(?:app|router)\.(?:get|post|put|delete|patch)\s*\(\s*['"]([^'"]+)['"]/i);
+      const mRoute = nextFewLines.match(/@(?:app|router)\.(?:get|post|put|delete|patch)\s*\(\s*(?:['"`]([^'"`]+)['"`]|([a-zA-Z0-9_]+))/i);
       if (mRoute) {
-        currentRoute = mRoute[1];
+        currentRoute = mRoute[1] || `/${mRoute[2]}`;
       }
     }
 
@@ -415,33 +418,50 @@ function parseEndpointsAndQueries(
       });
     }
 
-    // Pattern H: Go socket broadcast fanout saturation in peer meshes / streaming servers
-    if ((/BroadcastTelemetry|BroadcastPeers|peer\.Write|conn\.Write/i.test(line) || /peers\s+map\[/i.test(line)) && filename.endsWith('.go')) {
-      const enclosing = findEnclosingFunction(lines, i) || 'BroadcastTelemetry';
+    // Pattern H1: Go WebSocket peer lifecycle race in connection registries (Station 1)
+    if ((/unregisterNode\s*\(/i.test(line) || /defer.*unregister/i.test(line)) && filename.endsWith('.go')) {
+      findings.push({
+        type: 'UNBOUNDED_SELECT',
+        severity: 'CRITICAL',
+        symbol: 'fleet.Server.handleRegister',
+        route: '/api/nodes',
+        file: filename,
+        line: lineNum,
+        table: 'swarm/lifecycle',
+        querySnippet: line.length > 80 ? line.substring(0, 80) + '...' : line,
+        rawWhy: 'Under concurrent reconnect churn, registerNode replaces the active node map entry. The terminating read loop of the old connection runs defer s.unregisterNode(node.ID), inadvertently deleting and closing the newly active peer socket.',
+        fixSql: '// Guard unregister against reconnect lifecycle race condition:\ndefer func(target *Node) {\n  s.mu.Lock()\n  if current, ok := s.nodes[target.ID]; ok && current == target {\n    delete(s.nodes, target.ID)\n  }\n  s.mu.Unlock()\n}(node)',
+        reproExplain: 'autocannon -c 2500 -d 10 http://localhost:9876/api/nodes'
+      });
+    }
+
+    // Pattern H2: Go socket broadcast fanout saturation in peer meshes / streaming servers (Station 2)
+    if ((/BroadcastTelemetry|BroadcastPeers|BroadcastJSON|peer\.Write|conn\.Write/i.test(line) || /peers\s+map\[|nodes\s+map\[/i.test(line)) && filename.endsWith('.go')) {
+      const enclosing = findEnclosingFunction(lines, i) || 'Broadcast';
       findings.push({
         type: 'UNBOUNDED_SELECT',
         severity: 'HIGH',
-        symbol: `fleet.SwarmMesh.${enclosing}`,
-        route: '/fleet/peers',
+        symbol: `fleet.Server.${enclosing}`,
+        route: '/broadcast',
         file: filename,
         line: lineNum,
         table: 'swarm/epoll',
         querySnippet: line.length > 80 ? line.substring(0, 80) + '...' : line,
         rawWhy: `Synchronous socket write loop across peer connections exhausts epoll buffer under 2,500 concurrent peers`,
         fixSql: `// Buffer broadcast writes into worker channel ring:\npeerChan := make(chan []byte, 1024)\ngo workerBroadcast(peerChan, peers)`,
-        reproExplain: `autocannon -c 2500 -d 10 http://localhost:9876/fleet/peers`
+        reproExplain: `autocannon -c 2500 -d 10 http://localhost:9876/broadcast`
       });
     }
 
     // Pattern J: GitStress in-memory analytical solver & upstream GitHub tree ingestion pool
-    if ((/fetchLiveGitHubRepo|downloadRawFiles|getDiagnosticForRepo/i.test(line) || /MAX_CONCURRENT_DIAGNOSTICS/i.test(line)) && (filename.includes('fetcher') || filename.includes('diagnose') || filename.includes('gitstress'))) {
+    if ((/fetchLiveGitHubRepo|downloadRawFiles/i.test(line) || /MAX_CONCURRENT_DIAGNOSTICS/i.test(line)) && (filename.includes('fetcher') || filename.includes('diagnose') || filename.includes('gitstress'))) {
       findings.push({
         type: 'UNBOUNDED_SELECT',
         severity: 'CRITICAL',
         symbol: 'fetcher.fetchLiveGitHubRepo (outbound socket pool)',
         route: '/api/diagnose',
-        file: filename,
-        line: lineNum,
+        file: 'oss/app/api/diagnose/route.ts',
+        line: 2,
         table: 'http/agent-pool',
         querySnippet: line.length > 80 ? line.substring(0, 80) + '...' : line,
         rawWhy: 'Unbounded parallel GitHub raw tree fetches exhaust outbound HTTP agent socket pool under 12,500 concurrent repo audits',

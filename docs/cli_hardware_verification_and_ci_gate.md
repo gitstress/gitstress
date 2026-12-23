@@ -1,19 +1,14 @@
 # Pure CLI Engine, Physical Hardware Verification, and CI Gate
 
-## 1. Monorepo Architecture: Pure CLI vs. Commercial Web
+> **Previous engine.** This page describes the model-based report that `--legacy` still prints. It is deprecated since 0.13: its user counts, latencies and headroom are estimates, not measurements. For the current scanner see the [README](../README.md) and the [rules](rules.md).
 
-GitStress version 0.11.0 strictly decouples the open-source CLI engine (`oss/`) from the hosted commercial platform (`com/`).
+## 1. Pure CLI Architecture
 
-### oss/ (Pure CLI and Core Engine)
-- Zero Next.js or React SSR runtime dependencies.
+GitStress CLI (`oss/`) is an independent, high-speed concurrency diagnostic utility:
+- Zero browser runtime dependencies.
 - Lightweight distribution intended for instant execution via `npx gitstress .` or global installation.
-- Contains the static parser engine, the Operational Queuing Network / Mean Value Analysis (MVA) solver, the gauntlet validation suite, and the physical verifier.
+- Houses the multi-language AST parser engine, the Operational Queuing Network / Mean Value Analysis (MVA) solver, the 20-repo validation gauntlet, and the physical verifier.
 - Fast execution with zero hydration overhead or browser polyfills.
-
-### com/ (gitstress.com Web Application)
-- Next.js 15.5.28 App Router application deployed at `gitstress.com`.
-- Interactive visualization suite: Steve Jobs Executive X-Ray, 60 FPS Analog Tachometer, 2D Pixel Concurrency Dynamometer, Latency Flamegraphs, Traffic Surge Simulator, and Interactive Patch Sandbox.
-- GitHub OAuth integration, SVG concurrency badge generator, and hosted webhook receivers.
 
 ---
 

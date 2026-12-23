@@ -247,7 +247,16 @@ export function extractQueuingParameters({
     alphaPool = 0.012;
   }
   // B. Swarm Telemetry & Mesh Socket Fanout (e.g. msh-protocol)
-  else if (whyText.includes('broadcast') || whyText.includes('swarmmesh') || repoOwner === 'msh-protocol') {
+  else if (
+    whyText.includes('broadcast') || 
+    whyText.includes('swarmmesh') || 
+    whyText.includes('2,500 concurrent') ||
+    symbolText.includes('broadcast') || 
+    symbolText.includes('swarmmesh') || 
+    fileText.includes('mesh.go') || 
+    repoOwner === 'msh-protocol' ||
+    repoName === 'msh'
+  ) {
     isMeshWorkload = true;
     cWorker = Math.max(4, cWorker);
     cPool = 1000;

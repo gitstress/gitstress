@@ -1,5 +1,7 @@
 # 20-Repo Validation Gauntlet
 
+> **Previous engine.** This page describes the model-based report that `--legacy` still prints. It is deprecated since 0.13: its user counts, latencies and headroom are estimates, not measurements. For the current scanner see the [README](../README.md) and the [rules](rules.md).
+
 GitStress uses a 20-repository validation gauntlet to verify that the static demand model and first-to-fail culprit scoring accurately identify production bottlenecks before launch.
 
 ---

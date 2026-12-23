@@ -1,5 +1,7 @@
 # Route Exposure Weighting & Blast Radius Classification
 
+> **Previous engine.** This page describes the model-based report that `--legacy` still prints. It is deprecated since 0.13: its user counts, latencies and headroom are estimates, not measurements. For the current scanner see the [README](../README.md) and the [rules](rules.md).
+
 ## 1. Architectural Motivation
 
 In real-world web infrastructure, not all endpoint bottlenecks are created equal. A sequential table scan executing inside an administrative quarterly CSV export script (`/admin/users/export`) poses near-zero denial-of-service risk under ordinary operating conditions. In contrast, an identical unindexed table scan executed on the public root landing page (`/`), an unauthenticated search endpoint (`/search`), or a vanity profile permalink (`/@username`) exposes the entire downstream database pool to catastrophic collapse under anonymous surges, scraping bots, and marketing spikes.

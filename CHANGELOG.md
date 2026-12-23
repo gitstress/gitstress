@@ -56,7 +56,7 @@ The rules for Java, C#, PHP, Ruby and GORM were checked in the same way on 17 pr
 - Indexes that Laravel migrations write as SQL are read. When a migration builds an index from variables, every column it names counts as indexed.
 - Rare actions such as imports and deletions are rated low.
 
-All reviews were done by an AI model reading the source. Every verdict and its reason is in the gitstress-benchmark corpus.
+All reviews were done by an AI model reading the source. The verdicts, with their reasons, are listed on [gitstress.com/benchmark](https://gitstress.com/benchmark).
 
 ### Fixed
 - Gauntlet phases now run the analyzer on frozen snapshots of real repositories instead of checking fixture fields against themselves. Earlier "100/100 verified" claims were not backed by those tests. The legacy gauntlet moved to `npm run test:legacy`; real-repository precision is now measured in the gitstress-benchmark corpus.

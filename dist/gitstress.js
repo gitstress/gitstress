@@ -4831,7 +4831,7 @@ function langOf(path6) {
   return "other";
 }
 function isTestPath(p) {
-  return /(^|\/)(__tests__|__mocks__|__fixtures__|tests?|testing|spec|fixtures?|e2e|testdata|examples?|cypress|playwright|\.storybook|stories)\//i.test(p) || /[._-](test|spec|stories)\.[a-z]+$/i.test(p) || /_test\.go$/i.test(p) || /(^|\/)test_[^/]+\.py$/i.test(p) || /(^|\/)conftest\.py$/i.test(p);
+  return /(^|\/)(__(?:\w+_)?tests__|__mocks__|__fixtures__|tests?|testing|spec|fixtures?|e2e|testdata|examples?|cypress|playwright|\.storybook|stories)\//i.test(p) || /[._-](test|spec|stories)\.[a-z]+$/i.test(p) || /_test\.go$/i.test(p) || /(^|\/)test_[^/]+\.py$/i.test(p) || /(^|\/)conftest\.py$/i.test(p) || /(^|\/)(jest|vitest)\.[\w.-]*(config|setup|teardown)\.[cm]?[jt]s$/i.test(p);
 }
 function isGoTestHelper(p, content) {
   return /\.go$/i.test(p) && /^import\s+"testing"\s*$|^import\s*\([^)]*^\s*"testing"\s*$/m.test(content);
@@ -5070,6 +5070,46 @@ function findCapacityInputs(files, prisma) {
     out.push({ kind: "db-pool", name: "database/sql MaxOpenConns", value: null, source: "default", file: f.path, line: lineAt(f.code, f.code.search(/\bsql\.Open\s*\(/)), note: "Not set: unlimited. The database max_connections (Postgres default 100) becomes the real limit and fails with errors instead of queuing." });
   }
   return out;
+}
+
+// src/truth/coverage.ts
+var SQL = /["'`]\s*(?:SELECT\s[\s\S]{1,600}?\sFROM\s|INSERT\s+(?:IGNORE\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+[\w."`$\\{}]+\s+SET\s|DELETE\s+FROM\s)/g;
+var UNREAD = [
+  ...[["TypeORM", "typeorm"], ["Sequelize", "sequelize"], ["Knex", "knex"], ["Mongoose", "mongoose"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"]].map(([name, module]) => [name, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
+  ["GORM", "go", /"gorm\.io\/gorm"/],
+  ["ent", "go", /"entgo\.io\/ent"/],
+  ["Bun", "go", /"github\.com\/uptrace\/bun"/],
+  ["Peewee", "py", /^\s*(?:from|import)\s+peewee\b/m],
+  ["Tortoise ORM", "py", /^\s*(?:from|import)\s+tortoise\b/m],
+  ["MongoEngine", "py", /^\s*(?:from|import)\s+mongoengine\b/m]
+];
+function coverageOf(files, schemas, rules) {
+  const langs = new Set(files.map((f) => f.lang));
+  const applies = (id) => {
+    const [family] = id.split("/");
+    if (family === "prisma" || family === "drizzle" || family === "django" || family === "sqlalchemy") return schemas.some((s) => s.toLowerCase() === family);
+    return langs.has({ js: "ts", node: "ts", go: "go", python: "py" }[family]);
+  };
+  let sqlStatements = 0;
+  let sqlExample = null;
+  const unread = /* @__PURE__ */ new Set();
+  for (const f of files) {
+    if (isNonServingPath(f.path)) continue;
+    for (const [name, lang, pattern] of UNREAD) if (f.lang === lang && !unread.has(name) && pattern.test(f.code)) unread.add(name);
+    for (const m of f.code.matchAll(SQL)) {
+      sqlStatements++;
+      sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
+    }
+  }
+  return {
+    rulesApplied: rules.filter(applies),
+    schemas,
+    sqlStatements,
+    sqlExample,
+    unreadLibraries: [...unread],
+    // a handful of statements next to a schema we read is normal; without one, the queries went unchecked
+    databaseUnchecked: schemas.length === 0 && (sqlStatements >= 5 || unread.size > 0)
+  };
 }
 
 // src/truth/migration_indexes.ts
@@ -5559,6 +5599,14 @@ function jsRequestRanges(file) {
     const end = matchBracket(code, open);
     if (end > 0 && /=>|\bfunction\b/.test(code.slice(open, end))) ranges.push([open, end]);
   }
+  for (const m of code.matchAll(/[A-Za-z_$][\w$]*\s*\(\s*_?req(?:uest)?\s*:\s*(?:express\.)?Request\b[^,)]*,\s*_?res(?:ponse)?\s*:\s*(?:express\.)?Response\b/g)) {
+    const paren = code.indexOf("(", m.index);
+    const close = matchBracket(code, paren);
+    const body = close > 0 ? code.slice(close + 1).match(/^\s*(?::\s*[\w<>[\]\s|.]+?)?\s*\{/) : null;
+    if (!body) continue;
+    const end = matchBracket(code, close + body[0].length);
+    if (end > 0) ranges.push([m.index, end]);
+  }
   for (const m of code.matchAll(/\b[\w$]+\.route\s*\(\s*\{/g)) {
     const open = code.indexOf("(", m.index);
     const end = matchBracket(code, open);
@@ -5747,7 +5795,7 @@ function pyDefAt(defs, line) {
 // src/truth/rules/await_in_loop.ts
 var LOOP = /\b(for\s+await|for)\s*\(/g;
 var PRISMA_METHODS = /^(find\w*|create\w*|update\w*|upsert|delete\w*|count|aggregate|groupBy)$/;
-var SQL_RECEIVERS = /^(pool|db|client|knex|sql|conn|connection|trx|tx|pgPool|pg)$/;
+var SQL_RECEIVERS = /^(pool|db|DB|Db|database|Database|client|knex|sql|conn|connection|trx|tx|pgPool|pg)$/;
 function sequentialDbAwaitInLoop(files, schema) {
   const findings = [];
   for (const file of files) {
@@ -7260,7 +7308,8 @@ function scanFiles(target, input, opts = {}) {
   findings.sort((a, b) => order[a.severity] - order[b.severity] || (a.certainty === "proven" ? -1 : 1) - (b.certainty === "proven" ? -1 : 1) || a.file.localeCompare(b.file) || a.line - b.line);
   const langs = new Set(files.map((f) => f.lang));
   const missing = ["ts", "go", "py"].filter((l) => !langs.has(l));
-  const schemas = [prisma && "Prisma", drizzle.size && "Drizzle", django.size && "Django", sqlalchemy.size && "SQLAlchemy"].filter(Boolean);
+  const schemas = [prisma && "Prisma", drizzle.size && "Drizzle", django.size && "Django", sqlalchemy.size && "SQLAlchemy"].filter((s) => Boolean(s));
+  const coverage = coverageOf(files, schemas, opts.rules ?? RULES);
   const limits = [
     "Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.",
     `Languages covered: TypeScript/JavaScript, Go, Python.${missing.length ? ` No ${missing.join("/")} files found.` : ""}`,
@@ -7277,6 +7326,7 @@ function scanFiles(target, input, opts = {}) {
     rules: opts.rules ?? RULES,
     findings,
     suppressed,
+    coverage,
     nonServing,
     ...opts.baseline ? { baselined } : {},
     capacity: findCapacityInputs(files, prisma),
@@ -7683,6 +7733,10 @@ function renderScan(r) {
   out.push("");
   const high = r.findings.filter((f) => f.severity === "high").length;
   const hidden = [r.suppressed ? `${r.suppressed} silenced by gitstress-ignore` : "", r.baselined ? `${r.baselined} in baseline` : ""].filter(Boolean);
+  if (r.coverage.databaseUnchecked) {
+    const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? plural(r.coverage.sqlStatements, "SQL statement") : ""].filter(Boolean).join(" and ");
+    out.push(`Database not checked: this code uses ${how}, which no rule reads yet. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);
+  }
   out.push(`${r.findings.length} finding(s): ${high} high, ${r.findings.length - high} other.${hidden.length ? ` (${hidden.join(", ")})` : ""}`);
   return out.join("\n");
 }

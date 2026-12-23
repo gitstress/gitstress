@@ -20,7 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Node.js: `js/sequential-db-await-in-loop`, `node/client-per-request`, `node/blocking-call-in-handler`, `node/sync-crypto`.
   - Go: `go/default-transport-idle-pool`, `go/http-client-no-timeout`, `go/http-server-no-timeouts`, `go/response-body-not-closed`, `go/blocking-under-lock`, `go/sql-pool-defaults`.
   - Python: `python/blocking-in-async`, `python/requests-no-timeout`.
-- Request-path detection: Next.js route handlers and `pages/api`, Express/Fastify/Koa/Hono routes, tRPC procedures, NestJS controllers, server actions, Remix/SvelteKit loaders, Go handlers, Python route decorators and Django/DRF views, plus same-file helpers they call. Severity is high only on a request path.
+- Request-path detection: Next.js route handlers and `pages/api`, Express/Fastify/Koa/Hono routes, tRPC procedures, NestJS controllers, Express handlers declared as methods, server actions, Remix/SvelteKit loaders, Go handlers, Python route decorators and Django/DRF views, plus same-file helpers they call. Severity is high only on a request path.
+- `coverage` in every result: which rules fit the code, and which database queries no rule could read (handwritten SQL, TypeORM, Sequelize, GORM and others). "No findings" no longer hides that the database went unchecked.
 - Code that never serves traffic (migrations, seeds, scripts, CLIs, Django management commands, test utilities) is excluded from findings and counted in `nonServing`.
 - CI: `--format sarif|github|json`, `--output`, `--fail-on high|medium|low`, `--baseline` / `--write-baseline` (fingerprints survive line shifts), `--rules`, inline `gitstress-ignore` comments, and a GitHub Action (`action.yml`).
 - `measure --repeat N --save file --compare file --fail-on-drop pct`: medians over runs, capacity-regression gate.

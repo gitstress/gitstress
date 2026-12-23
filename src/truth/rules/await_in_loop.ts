@@ -9,7 +9,7 @@
  * A call counts as a database call only when it is provably one:
  *  - `<x>.<prismaModel>.<method>(` where <prismaModel> exists in schema.prisma, or
  *  - `<x>.$queryRaw` / `$executeRaw`, or
- *  - `.query(` / `.execute(` on a receiver named pool/db/client/knex/sql/conn/connection/trx/tx.
+ *  - `.query(` / `.execute(` on a receiver named pool/db/database/client/knex/sql/conn/connection/trx/tx (also `DB`, `Database`).
  * Awaits inside a nested function in the loop body are ignored (they are not sequential).
  */
 
@@ -20,7 +20,7 @@ import { inRanges, jsRequestRanges } from './context';
 
 const LOOP = /\b(for\s+await|for)\s*\(/g;
 const PRISMA_METHODS = /^(find\w*|create\w*|update\w*|upsert|delete\w*|count|aggregate|groupBy)$/;
-const SQL_RECEIVERS = /^(pool|db|client|knex|sql|conn|connection|trx|tx|pgPool|pg)$/;
+const SQL_RECEIVERS = /^(pool|db|DB|Db|database|Database|client|knex|sql|conn|connection|trx|tx|pgPool|pg)$/;
 
 export function sequentialDbAwaitInLoop(files: SourceFile[], schema: PrismaSchema | null): Finding[] {
   const findings: Finding[] = [];

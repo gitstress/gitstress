@@ -7,6 +7,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { findCapacityInputs } from './capacity';
+import { coverageOf } from './coverage';
 import { applyMigrationIndexes, isMigrationPath } from './migration_indexes';
 import { parseDjango, parseDrizzle, parseSqlAlchemy } from './orm_schemas';
 import { parsePrismaSchema } from './prisma_schema';
@@ -121,7 +122,8 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
 
   const langs = new Set(files.map(f => f.lang));
   const missing = ['ts', 'go', 'py'].filter(l => !langs.has(l as any));
-  const schemas = [prisma && 'Prisma', drizzle.size && 'Drizzle', django.size && 'Django', sqlalchemy.size && 'SQLAlchemy'].filter(Boolean);
+  const schemas = [prisma && 'Prisma', drizzle.size && 'Drizzle', django.size && 'Django', sqlalchemy.size && 'SQLAlchemy'].filter((s): s is string => Boolean(s));
+  const coverage = coverageOf(files, schemas, opts.rules ?? RULES);
   const limits = [
     'Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.',
     `Languages covered: TypeScript/JavaScript, Go, Python.${missing.length ? ` No ${missing.join('/')} files found.` : ''}`,
@@ -139,6 +141,7 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
     rules: opts.rules ?? RULES,
     findings,
     suppressed,
+    coverage,
     nonServing,
     ...(opts.baseline ? { baselined } : {}),
     capacity: findCapacityInputs(files, prisma),

@@ -36,6 +36,27 @@ assert.ok(!onPath('lib/util.ts', 'export async function GET() {\n  HIT()\n}', 'H
 assert.ok(!onPath('src/cache.ts', "cache.get('/x')\nfunction f() { HIT() }", 'HIT'), 'Map#get with a path-like key is not a route');
 assert.ok(!onPath('app/api/z/route.ts', 'const unused = 1;\nfunction helper() {\n  HIT()\n}\nexport async function GET() {\n  return 1\n}', 'HIT'), 'helper never called from handler');
 
+assert.ok(onPath('src/a.routes.ts', "class R {\n  init(app) { app.get(PREFIX + 'x', this.getX); }\n  private async getX(req: Request, res: Response): Promise<void> {\n    HIT()\n  }\n}", 'HIT'), 'Express handler declared as a method');
+assert.ok(!onPath('src/fetcher.ts', 'async function send(req: Request): Promise<Response> {\n  HIT()\n}', 'HIT'), 'a fetch wrapper is not a handler');
+assert.ok(!onPath('src/log.ts', 'function log(res: Response, text: string) {\n  HIT()\n}', 'HIT'), 'a function that takes a response only');
+
+// ---------------- what a scan could not judge ----------------
+{
+  cases++;
+  const cov = (files: F[]) => scanFiles('test', files).coverage;
+  const sql = (n: number) => Array.from({ length: n }, (_, i) => `await DB.query('SELECT a FROM t${i} WHERE b = ?', [x]);`).join('\n');
+  const raw = cov([{ path: 'src/repo.ts', content: `async function f(x) {\n${sql(6)}\n}` }]);
+  assert.strictEqual(raw.sqlStatements, 6); assert.strictEqual(raw.databaseUnchecked, true); assert.deepStrictEqual(raw.sqlExample, { file: 'src/repo.ts', line: 2 });
+  assert.ok(raw.rulesApplied.every(r => /^(js|node)\//.test(r)) && raw.rulesApplied.length === 4, 'only the JavaScript rules had something to read');
+  assert.strictEqual(cov([{ path: 'src/a.ts', content: 'export const s = "Select a file from the list";' }]).sqlStatements, 0, 'prose is not SQL');
+  assert.strictEqual(cov([{ path: 'src/a.test.ts', content: sql(9) }]).sqlStatements, 0, 'tests do not count');
+  assert.deepStrictEqual(cov([{ path: 'm.go', content: 'package m\nimport "gorm.io/gorm"\n' }]).unreadLibraries, ['GORM']);
+  const prisma = cov([{ path: 'prisma/schema.prisma', content: 'model User {\n  id Int @id\n  email String\n}\n' }, { path: 'src/repo.ts', content: sql(6) }]);
+  assert.strictEqual(prisma.databaseUnchecked, false, 'index rules ran against the Prisma schema'); assert.ok(prisma.rulesApplied.includes('prisma/unindexed-filter'));
+  assert.strictEqual(cov([{ path: 'a.ts', content: 'export const a = 1;' }]).databaseUnchecked, false);
+}
+expect('database object in capitals', [{ path: 'src/x.ts', content: "for (const id of ids) {\n  await DB.query('UPDATE t SET a = 1 WHERE id = ?', [id]);\n}" }], 'js/sequential-db-await-in-loop', [2], 'low');
+
 // ---------------- request-path detection (Python) ----------------
 {
   cases++;

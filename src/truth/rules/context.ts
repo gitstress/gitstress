@@ -102,6 +102,16 @@ export function jsRequestRanges(file: SourceFile): Range[] {
     const end = matchBracket(code, open);
     if (end > 0 && /=>|\bfunction\b/.test(code.slice(open, end))) ranges.push([open, end]);
   }
+  // Handlers declared as methods or functions and passed by name: `async getUser(req: Request, res: Response) {`.
+  // Both typed parameters together are Express's signature; client code has no reason to use it.
+  for (const m of code.matchAll(/[A-Za-z_$][\w$]*\s*\(\s*_?req(?:uest)?\s*:\s*(?:express\.)?Request\b[^,)]*,\s*_?res(?:ponse)?\s*:\s*(?:express\.)?Response\b/g)) {
+    const paren = code.indexOf('(', m.index!);
+    const close = matchBracket(code, paren);
+    const body = close > 0 ? code.slice(close + 1).match(/^\s*(?::\s*[\w<>[\]\s|.]+?)?\s*\{/) : null;
+    if (!body) continue;
+    const end = matchBracket(code, close + body[0].length);
+    if (end > 0) ranges.push([m.index!, end]);
+  }
   // Fastify route objects: fastify.route({ ..., handler })
   for (const m of code.matchAll(/\b[\w$]+\.route\s*\(\s*\{/g)) {
     const open = code.indexOf('(', m.index!);

@@ -18,4 +18,4 @@ export type { BaselineFile } from './report_formats';
 export { fetchRepoTarball, parseTarGz, RepoFetchError } from './tarball';
 export type { RepoArchive, TarballOptions } from './tarball';
 export { renderScan, renderMeasure, renderStage } from './format';
-export type { Finding, Evidence, Severity, CapacityInput, ScanResult } from './types';
+export type { Finding, Evidence, Severity, CapacityInput, Coverage, ScanResult } from './types';

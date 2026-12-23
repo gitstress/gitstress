@@ -26,9 +26,9 @@ export function langOf(path: string): Lang {
 }
 
 export function isTestPath(p: string): boolean {
-  return /(^|\/)(__tests__|__mocks__|__fixtures__|tests?|testing|spec|fixtures?|e2e|testdata|examples?|cypress|playwright|\.storybook|stories)\//i.test(p) ||
+  return /(^|\/)(__(?:\w+_)?tests__|__mocks__|__fixtures__|tests?|testing|spec|fixtures?|e2e|testdata|examples?|cypress|playwright|\.storybook|stories)\//i.test(p) ||
     /[._-](test|spec|stories)\.[a-z]+$/i.test(p) || /_test\.go$/i.test(p) || /(^|\/)test_[^/]+\.py$/i.test(p) ||
-    /(^|\/)conftest\.py$/i.test(p);
+    /(^|\/)conftest\.py$/i.test(p) || /(^|\/)(jest|vitest)\.[\w.-]*(config|setup|teardown)\.[cm]?[jt]s$/i.test(p);
 }
 
 /** Go helpers shared by tests: only test code imports "testing", whatever the file is called. */

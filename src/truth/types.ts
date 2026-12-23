@@ -48,6 +48,20 @@ export interface CapacityInput {
   note: string;
 }
 
+export interface Coverage {
+  /** Rules that had something to look at: their language, and for index rules their schema, is in the repository. */
+  rulesApplied: string[];
+  /** ORM schemas that were read. */
+  schemas: string[];
+  /** SQL statements written by hand. No rule reads them. */
+  sqlStatements: number;
+  sqlExample: { file: string; line: number } | null;
+  /** Database libraries in use that no rule reads. */
+  unreadLibraries: string[];
+  /** The repository talks to a database, and none of its queries could be checked for missing indexes. */
+  databaseUnchecked: boolean;
+}
+
 export interface ScanResult {
   tool: 'gitstress';
   version: string;
@@ -62,6 +76,7 @@ export interface ScanResult {
   findings: Finding[];
   /** Findings silenced by `gitstress-ignore` comments. */
   suppressed: number;
+  coverage: Coverage;
   /** Findings dropped because they are in migrations, seeds, scripts or CLIs (code that never serves traffic). */
   nonServing?: number;
   /** Findings hidden because they are listed in a baseline file. */

@@ -84,6 +84,7 @@ export function unindexedFinding(ruleId: string, t: OrmTable, cols: string[], fi
     ],
     impact: 'Each query scans the whole table, so its time grows with the table. While it scans it holds a pool connection; under concurrency the pool drains and requests queue.',
     fix: { summary: `Add an index on ${t.name}(${cols.join(', ')}) and create a migration.`, code: fixFor(t, cols) },
+    query: { table: t.dbName, columns: dbCols, schema: t.file, dialect: t.dialect ?? null },
     check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${t.dbName}" WHERE ${dbCols.map((c, i) => `"${c}" = $${i + 1}`).join(' AND ')};  -- "Seq Scan" confirms, "Index Scan" refutes`
   };
 }

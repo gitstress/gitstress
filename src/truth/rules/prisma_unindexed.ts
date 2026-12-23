@@ -79,7 +79,8 @@ export function prismaUnindexedFilter(files: SourceFile[], schema: PrismaSchema 
       const uniques = [...model.fields.values()].filter(f => f.isId || f.isUnique).map(f => f.name);
       const callLine = file.lines[line - 1]?.trim() ?? '';
       const fn = enclosingFunction(file, m.index ?? 0);
-      const where = columns.map(c => `"${c}" = $${columns.indexOf(c) + 1}`).join(' AND ');
+      const dbColumns = columns.map(c => model.fields.get(c)?.dbName ?? c);
+      const where = dbColumns.map((c, i) => `"${c}" = $${i + 1}`).join(' AND ');
       const rare = isLowTrafficPath(file.path);
 
       findings.push({
@@ -109,6 +110,7 @@ export function prismaUnindexedFilter(files: SourceFile[], schema: PrismaSchema 
           summary: `Add an index on ${model.name}(${columns.join(', ')}) and run a migration.`,
           code: `model ${model.name} {\n  // ...\n  @@index([${columns.join(', ')}])\n}`
         },
+        query: { table: model.dbName, columns: dbColumns, schema: model.file, dialect: schema.provider ?? null },
         check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${model.dbName}" WHERE ${where};  -- "Seq Scan" confirms, "Index Scan" refutes`
       });
     }

@@ -10,8 +10,8 @@ var __esm = (fn, res, err) => function __init() {
   }
 };
 var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+  for (var name2 in all)
+    __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 
 // src/core/parsers/compose.ts
@@ -3560,19 +3560,19 @@ async function analyzeLocalDirectory(dirPath, repoInfo = {}) {
       return;
     }
     for (const entry of entries2) {
-      const name = entry.name;
-      if (name.startsWith(".") || name === "node_modules" || name === "dist" || name === "build" || name === "coverage" || name === "target" || name === "docs" || name === "references" || name === "vendor") {
+      const name2 = entry.name;
+      if (name2.startsWith(".") || name2 === "node_modules" || name2 === "dist" || name2 === "build" || name2 === "coverage" || name2 === "target" || name2 === "docs" || name2 === "references" || name2 === "vendor") {
         continue;
       }
-      if (/^\.env/i.test(name) || /\.(env|pem|key|crt|p12|id_rsa|id_ed25519|secrets?|shadow|passwd)$/i.test(name)) {
+      if (/^\.env/i.test(name2) || /\.(env|pem|key|crt|p12|id_rsa|id_ed25519|secrets?|shadow|passwd)$/i.test(name2)) {
         continue;
       }
-      const fullPath = path4.join(currentDir, name);
+      const fullPath = path4.join(currentDir, name2);
       const relPath = path4.relative(dirPath, fullPath).replace(/\\/g, "/");
       if (entry.isDirectory()) {
         walk(fullPath, depth + 1);
       } else if (entry.isFile()) {
-        if (/\.(ya?ml|json|prisma|sql|py|js|ts|go|md)$/i.test(name) || name.toLowerCase().includes("dockerfile")) {
+        if (/\.(ya?ml|json|prisma|sql|py|js|ts|go|md)$/i.test(name2) || name2.toLowerCase().includes("dockerfile")) {
           try {
             const realFilePath = fs4.realpathSync(fullPath);
             if (!realFilePath.toLowerCase().startsWith(rootReal.toLowerCase())) continue;
@@ -4040,21 +4040,21 @@ function selectPriorityFiles(paths) {
     return 0;
   });
   routes.sort((a, b) => {
-    const priority = (name) => {
-      if (/\+server\.(ts|js)/i.test(name)) return 1;
-      if (/(^|\/)routes\/(web|api)\.(php|ts|js)/i.test(name)) return 1;
-      if (/(^|\/)config\/routes\.rb/i.test(name)) return 1;
-      if (/(^|\/)app\.(psgi|pl)/i.test(name)) return 1;
-      if (/(^|\/)(app|pages)\/api\/.*\.(ts|js)/i.test(name)) return 1;
-      if (/wsRegistry|websocket|ws_server/i.test(name)) return 2;
-      if (/\+page\.server\.(ts|js)/i.test(name)) return 2;
-      if (/controllers?\/.*(public|channel|search|discover|home|user|creator|order|item|account).*controller\.(php|rb|java|kt|cs|ts|js)/i.test(name)) return 2;
-      if (/controllers?\/public\/.*controller/i.test(name)) return 2;
-      if (/(^|\/)routes?\/[^\/]+\.(php|ts|js|rb)/i.test(name)) return 3;
-      if (/controllers?\/.*controller/i.test(name)) return 4;
-      if (/proxy|gateway|reverse/i.test(name)) return 5;
-      if (/(^|\/)(server|main|index|Program|Startup|Application)\.(ts|js|py|go|rs|cs|java|kt)/i.test(name)) return 6;
-      if (/services?\/.*(search|query|db|cache)/i.test(name)) return 7;
+    const priority = (name2) => {
+      if (/\+server\.(ts|js)/i.test(name2)) return 1;
+      if (/(^|\/)routes\/(web|api)\.(php|ts|js)/i.test(name2)) return 1;
+      if (/(^|\/)config\/routes\.rb/i.test(name2)) return 1;
+      if (/(^|\/)app\.(psgi|pl)/i.test(name2)) return 1;
+      if (/(^|\/)(app|pages)\/api\/.*\.(ts|js)/i.test(name2)) return 1;
+      if (/wsRegistry|websocket|ws_server/i.test(name2)) return 2;
+      if (/\+page\.server\.(ts|js)/i.test(name2)) return 2;
+      if (/controllers?\/.*(public|channel|search|discover|home|user|creator|order|item|account).*controller\.(php|rb|java|kt|cs|ts|js)/i.test(name2)) return 2;
+      if (/controllers?\/public\/.*controller/i.test(name2)) return 2;
+      if (/(^|\/)routes?\/[^\/]+\.(php|ts|js|rb)/i.test(name2)) return 3;
+      if (/controllers?\/.*controller/i.test(name2)) return 4;
+      if (/proxy|gateway|reverse/i.test(name2)) return 5;
+      if (/(^|\/)(server|main|index|Program|Startup|Application)\.(ts|js|py|go|rs|cs|java|kt)/i.test(name2)) return 6;
+      if (/services?\/.*(search|query|db|cache)/i.test(name2)) return 7;
       return 10;
     };
     return priority(a) - priority(b);
@@ -4762,7 +4762,7 @@ function isUnedited(content, template) {
 function targets(o) {
   const byPlace = /* @__PURE__ */ new Map();
   for (const id of o.agents ?? Object.keys(AGENTS)) {
-    const { dir, name } = AGENTS[id];
+    const { dir, name: name2 } = AGENTS[id];
     let existing = path.join(o.root, dir);
     const missing = [];
     while (!fs.existsSync(existing) && path.dirname(existing) !== existing) {
@@ -4771,7 +4771,7 @@ function targets(o) {
     }
     const place = path.join(fs.realpathSync(existing), ...missing);
     const entry = byPlace.get(place) ?? { rel: `${dir}/${SKILL}`, full: path.join(o.root, dir, SKILL), agents: [] };
-    entry.agents.push(name);
+    entry.agents.push(name2);
     byPlace.set(place, entry);
   }
   return [...byPlace.values()];
@@ -4825,7 +4825,7 @@ import path2 from "path";
 // src/truth/program.ts
 var isProgramLang = (l) => l === "java" || l === "cs" || l === "php" || l === "rb";
 function lex(src, lang) {
-  const code2 = [], bare = [];
+  const code2 = [], bare2 = [];
   const blank = (a, from, to) => {
     if (to > from) a.push(from, Math.min(to, src.length));
   };
@@ -4841,7 +4841,7 @@ function lex(src, lang) {
   };
   const comment = (from, to) => {
     blank(code2, from, to);
-    blank(bare, from, to);
+    blank(bare2, from, to);
   };
   const eol = (i2) => {
     const e = src.indexOf("\n", i2);
@@ -4891,14 +4891,14 @@ function lex(src, lang) {
     }
     if (c2 === '"' && src.startsWith('"""', i) && lang !== "php" && lang !== "rb") {
       const e = until('"""', i + 3);
-      blank(bare, i + 1, e - 1);
+      blank(bare2, i + 1, e - 1);
       i = e;
       continue;
     }
     if (lang === "cs" && c2 === '"' && (src[i - 1] === "@" || src[i - 1] === "$" && src[i - 2] === "@")) {
       let k = i + 1;
       while (k < src.length && (src[k] !== '"' || src[k + 1] === '"')) k += src[k] === '"' ? 2 : 1;
-      blank(bare, i + 1, k);
+      blank(bare2, i + 1, k);
       i = k + 1;
       continue;
     }
@@ -4909,14 +4909,14 @@ function lex(src, lang) {
         else if (src[k] === "\n" && (lang === "java" || lang === "cs")) break;
         k++;
       }
-      blank(bare, i + 1, Math.min(k, src.length));
+      blank(bare2, i + 1, Math.min(k, src.length));
       i = k + 1;
       continue;
     }
     const here = lang === "php" && src.startsWith("<<<", i) && /^<<<\s*["']?(\w+)["']?\r?\n/.exec(src.slice(i, i + 80)) || lang === "rb" && c2 === "<" && /^<<[~-]["']?([A-Z_]\w*)["']?/.exec(src.slice(i, i + 80));
     if (here) {
       const from = eol(i), end = new RegExp(`\\n[ \\t]*${here[1]}\\b`).exec(src.slice(from)), e = end ? from + end.index + end[0].length : src.length;
-      blank(bare, from, e);
+      blank(bare2, from, e);
       if (lang === "rb") {
         later.push([from, e]);
         i += here[0].length;
@@ -4925,19 +4925,19 @@ function lex(src, lang) {
     }
     i++;
   }
-  return { code: without(code2), bare: without(bare) };
+  return { code: without(code2), bare: without(bare2) };
 }
-function splitArgs(text2) {
+function splitArgs(text3) {
   const out = [];
   let depth = 0, from = 0;
-  for (let i = 0; i <= text2.length; i++) {
-    const c2 = text2[i];
+  for (let i = 0; i <= text3.length; i++) {
+    const c2 = text3[i];
     if (c2 === "(" || c2 === "[" || c2 === "{") depth++;
     else if (c2 === ")" || c2 === "]" || c2 === "}") depth--;
-    else if (c2 === "<" && /[\w]/.test(text2[i - 1] ?? "") && /^<[\w\s,.?<>[\]]*>/.test(text2.slice(i, i + 160))) depth++;
-    else if (c2 === ">" && depth > 0 && /[\w>\]?]/.test(text2[i - 1] ?? "") && !/[=-]/.test(text2[i - 1])) depth--;
-    if (i === text2.length || c2 === "," && depth <= 0) {
-      if (text2.slice(from, i).trim()) out.push({ at: from, text: text2.slice(from, i) });
+    else if (c2 === "<" && /[\w]/.test(text3[i - 1] ?? "") && /^<[\w\s,.?<>[\]]*>/.test(text3.slice(i, i + 160))) depth++;
+    else if (c2 === ">" && depth > 0 && /[\w>\]?]/.test(text3[i - 1] ?? "") && !/[=-]/.test(text3[i - 1])) depth--;
+    if (i === text3.length || c2 === "," && depth <= 0) {
+      if (text3.slice(from, i).trim()) out.push({ at: from, text: text3.slice(from, i) });
       from = i + 1;
     }
   }
@@ -4948,47 +4948,47 @@ var elementType = (t) => {
   const g = /<\s*(?:\?\s*extends\s+)?([\w.\\]+)\s*>\s*\??\s*$/.exec(t);
   return g ? simpleType(g[1]) : /\[\s*\]\s*$/.test(t) ? simpleType(t) : null;
 };
-function cutMarks(bare, from, to, lang) {
+function cutMarks(bare2, from, to, lang) {
   let i = from;
   for (; ; ) {
-    while (i < to && /\s/.test(bare[i])) i++;
-    const rest = bare.slice(i, Math.min(to, i + 120));
+    while (i < to && /\s/.test(bare2[i])) i++;
+    const rest = bare2.slice(i, Math.min(to, i + 120));
     const m = lang === "java" ? /^@(?!interface\b)[\w.]+\s*(\()?/.exec(rest) : /^#?\[/.exec(rest);
     if (!m) return i;
     if (lang === "java" && !m[1]) {
       i += m[0].trimEnd().length;
       continue;
     }
-    const close = matchBracket(bare, i + m[0].length - 1);
+    const close = matchBracket(bare2, i + m[0].length - 1);
     if (close < 0 || close >= to) return i;
     i = close + 1;
   }
 }
 var NOT_METHODS = /* @__PURE__ */ new Set(["if", "for", "foreach", "while", "switch", "catch", "return", "new", "lock", "using", "synchronized", "function", "fn", "match", "elseif", "isset", "empty", "array", "list", "echo", "print", "exit", "die", "unset", "typeof", "nameof", "sizeof", "default", "checked", "unchecked", "fixed", "await", "throw", "assert", "base", "super", "this", "when", "and", "or", "not"]);
 function readMembers(cls, lang) {
-  const { bare } = cls, code2 = cls.file.code;
+  const { bare: bare2 } = cls, code2 = cls.file.code;
   let start = cls.open + 1, depth = 0;
   const member = (from, to, open, close) => {
-    const at = cutMarks(bare, from, to, lang), text2 = bare.slice(at, to);
-    if (!text2.trim()) return;
+    const at = cutMarks(bare2, from, to, lang), text3 = bare2.slice(at, to);
+    if (!text3.trim()) return;
     const head = code2.slice(from, at);
-    const eq = text2.search(/(?<![=!<>])=(?![=>])/), paren = text2.search(/\(/);
+    const eq = text3.search(/(?<![=!<>])=(?![=>])/), paren = text3.search(/\(/);
     if (paren > 0 && (eq < 0 || paren < eq)) {
-      const m = /([\w$]+)\s*(?:<[\w\s,.?&]*>)?\s*$/.exec(text2.slice(0, paren)), end = matchBracket(bare, at + paren);
+      const m = /([\w$]+)\s*(?:<[\w\s,.?&]*>)?\s*$/.exec(text3.slice(0, paren)), end = matchBracket(bare2, at + paren);
       if (!m || NOT_METHODS.has(m[1]) || end < 0) return;
-      const before = text2.slice(0, m.index);
-      const params = splitArgs(bare.slice(at + paren + 1, end)).map((p) => {
+      const before = text3.slice(0, m.index);
+      const params = splitArgs(bare2.slice(at + paren + 1, end)).map((p) => {
         const own = p.text.slice(cutMarks(p.text, 0, p.text.length, lang)).replace(/\s*=[\s\S]*$/, "").trim(), n2 = /(\$?[\w$]+)\s*$/.exec(own);
         const type2 = own.slice(0, n2?.index ?? 0).replace(/\b(?:final|this|ref|out|in|params|public|private|protected|readonly)\b/g, "").replace(/[.&]+\s*$/, "").trim();
         if (lang === "php" && n2 && /\b(?:public|private|protected)\b/.test(own)) cls.fields.set(n2[1].replace("$", ""), { type: type2, head: "", at: at + paren + 1 + p.at });
         return { name: n2?.[1] ?? "", type: type2 };
       });
-      const arrow = lang === "cs" && open < 0 ? bare.slice(end + 1, to).search(/=>/) : -1;
+      const arrow = lang === "cs" && open < 0 ? bare2.slice(end + 1, to).search(/=>/) : -1;
       cls.methods.push({
         cls,
         name: m[1],
         params,
-        returns: lang === "php" ? /^\s*:\s*([\w\\?|]+)/.exec(bare.slice(end + 1, open > 0 ? open : to))?.[1] ?? "" : before.replace(/\b(?:public|private|protected|internal|static|final|abstract|async|virtual|override|sealed|default|synchronized|partial|new|function)\b/g, "").replace(/^\s*<[^>]*>/, "").trim(),
+        returns: lang === "php" ? /^\s*:\s*([\w\\?|]+)/.exec(bare2.slice(end + 1, open > 0 ? open : to))?.[1] ?? "" : before.replace(/\b(?:public|private|protected|internal|static|final|abstract|async|virtual|override|sealed|default|synchronized|partial|new|function)\b/g, "").replace(/^\s*<[^>]*>/, "").trim(),
         head: head + before,
         at: at + m.index,
         open: arrow >= 0 ? end + 1 + arrow + 1 : open,
@@ -4998,21 +4998,21 @@ function readMembers(cls, lang) {
       });
       return;
     }
-    const decl = (eq < 0 ? text2 : text2.slice(0, eq)).replace(/=>[\s\S]*$/, "").trim(), n = /(\$?[\w$]+)\s*$/.exec(decl);
+    const decl = (eq < 0 ? text3 : text3.slice(0, eq)).replace(/=>[\s\S]*$/, "").trim(), n = /(\$?[\w$]+)\s*$/.exec(decl);
     if (!n) return;
     const type = decl.slice(0, n.index).replace(/\b(?:public|private|protected|internal|static|final|readonly|volatile|transient|virtual|override|required|const|var|new|sealed|abstract)\b/g, "").trim();
-    const made = !type || type === "var" ? /=\s*new\s+([\w.\\]+)/.exec(text2)?.[1] : void 0;
+    const made = !type || type === "var" ? /=\s*new\s+([\w.\\]+)/.exec(text3)?.[1] : void 0;
     if (type || made || lang === "php") cls.fields.set(n[1].replace("$", ""), { type: type || made || "", head: head + decl.slice(0, n.index), at });
   };
   for (let i = start; i < cls.close; i++) {
-    const c2 = bare[i];
+    const c2 = bare2[i];
     if (c2 === "(" || c2 === "[") depth++;
     else if (c2 === ")" || c2 === "]") depth--;
     else if (depth > 0) continue;
     else if (c2 === "{") {
-      const close = matchBracket(bare, i);
+      const close = matchBracket(bare2, i);
       if (close < 0) return;
-      if (!/\b(?:class|interface|enum|record|struct|trait)\s+\w/.test(bare.slice(cutMarks(bare, start, i, lang), i))) member(start, i, i, close);
+      if (!/\b(?:class|interface|enum|record|struct|trait)\s+\w/.test(bare2.slice(cutMarks(bare2, start, i, lang), i))) member(start, i, i, close);
       i = close;
       start = close + 1;
     } else if (c2 === ";") {
@@ -5022,14 +5022,14 @@ function readMembers(cls, lang) {
   }
 }
 var CLASS = /\b(class|interface|record|struct|trait|enum)\s+([A-Za-z_]\w*)/g;
-function readClasses(file, bare, lang) {
+function readClasses(file, bare2, lang) {
   const out = [];
-  for (const m of bare.matchAll(CLASS)) {
+  for (const m of bare2.matchAll(CLASS)) {
     const at = m.index;
-    if (/[.:$]\s*$/.test(bare.slice(Math.max(0, at - 3), at))) continue;
+    if (/[.:$]\s*$/.test(bare2.slice(Math.max(0, at - 3), at))) continue;
     let open = -1, depth = 0;
-    for (let i = at + m[0].length; i < bare.length; i++) {
-      const c2 = bare[i];
+    for (let i = at + m[0].length; i < bare2.length; i++) {
+      const c2 = bare2[i];
       if (c2 === "(") depth++;
       else if (c2 === ")") depth--;
       else if (depth === 0 && c2 === "{") {
@@ -5038,22 +5038,22 @@ function readClasses(file, bare, lang) {
       } else if (depth === 0 && c2 === ";") break;
     }
     if (open < 0) continue;
-    const close = matchBracket(bare, open);
+    const close = matchBracket(bare2, open);
     if (close < 0) continue;
-    const between = bare.slice(at + m[0].length, open), primary = /^\s*(?:<[^>{]*>)?\s*\(/.exec(between);
+    const between = bare2.slice(at + m[0].length, open), primary = /^\s*(?:<[^>{]*>)?\s*\(/.exec(between);
     let from = at;
-    while (from > 0 && !/[;{}]/.test(bare[from - 1])) from--;
-    for (let guard = 0; guard < 6 && bare[from - 1] === "}"; guard++) {
-      const s = bare.lastIndexOf("{", from - 1);
-      if (s < 0 || !/[(,]\s*[\w\s=]*$/.test(bare.slice(Math.max(0, s - 60), s))) break;
+    while (from > 0 && !/[;{}]/.test(bare2[from - 1])) from--;
+    for (let guard = 0; guard < 6 && bare2[from - 1] === "}"; guard++) {
+      const s = bare2.lastIndexOf("{", from - 1);
+      if (s < 0 || !/[(,]\s*[\w\s=]*$/.test(bare2.slice(Math.max(0, s - 60), s))) break;
       from = s;
-      while (from > 0 && !/[;{}]/.test(bare[from - 1])) from--;
+      while (from > 0 && !/[;{}]/.test(bare2[from - 1])) from--;
     }
     const parents = lang === "cs" ? splitArgs(between.slice(primary ? matchBracket(between, primary[0].length - 1) + 1 : 0).match(/:([\s\S]*?)(?:\bwhere\b|$)/)?.[1] ?? "").map((p) => p.text.trim()) : [...between.matchAll(/\b(?:extends|implements)\s+([\s\S]*?)(?=\bextends\b|\bimplements\b|\bpermits\b|$)/g)].flatMap((p) => splitArgs(p[1]).map((x) => x.text.trim()));
-    const cls = { name: m[2], kind: m[1] === "interface" ? "interface" : m[1] === "class" || m[1] === "record" ? "class" : "other", file, bare, head: file.code.slice(from, at), parents, at, open, close, fields: /* @__PURE__ */ new Map(), methods: [] };
+    const cls = { name: m[2], kind: m[1] === "interface" ? "interface" : m[1] === "class" || m[1] === "record" ? "class" : "other", file, bare: bare2, head: file.code.slice(from, at), parents, at, open, close, fields: /* @__PURE__ */ new Map(), methods: [] };
     if (primary) {
       const s = at + m[0].length + primary[0].length - 1;
-      for (const p of splitArgs(bare.slice(s + 1, matchBracket(bare, s)))) {
+      for (const p of splitArgs(bare2.slice(s + 1, matchBracket(bare2, s)))) {
         const own = p.text.slice(cutMarks(p.text, 0, p.text.length, lang)).trim(), n = /(\w+)\s*(?:=[\s\S]*)?$/.exec(own);
         if (n) cls.fields.set(n[1], { type: own.slice(0, n.index).trim(), head: "", at: s });
       }
@@ -5068,17 +5068,17 @@ function rubyEnd(lines2, i) {
   for (let k = i + 1; k < lines2.length; k++) if (lines2[k].trim() && lines2[k].search(/\S/) <= depth) return /^\s*end\b/.test(lines2[k]) ? k : k - 1;
   return lines2.length - 1;
 }
-function readRuby(file, bare) {
-  const out = [], lines2 = bare.split("\n"), starts = [0];
+function readRuby(file, bare2) {
+  const out = [], lines2 = bare2.split("\n"), starts = [0];
   for (const l of lines2) starts.push(starts[starts.length - 1] + l.length + 1);
   const outer = [];
   for (let i = 0; i < lines2.length; i++) {
     while (outer.length && i > outer[outer.length - 1].end) outer.pop();
     const m = /^\s*(class|module)\s+([A-Z][\w:]*)(?:\s*<\s*([A-Z][\w:]*))?/.exec(lines2[i]);
     if (!m || /;\s*end\b/.test(lines2[i])) continue;
-    const end = rubyEnd(lines2, i), name = m[2].split("::").pop();
-    outer.push({ name, end });
-    const cls = { name, kind: "class", file, bare, head: "", parents: m[3] ? [m[3].split("::").pop()] : [], at: starts[i], open: starts[i] + lines2[i].length, close: starts[end], fields: /* @__PURE__ */ new Map(), methods: [] };
+    const end = rubyEnd(lines2, i), name2 = m[2].split("::").pop();
+    outer.push({ name: name2, end });
+    const cls = { name: name2, kind: "class", file, bare: bare2, head: "", parents: m[3] ? [m[3].split("::").pop()] : [], at: starts[i], open: starts[i] + lines2[i].length, close: starts[end], fields: /* @__PURE__ */ new Map(), methods: [] };
     let isPublic = true;
     const depth = lines2[i].search(/\S/);
     for (let k = i + 1; k < end; k++) {
@@ -5110,14 +5110,14 @@ var Program = class {
       }
     }
     if (lang === "cs") {
-      for (const [name, parts] of this.byName) if (parts.length > 1 && parts.every((p) => /\bpartial\b/.test(p.head))) {
+      for (const [name2, parts] of this.byName) if (parts.length > 1 && parts.every((p) => /\bpartial\b/.test(p.head))) {
         const [first, ...rest] = parts;
         for (const r of rest) {
           for (const [k, v] of r.fields) first.fields.set(k, v);
           first.parents.push(...r.parents);
         }
         for (const r of rest) r.fields = first.fields;
-        this.byName.set(name, [first]);
+        this.byName.set(name2, [first]);
       }
     }
   }
@@ -5129,13 +5129,13 @@ var Program = class {
   calls = /* @__PURE__ */ new Map();
   paths = null;
   /** The class of that name, if there is exactly one. */
-  cls(name) {
-    const c2 = this.byName.get(simpleType(name));
+  cls(name2) {
+    const c2 = this.byName.get(simpleType(name2));
     return c2?.length === 1 ? c2[0] : null;
   }
   /** Where calls on this type end up: the class itself, or the only implementation of an interface. */
-  concrete(name) {
-    const c2 = this.cls(name);
+  concrete(name2) {
+    const c2 = this.cls(name2);
     if (!c2 || c2.kind !== "interface" && !/\babstract\b/.test(c2.head)) return c2;
     const kids = this.children.get(c2.name) ?? [];
     return kids.length === 1 ? kids[0] : kids.length ? null : c2;
@@ -5143,16 +5143,16 @@ var Program = class {
   inherits(c2, test, depth = 0) {
     return !!c2 && depth < 6 && c2.parents.some((p) => test(simpleType(p), p) || this.inherits(this.cls(p), test, depth + 1));
   }
-  method(c2, name, args, depth = 0) {
+  method(c2, name2, args, depth = 0) {
     if (!c2 || depth > 5) return null;
-    const same = c2.methods.filter((m) => m.name === name && m.open >= 0), fit = same.filter((m) => m.params.length === args);
+    const same = c2.methods.filter((m) => m.name === name2 && m.open >= 0), fit = same.filter((m) => m.params.length === args);
     if (same.length === 1) return same[0];
     if (fit.length === 1) return fit[0];
     if (same.length) return null;
     for (const p of c2.parents) {
       const pc = this.cls(p);
       if (pc && pc.kind !== "interface") {
-        const m = this.method(pc, name, args, depth + 1);
+        const m = this.method(pc, name2, args, depth + 1);
         if (m) return m;
       }
     }
@@ -5175,18 +5175,18 @@ var Program = class {
     return l;
   }
   /** The declared type of a name inside a method: a local, a parameter, or a field of the class. */
-  typeOf(m, name, before = m.close) {
+  typeOf(m, name2, before = m.close) {
     let local = null;
-    for (const l of this.localsOf(m)) if (l.name === name && l.at < before) local = l.type;
+    for (const l of this.localsOf(m)) if (l.name === name2 && l.at < before) local = l.type;
     if (local) return local;
-    return m.params.find((p) => p.name === name)?.type || this.field(m.cls, name)?.type || null;
+    return m.params.find((p) => p.name === name2)?.type || this.field(m.cls, name2)?.type || null;
   }
-  field(c2, name, depth = 0) {
+  field(c2, name2, depth = 0) {
     if (!c2 || depth > 5) return null;
-    const f = c2.fields.get(name.replace("$", ""));
+    const f = c2.fields.get(name2.replace("$", ""));
     if (f) return f;
     for (const p of c2.parents) {
-      const x = this.field(this.cls(p), name, depth + 1);
+      const x = this.field(this.cls(p), name2, depth + 1);
       if (x) return x;
     }
     return null;
@@ -5198,34 +5198,34 @@ var Program = class {
     const out = [];
     this.calls.set(m, out);
     if (m.open < 0) return out;
-    const bare = m.cls.bare, body = bare.slice(m.open, m.close);
+    const bare2 = m.cls.bare, body = bare2.slice(m.open, m.close);
     const re = this.lang === "rb" ? /(?:((?:@?[\w:]+(?:\([^()]*\))?\.)*@?[\w:]+(?:\([^()]*\))?)&?\.)?([a-z_]\w*[?!]?)(\s*\(|(?=\s+[:@\w"'[])|(?=\s*(?:$|[.)\],}]|do\b|&&|\|\|)))/gm : this.lang === "php" ? /(?:(\$this->\w+|\$\w+|\$this|[A-Z][\w\\]*|static|self|parent)(?:\?->|->|::))?(\w+)\s*\(/g : /(?:((?:this\.)?[\w$]+)\s*(?:\?\.|\.)\s*)?([\w$]+)\s*(?:<[\w\s,.?<>[\]]*>)?\s*\(/g;
     for (const c2 of body.matchAll(re)) {
-      const name = c2[2];
-      if (NOT_METHODS.has(name)) continue;
-      const nameAt = m.open + c2.index + c2[0].lastIndexOf(name);
-      const paren = bare[m.open + c2.index + c2[0].length - 1] === "(" ? m.open + c2.index + c2[0].length - 1 : -1, close = paren >= 0 ? matchBracket(bare, paren) : nameAt + name.length;
+      const name2 = c2[2];
+      if (NOT_METHODS.has(name2)) continue;
+      const nameAt = m.open + c2.index + c2[0].lastIndexOf(name2);
+      const paren = bare2[m.open + c2.index + c2[0].length - 1] === "(" ? m.open + c2.index + c2[0].length - 1 : -1, close = paren >= 0 ? matchBracket(bare2, paren) : nameAt + name2.length;
       if (paren >= 0 && close < 0) continue;
-      const receiver = c2[1] ?? "", prev = bare.slice(Math.max(m.open, m.open + c2.index - 12), m.open + c2.index);
+      const receiver = c2[1] ?? "", prev = bare2.slice(Math.max(m.open, m.open + c2.index - 12), m.open + c2.index);
       if (!receiver && /(?:->|::|\.|\bnew\s+|\bfunction\s+|\bdef\s+)\s*$/.test(prev)) {
-        out.push({ name, at: nameAt, open: paren, close, receiver: "?", target: null });
+        out.push({ name: name2, at: nameAt, open: paren, close, receiver: "?", target: null });
         continue;
       }
-      const args = paren >= 0 ? splitArgs(bare.slice(paren + 1, close)).length : 0;
-      out.push({ name, at: nameAt, open: paren, close, receiver, target: this.resolve(m, receiver, name, args, nameAt) });
+      const args = paren >= 0 ? splitArgs(bare2.slice(paren + 1, close)).length : 0;
+      out.push({ name: name2, at: nameAt, open: paren, close, receiver, target: this.resolve(m, receiver, name2, args, nameAt) });
     }
     return out;
   }
-  resolve(m, receiver, name, args, at) {
-    if (!receiver || receiver === "this" || receiver === "$this" || receiver === "self" || receiver === "static") return this.method(m.cls, name, args);
+  resolve(m, receiver, name2, args, at) {
+    if (!receiver || receiver === "this" || receiver === "$this" || receiver === "self" || receiver === "static") return this.method(m.cls, name2, args);
     if (this.lang === "rb") {
       const made = /^([A-Z][\w:]*)\.new(?:\(.*\))?$/.exec(receiver) ?? /^([A-Z][\w:]*)$/.exec(receiver);
-      const t = made && this.cls(made[1].split("::").pop()), found = t && this.method(t, name, args);
+      const t = made && this.cls(made[1].split("::").pop()), found = t && this.method(t, name2, args);
       return found && found.isStatic === !receiver.includes(".new") ? found : null;
     }
     const field = /^(?:this\.|\$this->)([\w$]+)$/.exec(receiver);
     const type = field ? this.field(m.cls, field[1])?.type : this.typeOf(m, receiver, at) ?? (/^[A-Z]/.test(receiver) ? receiver : null);
-    return type ? this.method(this.concrete(type), name, args) : null;
+    return type ? this.method(this.concrete(type), name2, args) : null;
   }
   sides = /* @__PURE__ */ new Map();
   /**
@@ -5237,16 +5237,16 @@ var Program = class {
     if (!list) {
       this.sides.set(m, list = []);
       if (m.open >= 0) {
-        const bare = m.cls.bare, body = bare.slice(m.open, m.close);
+        const bare2 = m.cls.bare, body = bare2.slice(m.open, m.close);
         const add = (re, kind) => {
           for (const c2 of body.matchAll(re)) {
-            const open = m.open + c2.index + c2[0].length - 1, close = matchBracket(bare, open);
+            const open = m.open + c2.index + c2[0].length - 1, close = matchBracket(bare2, open);
             if (close > 0) list.push({ from: open, to: close, kind });
           }
         };
         if (this.lang === "rb") {
           for (const c2 of body.matchAll(/^([ \t]*).*\bcache\.fetch\b.*\bdo\b.*$/gm)) {
-            const from = m.open + c2.index, end = new RegExp(`^${c2[1]}end\\b`, "m").exec(bare.slice(from, m.close));
+            const from = m.open + c2.index, end = new RegExp(`^${c2[1]}end\\b`, "m").exec(bare2.slice(from, m.close));
             list.push({ from, to: end ? from + end.index : m.close, kind: "cached" });
           }
           add(/\bcache\.fetch[^\n{]*\{/g, "cached");
@@ -5426,8 +5426,8 @@ function lineAt(code2, offset) {
 function snippet(file, line, before = 0, after = 0) {
   const out = [];
   for (let l = Math.max(1, line - before); l <= Math.min(file.lines.length, line + after); l++) {
-    const text2 = file.lines[l - 1].replace(/\t/g, "  ");
-    out.push(`${String(l).padStart(5)} \u2502 ${text2.length > 140 ? text2.slice(0, 139) + "\u2026" : text2}`);
+    const text3 = file.lines[l - 1].replace(/\t/g, "  ");
+    out.push(`${String(l).padStart(5)} \u2502 ${text3.length > 140 ? text3.slice(0, 139) + "\u2026" : text3}`);
   }
   return out;
 }
@@ -5476,15 +5476,15 @@ function enclosingFunction(file, offset) {
   let best = null;
   for (const re of patterns) {
     for (const m of before.matchAll(re)) {
-      const name = m[1];
-      if (["if", "for", "while", "switch", "catch", "return"].includes(name)) continue;
-      if (!best || (m.index ?? 0) > best.at) best = { name, at: m.index ?? 0 };
+      const name2 = m[1];
+      if (["if", "for", "while", "switch", "catch", "return"].includes(name2)) continue;
+      if (!best || (m.index ?? 0) > best.at) best = { name: name2, at: m.index ?? 0 };
     }
   }
   return best?.name ?? null;
 }
-function looksLowCardinality(name) {
-  return /^(status|state|type|kind|role|level|tier|plan|priority|visibility|mode|source|channel|category|scope|provider|environment|env|direction|action|outcome|result|severity|currency|locale|language|country|gender|enabled|active|archived|deleted|disabled|verified|published|hidden|locked|pinned|draft|removed|banned|blocked)$/i.test(name) || /^(is|has|can|should|was)(_|[A-Z])/.test(name) || /_(status|state|type|kind|flag)$/i.test(name) || /(Status|State|Type|Kind)$/.test(name);
+function looksLowCardinality(name2) {
+  return /^(status|state|type|kind|role|level|tier|plan|priority|visibility|mode|source|channel|category|scope|provider|environment|env|direction|action|outcome|result|severity|currency|locale|language|country|gender|enabled|active|archived|deleted|disabled|verified|published|hidden|locked|pinned|draft|removed|banned|blocked)$/i.test(name2) || /^(is|has|can|should|was)(_|[A-Z])/.test(name2) || /_(status|state|type|kind|flag)$/i.test(name2) || /(Status|State|Type|Kind)$/.test(name2);
 }
 
 // src/truth/capacity.ts
@@ -5663,7 +5663,7 @@ function entries(p) {
   }
   return out;
 }
-var column = (name, x = {}) => ({ name, indexed: false, foreignKey: false, relation: false, ...x });
+var column = (name2, x = {}) => ({ name: name2, indexed: false, foreignKey: false, relation: false, ...x });
 function dialectOf(files) {
   const seen2 = /* @__PURE__ */ new Set();
   for (const f of files) if (/(^|\/)(application[^/]*\.(ya?ml|properties)|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|\.env\.(example|sample)|database\.yml)$/.test(f.path)) {
@@ -5674,9 +5674,9 @@ function dialectOf(files) {
 }
 function jpa(p) {
   const out = /* @__PURE__ */ new Map(), dialect = dialectOf(p.files), extra = /* @__PURE__ */ new Map(), known = /* @__PURE__ */ new Set(), sql = sqlTables(p.files);
-  for (const [name, indexes] of sql) {
-    known.add(name);
-    if (indexes.length) extra.set(name, indexes);
+  for (const [name2, indexes] of sql) {
+    known.add(name2);
+    if (indexes.length) extra.set(name2, indexes);
   }
   const generated = p.files.some((f) => /(^|\/)application[^/]*\.(?:ya?ml|properties)$/.test(f.path) && /ddl-auto\s*[:=]\s*["']?(?:\$\{[^:}]*:)?(?:update|create)/.test(f.content));
   for (const f of p.files) if (/\.xml$/.test(f.path)) {
@@ -5695,13 +5695,13 @@ function jpa(p) {
     const columns2 = /* @__PURE__ */ new Map(), relations = /* @__PURE__ */ new Map(), dbCols = /* @__PURE__ */ new Map();
     const read2 = (k, depth) => {
       if (!k || depth > 5) return;
-      for (const [name, f] of k.fields) {
+      for (const [name2, f] of k.fields) {
         if (/\bstatic\b|@Transient\b|\btransient\b/.test(f.head)) continue;
         const rel = /@(ManyToOne|OneToOne|OneToMany|ManyToMany)\b(?:\s*\(([^)]*)\))?/.exec(f.head), col = /@(?:Column|JoinColumn)\s*\(([^)]*)\)/.exec(f.head)?.[1] ?? "";
-        const db = (quoted(/\bname\s*=\s*("[^"]*")/.exec(col)?.[1] ?? "")[0]?.replace(/[`"[\]]/g, "") ?? snake(name) + (rel && !/Many$/.test(rel[1]) ? "_id" : "")).toLowerCase();
-        if (rel) relations.set(name, { name, to: elementType(f.type) ?? simpleType(f.type), lazy: /Many$/.test(rel[1]) ? !/EAGER/.test(rel[2] ?? "") : /LAZY/.test(rel[2] ?? ""), many: /Many$/.test(rel[1]), line: lineAt(k.file.code, f.at) });
-        columns2.set(name, column(name, { indexed: !seen2 || /@(?:Id|EmbeddedId|NaturalId)\b/.test(f.head) || /\bunique\s*=\s*true/.test(col) || rel?.[1] === "OneToOne", foreignKey: !!rel, relation: !!rel && /Many$/.test(rel[1]), lowCardinality: /^(?:boolean|Boolean)$/.test(f.type) || p.cls(f.type)?.kind === "other" }));
-        dbCols.set(db, name);
+        const db = (quoted(/\bname\s*=\s*("[^"]*")/.exec(col)?.[1] ?? "")[0]?.replace(/[`"[\]]/g, "") ?? snake(name2) + (rel && !/Many$/.test(rel[1]) ? "_id" : "")).toLowerCase();
+        if (rel) relations.set(name2, { name: name2, to: elementType(f.type) ?? simpleType(f.type), lazy: /Many$/.test(rel[1]) ? !/EAGER/.test(rel[2] ?? "") : /LAZY/.test(rel[2] ?? ""), many: /Many$/.test(rel[1]), line: lineAt(k.file.code, f.at) });
+        columns2.set(name2, column(name2, { indexed: !seen2 || /@(?:Id|EmbeddedId|NaturalId)\b/.test(f.head) || /\bunique\s*=\s*true/.test(col) || rel?.[1] === "OneToOne", foreignKey: !!rel, relation: !!rel && /Many$/.test(rel[1]), lowCardinality: /^(?:boolean|Boolean)$/.test(f.type) || p.cls(f.type)?.kind === "other" }));
+        dbCols.set(db, name2);
       }
       for (const par of k.parents) read2(p.cls(par), depth + 1);
     };
@@ -5734,8 +5734,8 @@ function laravelTables(p) {
       }
       const t = out.get(m[2]) ?? { columns: /* @__PURE__ */ new Map(), indexes: [], file: f.path, line: lineAt(f.code, m.index) };
       out.set(m[2], t);
-      const add = (cols, name) => {
-        if (cols.length) t.indexes.push({ name: name ?? `${m[2]}_${cols.join("_")}_index`, cols });
+      const add = (cols, name2) => {
+        if (cols.length) t.indexes.push({ name: name2 ?? `${m[2]}_${cols.join("_")}_index`, cols });
       };
       for (const s of body.matchAll(/\$\w+->(\w+)\(([^;]*?)\)((?:\s*->\w+\((?:[^()]|\([^()]*\))*\))*)\s*;/g)) {
         const [, kind, args, chain] = s, names2 = quoted(args), first = names2[0];
@@ -5813,15 +5813,15 @@ function laravel(p) {
   const tables = laravelTables(p), out = /* @__PURE__ */ new Map(), dialect = dialectOf(p.files);
   for (const c2 of p.classes) {
     if (c2.kind !== "class" || !p.inherits(c2, (n) => /^(?:Model|Authenticatable|Pivot|User)$/.test(n))) continue;
-    const text2 = c2.file.code.slice(c2.open, c2.close), dbName = /\$table\s*=\s*['"]([\w.]+)['"]/.exec(text2)?.[1] ?? snake(c2.name).replace(/[a-z\d]+$/, plural), t = tables.get(dbName);
-    const relations = /* @__PURE__ */ new Map(), always = new Set(quoted(/\$with\s*=\s*\[([^\]]*)\]/.exec(text2)?.[1] ?? ""));
+    const text3 = c2.file.code.slice(c2.open, c2.close), dbName = /\$table\s*=\s*['"]([\w.]+)['"]/.exec(text3)?.[1] ?? snake(c2.name).replace(/[a-z\d]+$/, plural), t = tables.get(dbName);
+    const relations = /* @__PURE__ */ new Map(), always = new Set(quoted(/\$with\s*=\s*\[([^\]]*)\]/.exec(text3)?.[1] ?? ""));
     for (const m of c2.methods) {
       const r = m.open >= 0 && /return\s+\$this\s*->\s*(belongsTo|hasOne|hasMany|belongsToMany|morphTo|morphOne|morphMany|hasManyThrough|hasOneThrough|morphToMany)\s*\(\s*(?:([\w\\]+)::class)?/.exec(c2.file.code.slice(m.open, m.close));
       if (r) relations.set(m.name, { name: m.name, to: simpleType(r[2] ?? ""), lazy: !always.has(m.name), many: /Many/.test(r[1]), line: lineAt(c2.file.code, m.at) });
     }
     if (!t) continue;
     const indexes = t.indexes.map((i) => i.cols);
-    if (/\buse\s+[^;(]*\bSoftDeletes\b/.test(text2)) indexes.push(...indexes.filter((i) => i[0] === "deleted_at" && i.length > 1).map((i) => i.slice(1)));
+    if (/\buse\s+[^;(]*\bSoftDeletes\b/.test(text3)) indexes.push(...indexes.filter((i) => i[0] === "deleted_at" && i.length > 1).map((i) => i.slice(1)));
     out.set(c2.name, { cls: c2, relations, table: { orm: "laravel", name: c2.name, dbName, file: t.file, line: t.line, columns: t.columns, indexes, dialect } });
   }
   return out;
@@ -5834,18 +5834,18 @@ function efcore(p) {
   }
   const snaps = /* @__PURE__ */ new Map();
   for (const f of p.files) if (f.lang === "cs" && /ModelSnapshot\.cs$/.test(f.path)) for (const m of f.code.matchAll(/modelBuilder\.Entity\(\s*"([\w.+]+)"\s*,/g)) {
-    const open = f.code.indexOf("(", m.index), close = matchBracket(f.bare, open), body = f.code.slice(open, close), name = simpleType(m[1].replace(/\+/g, "."));
+    const open = f.code.indexOf("(", m.index), close = matchBracket(f.bare, open), body = f.code.slice(open, close), name2 = simpleType(m[1].replace(/\+/g, "."));
     const columns2 = /* @__PURE__ */ new Map();
     for (const c2 of body.matchAll(/\.Property<([\w.?<>[\]]+)>\("(\w+)"\)/g)) columns2.set(c2[2], column(c2[2], { lowCardinality: /^bool\??$/.test(c2[1]) }));
     const indexes = [...body.matchAll(/\.(?:HasIndex|HasKey|HasAlternateKey)\(([^)]*)\)/g)].map((x) => quoted(x[1])).filter((x) => x.length);
-    const old = snaps.get(name), now = { columns: columns2, indexes, file: f.path, line: lineAt(f.code, m.index), dbName: /\.ToTable\("(\w+)"/.exec(body)?.[1] ?? name };
+    const old = snaps.get(name2), now = { columns: columns2, indexes, file: f.path, line: lineAt(f.code, m.index), dbName: /\.ToTable\("(\w+)"/.exec(body)?.[1] ?? name2 };
     if (!columns2.size) continue;
-    snaps.set(name, old === void 0 || old && old.columns.size === columns2.size ? { ...now, indexes: old ? [...old.indexes, ...indexes] : indexes } : null);
+    snaps.set(name2, old === void 0 || old && old.columns.size === columns2.size ? { ...now, indexes: old ? [...old.indexes, ...indexes] : indexes } : null);
   }
-  for (const name of sets) {
-    const c2 = p.cls(name), s = snaps.get(name);
+  for (const name2 of sets) {
+    const c2 = p.cls(name2), s = snaps.get(name2);
     if (!c2 || !s) continue;
-    out.set(name, { cls: c2, relations: /* @__PURE__ */ new Map(), table: { orm: "efcore", name, dbName: s.dbName, file: s.file, line: s.line, columns: s.columns, indexes: s.indexes, dialect: "unknown" } });
+    out.set(name2, { cls: c2, relations: /* @__PURE__ */ new Map(), table: { orm: "efcore", name: name2, dbName: s.dbName, file: s.file, line: s.line, columns: s.columns, indexes: s.indexes, dialect: "unknown" } });
   }
   return out;
 }
@@ -5881,11 +5881,11 @@ function rails(p) {
   if (!tables.size) return out;
   for (const c2 of p.classes) {
     if (!/(^|\/)models\//.test(c2.file.path) || !p.inherits(c2, (n) => n === "ApplicationRecord" || n === "Base")) continue;
-    const text2 = c2.file.code.slice(c2.open, c2.close), parent = c2.parents.map((x) => p.cls(x)).find((x) => x && !/^(?:ApplicationRecord|Base)$/.test(x.name));
-    const dbName = /self\.table_name\s*=\s*["'](\w+)["']/.exec(text2)?.[1] ?? snake((parent && /models\//.test(parent.file.path) ? parent : c2).name).replace(/[a-z\d]+$/, plural), t = tables.get(dbName);
+    const text3 = c2.file.code.slice(c2.open, c2.close), parent = c2.parents.map((x) => p.cls(x)).find((x) => x && !/^(?:ApplicationRecord|Base)$/.test(x.name));
+    const dbName = /self\.table_name\s*=\s*["'](\w+)["']/.exec(text3)?.[1] ?? snake((parent && /models\//.test(parent.file.path) ? parent : c2).name).replace(/[a-z\d]+$/, plural), t = tables.get(dbName);
     if (!t) continue;
     const relations = /* @__PURE__ */ new Map();
-    for (const r of text2.matchAll(/^\s*(belongs_to|has_one|has_many|has_and_belongs_to_many)\s+:(\w+)([^\n]*)/gm)) relations.set(r[2], { name: r[2], to: /class_name:\s*["'](?:\w+::)*(\w+)["']/.exec(r[3])?.[1] ?? "", lazy: true, many: /many/.test(r[1]), line: lineAt(c2.file.code, c2.open + r.index) });
+    for (const r of text3.matchAll(/^\s*(belongs_to|has_one|has_many|has_and_belongs_to_many)\s+:(\w+)([^\n]*)/gm)) relations.set(r[2], { name: r[2], to: /class_name:\s*["'](?:\w+::)*(\w+)["']/.exec(r[3])?.[1] ?? "", lazy: true, many: /many/.test(r[1]), line: lineAt(c2.file.code, c2.open + r.index) });
     out.set(c2.name, { cls: c2, relations, table: { ...t, name: c2.name } });
   }
   return out;
@@ -5919,7 +5919,7 @@ function dbCall(w, m, c2) {
   return d;
 }
 function findDbCall(w, m, c2) {
-  const p = w.program, bare = m.cls.bare, code2 = m.cls.file.code;
+  const p = w.program, bare2 = m.cls.bare, code2 = m.cls.file.code;
   if (w.lang === "java") {
     if (!c2.receiver || c2.receiver === "?" || c2.open < 0) return null;
     const type = p.field(m.cls, c2.receiver.replace("this.", ""))?.type ?? p.typeOf(m, c2.receiver, c2.at);
@@ -5927,14 +5927,14 @@ function findDbCall(w, m, c2) {
     const t = simpleType(type), cls = p.cls(t);
     if (isRepository(p, cls) && /^(?:find|get|read|query|count|exists|delete|remove|save|stream|search|update|insert|load|list|fetch)/.test(c2.name) && !/^(?:saveAll|findAllById|deleteAll\w*|getOne|getReferenceById|flush)$/.test(c2.name)) return { what: `${c2.receiver}.${c2.name}()`, model: w.models.get(repositoryEntity(p, cls) ?? "") ?? null, from: c2.open, to: c2.close };
     if (t === "EntityManager" && /^(?:find|createQuery|createNativeQuery|createNamedQuery|merge)$/.test(c2.name)) {
-      const end = bare.indexOf(";", c2.close);
+      const end = bare2.indexOf(";", c2.close);
       return { what: `${c2.receiver}.${c2.name}()`, model: null, from: c2.open, to: end < 0 ? c2.close : end };
     }
     if (/^(?:NamedParameter)?Jdbc(?:Template|Client|Operations)$/.test(t) && /^(?:query|queryForObject|queryForList|queryForMap|update|execute)$/.test(c2.name)) return { what: `${c2.receiver}.${c2.name}()`, model: null, from: c2.open, to: c2.close };
     return null;
   }
   if (!(w.lang === "php" ? ELOQUENT_END : w.lang === "cs" ? EF_END : AR_END).test(c2.name)) return null;
-  const before = bare.slice(Math.max(m.open, c2.at - 4e3), c2.at), base = c2.at - before.length;
+  const before = bare2.slice(Math.max(m.open, c2.at - 4e3), c2.at), base = c2.at - before.length;
   if (w.lang === "php") {
     const start = Math.max(before.lastIndexOf(";"), before.lastIndexOf("{"), before.lastIndexOf("}")) + 1, chain = before.slice(start);
     const s2 = /(?:^|[^\w\\>])\\?((?:\w+\\)*[A-Z]\w*)::(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain);
@@ -5958,7 +5958,7 @@ function findDbCall(w, m, c2) {
   const line = before.lastIndexOf("\n") + 1, s = /(?:^|[^\w:.@])((?:[A-Z]\w*::)*[A-Z]\w*)\.([\w?!.()\s:,"'[\]=>@&-]*)$/.exec(before.slice(line) + (c2.receiver ? "" : ""));
   const root = s?.[1] ?? /^((?:[A-Z]\w*::)*[A-Z]\w*)\b/.exec(c2.receiver)?.[1], model = root ? w.models.get(root.split("::").pop()) : void 0;
   if (!model) return null;
-  const eol = bare.indexOf("\n", c2.at);
+  const eol = bare2.indexOf("\n", c2.at);
   return { what: `${root.split("::").pop()}.${c2.name}`, model, from: base + line, to: c2.open >= 0 ? c2.close : eol < 0 ? c2.close : eol };
 }
 var depthOf = (s) => {
@@ -6005,14 +6005,14 @@ function frameworksOf(files) {
     ["chi", "go", /"github\.com\/go-chi\/chi/],
     ["GORM", "go", /"gorm\.io\/gorm"/]
   ];
-  for (const f of files) for (const [name, lang, sign] of signs) if (f.lang === lang && !found.has(name) && sign.test(f.code)) found.add(name);
+  for (const f of files) for (const [name2, lang, sign] of signs) if (f.lang === lang && !found.has(name2) && sign.test(f.code)) found.add(name2);
   return signs.map((s) => s[0]).filter((n) => found.has(n));
 }
 
 // src/truth/coverage.ts
 var SQL = /["'`]\s*(?:SELECT\s[\s\S]{1,600}?\sFROM\s|INSERT\s+(?:IGNORE\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+[\w."`$\\{}]+\s+SET\s|DELETE\s+FROM\s)/g;
 var UNREAD = [
-  ...[["Sequelize", "sequelize"], ["Knex", "knex"], ["Mongoose", "mongoose"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"]].map(([name, module]) => [name, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
+  ...[["Sequelize", "sequelize"], ["Knex", "knex"], ["Mongoose", "mongoose"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"]].map(([name2, module]) => [name2, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
   ["ent", "go", /"entgo\.io\/ent"/],
   ["Bun", "go", /"github\.com\/uptrace\/bun"/],
   ["MyBatis", "java", /import\s+(?:org\.apache\.ibatis|com\.baomidou\.mybatisplus)\./],
@@ -6036,15 +6036,15 @@ function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map
   const unread2 = /* @__PURE__ */ new Set();
   for (const f of files) {
     if (isNonServingPath(f.path)) continue;
-    for (const [name, lang, pattern] of UNREAD) if (f.lang === lang && !unread2.has(name) && pattern.test(f.code)) unread2.add(name);
+    for (const [name2, lang, pattern] of UNREAD) if (f.lang === lang && !unread2.has(name2) && pattern.test(f.code)) unread2.add(name2);
     for (const m of f.code.matchAll(SQL)) {
       sqlStatements++;
       sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
     }
   }
   const frameworks = frameworksOf(files);
-  for (const [name, schema] of [["GORM", "GORM"], ["TypeORM", "TypeORM"], ["JPA", "JPA"], ["Entity Framework", "EFCore"], ["Laravel", "Laravel"], ["Rails", "Rails"]]) if (frameworks.includes(name) && !schemas.includes(schema)) unread2.add(name === "Laravel" ? "Eloquent" : name === "Rails" ? "ActiveRecord" : name);
-  const unreadLanguages = [...unreadFiles].map(([name, n]) => ({ name, files: n })).sort((a, b) => b.files - a.files), readable = files.filter((f) => f.lang !== "other" && f.lang !== "prisma").length;
+  for (const [name2, schema] of [["GORM", "GORM"], ["TypeORM", "TypeORM"], ["JPA", "JPA"], ["Entity Framework", "EFCore"], ["Laravel", "Laravel"], ["Rails", "Rails"]]) if (frameworks.includes(name2) && !schemas.includes(schema)) unread2.add(name2 === "Laravel" ? "Eloquent" : name2 === "Rails" ? "ActiveRecord" : name2);
+  const unreadLanguages = [...unreadFiles].map(([name2, n]) => ({ name: name2, files: n })).sort((a, b) => b.files - a.files), readable = files.filter((f) => f.lang !== "other" && f.lang !== "prisma").length;
   return {
     frameworks,
     unreadLanguages,
@@ -6078,22 +6078,22 @@ function plainColumns(list) {
   }
   return out;
 }
-function sqlEvents(text2, withDrops) {
+function sqlEvents(text3, withDrops) {
   const events = [];
   const listAt = (open) => {
-    const close = matchBracket(text2, open);
-    return close < 0 ? "" : text2.slice(open + 1, close);
+    const close = matchBracket(text3, open);
+    return close < 0 ? "" : text3.slice(open + 1, close);
   };
-  for (const m of text2.matchAll(CREATE)) {
+  for (const m of text3.matchAll(CREATE)) {
     if (m[3] && !/^(btree|hash)$/i.test(m[3])) continue;
     const columns2 = plainColumns(listAt(m.index + m[0].length - 1));
     if (columns2.length) events.push({ at: m.index, add: { name: m[1], table: m[2], columns: columns2 } });
   }
-  for (const m of text2.matchAll(CONSTRAINT)) {
+  for (const m of text3.matchAll(CONSTRAINT)) {
     const columns2 = plainColumns(listAt(m.index + m[0].length - 1));
     if (columns2.length) events.push({ at: m.index, add: { name: m[2], table: m[1], columns: columns2 } });
   }
-  if (withDrops) for (const m of text2.matchAll(DROP)) events.push({ at: m.index, drop: m[1] });
+  if (withDrops) for (const m of text3.matchAll(DROP)) events.push({ at: m.index, drop: m[1] });
   return events;
 }
 function alembicEvents(code2) {
@@ -6129,8 +6129,8 @@ function alembicEvents(code2) {
     }
   }
   for (const m of code2.matchAll(/\b(?:op|batch_op)\.(?:drop_index|drop_constraint)\s*\(/g)) {
-    const name = strings(args(m.index) ?? "")[0];
-    if (name) events.push({ at: m.index, drop: name });
+    const name2 = strings(args(m.index) ?? "")[0];
+    if (name2) events.push({ at: m.index, drop: name2 });
   }
   return events;
 }
@@ -6240,9 +6240,9 @@ function pyClasses(file) {
     while (pos < code2.length) {
       const nl = code2.indexOf("\n", pos);
       const lineEnd = nl < 0 ? code2.length : nl;
-      const text2 = code2.slice(pos, lineEnd);
-      if (text2.trim()) {
-        const ind = text2.length - text2.trimStart().length;
+      const text3 = code2.slice(pos, lineEnd);
+      if (text3.trim()) {
+        const ind = text3.length - text3.trimStart().length;
         if (ind <= indent) break;
         if (bodyIndent < 0) bodyIndent = ind;
       }
@@ -6250,7 +6250,7 @@ function pyClasses(file) {
       pos = lineEnd + 1;
     }
     if (bodyIndent < 0) continue;
-    const statements = [];
+    const statements2 = [];
     let meta = "";
     const body = code2.slice(bodyStart, bodyEnd);
     for (const s of body.matchAll(new RegExp(`^[ \\t]{${bodyIndent}}(\\w+)\\s*(?::([^=\\n]+))?=\\s*`, "gm"))) {
@@ -6262,7 +6262,7 @@ function pyClasses(file) {
         const close = matchBracket(code2, rhsStart + callOpen);
         if (close > 0) rhsEnd = Math.max(rhsEnd, close + 1);
       }
-      statements.push({ name: s[1], annotation: (s[2] ?? "").trim(), rhs: code2.slice(rhsStart, rhsEnd), offset: bodyStart + s.index });
+      statements2.push({ name: s[1], annotation: (s[2] ?? "").trim(), rhs: code2.slice(rhsStart, rhsEnd), offset: bodyStart + s.index });
     }
     const metaMatch = body.match(new RegExp(`^[ \\t]{${bodyIndent}}class\\s+Meta\\b[^:]*:`, "m"));
     if (metaMatch) {
@@ -6270,7 +6270,7 @@ function pyClasses(file) {
       const nextSibling = body.slice(metaMatch.index + metaMatch[0].length).search(new RegExp(`\\n[ \\t]{${bodyIndent}}\\S`));
       meta = code2.slice(mStart, nextSibling < 0 ? bodyEnd : mStart + metaMatch[0].length + nextSibling);
     }
-    out.push({ name: m[2], bases, file, line: lineAt(code2, m.index), bodyStart, bodyEnd, statements, meta });
+    out.push({ name: m[2], bases, file, line: lineAt(code2, m.index), bodyStart, bodyEnd, statements: statements2, meta });
   }
   return out;
 }
@@ -6284,7 +6284,7 @@ function parseDjango(files) {
     return c2.bases.split(",").map((b) => b.trim().split(".").pop()).some((b) => byName.get(b)?.length === 1 && isModel(byName.get(b)[0], depth + 1));
   };
   const tables = /* @__PURE__ */ new Map();
-  for (const [name, list] of byName) {
+  for (const [name2, list] of byName) {
     if (list.length !== 1) continue;
     const cls = list[0];
     if (!isModel(cls)) continue;
@@ -6344,8 +6344,8 @@ function parseDjango(files) {
     if (unknownParent) {
       aliases.set("__unknown_parent__", "1");
     }
-    const dbTable = cls.meta.match(/db_table\s*=\s*['"]([^'"]+)['"]/)?.[1] ?? name.toLowerCase();
-    tables.set(name, { orm: "django", name, dbName: dbTable, file: cls.file.path, line: cls.line, columns: columns2, indexes, dialect: "unknown", aliases });
+    const dbTable = cls.meta.match(/db_table\s*=\s*['"]([^'"]+)['"]/)?.[1] ?? name2.toLowerCase();
+    tables.set(name2, { orm: "django", name: name2, dbName: dbTable, file: cls.file.path, line: cls.line, columns: columns2, indexes, dialect: "unknown", aliases });
   }
   return tables;
 }
@@ -6416,12 +6416,12 @@ function parsePrismaSchema(files) {
       schema.relationMode = ds[1].match(/relationMode\s*=\s*"(\w+)"/)?.[1] ?? schema.relationMode;
     }
     for (const m of f.code.matchAll(/^\s*(?:model|view)\s+(\w+)\s*\{([\s\S]*?)^\s*\}/gm)) {
-      const name = m[1];
+      const name2 = m[1];
       const body = m[2];
       const model = {
-        name,
-        accessor: name.charAt(0).toLowerCase() + name.slice(1),
-        dbName: body.match(/@@map\(\s*"([^"]+)"/)?.[1] ?? name,
+        name: name2,
+        accessor: name2.charAt(0).toLowerCase() + name2.slice(1),
+        dbName: body.match(/@@map\(\s*"([^"]+)"/)?.[1] ?? name2,
         file: f.path,
         line: lineAt(f.code, m.index ?? 0),
         fields: /* @__PURE__ */ new Map(),
@@ -6679,18 +6679,18 @@ function pyDefs(file) {
   const lineStarts = [0];
   for (let i = 0; i < file.code.length; i++) if (file.code[i] === "\n") lineStarts.push(i + 1);
   for (let i = 0; i < lines2.length; i++) {
-    const text2 = lines2[i];
-    if (!text2.trim()) continue;
-    const ind = text2.length - text2.trimStart().length;
+    const text3 = lines2[i];
+    if (!text3.trim()) continue;
+    const ind = text3.length - text3.trimStart().length;
     while (classStack.length && ind <= classStack[classStack.length - 1].indent) classStack.pop();
-    const cls = text2.match(/^(\s*)class\s+(\w+)/);
+    const cls = text3.match(/^(\s*)class\s+(\w+)/);
     if (cls) {
       classStack.push({ name: cls[2], indent: cls[1].length });
       continue;
     }
-    const m = text2.match(/^(\s*)(async\s+)?def\s+(\w+)\s*\(/);
+    const m = text3.match(/^(\s*)(async\s+)?def\s+(\w+)\s*\(/);
     if (!m) continue;
-    const open = lineStarts[i] + text2.indexOf("(", m[0].length - 1);
+    const open = lineStarts[i] + text3.indexOf("(", m[0].length - 1);
     const close = matchBracket(file.code, open);
     const params = close > 0 ? file.code.slice(open + 1, close) : "";
     const headerEndLine = close > 0 ? lineAt(file.code, close) : i + 1;
@@ -6803,10 +6803,10 @@ function sequentialDbAwaitInLoop(files, schema) {
 function firstDirectDbAwait(code2, from, to, schema) {
   const body = code2.slice(from, to).split("");
   const nested = /(\bfunction\b[^{]*|=>\s*)\{/g;
-  const text2 = code2.slice(from, to);
-  for (const n of text2.matchAll(nested)) {
+  const text3 = code2.slice(from, to);
+  for (const n of text3.matchAll(nested)) {
     const open = (n.index ?? 0) + n[0].length - 1;
-    const close = matchBracket(text2, open);
+    const close = matchBracket(text3, open);
     if (close < 0) continue;
     for (let k = open; k <= close; k++) if (body[k] !== "\n") body[k] = " ";
   }
@@ -6827,9 +6827,9 @@ function isDbCall(chain, schema) {
   if (chain.length >= 2 && (last === "query" || last === "execute") && SQL_RECEIVERS.test(chain[chain.length - 2])) return true;
   return false;
 }
-function mentions(text2, name) {
-  const escaped = name.replace(/\$/g, "\\$");
-  return new RegExp(`(?<![\\w$.])${escaped}(?![\\w$])`).test(text2);
+function mentions(text3, name2) {
+  const escaped = name2.replace(/\$/g, "\\$");
+  return new RegExp(`(?<![\\w$.])${escaped}(?![\\w$])`).test(text3);
 }
 function loopVariables(header) {
   const ofIn = header.match(/^\s*(?:const|let|var)\s+([\s\S]+?)\s+(?:of|in)\s/);
@@ -6887,8 +6887,8 @@ function nodeSyncCrypto(files) {
     const code2 = file.code;
     const patterns = [];
     for (const m of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"](bcrypt|bcryptjs)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"](bcrypt|bcryptjs)['"]\s*\)/g)) {
-      const name = m[1] || m[3];
-      patterns.push({ re: new RegExp(`\\b${name}\\.(hashSync|compareSync|genSaltSync)\\s*\\(`, "g"), lib: m[2] || m[4] });
+      const name2 = m[1] || m[3];
+      patterns.push({ re: new RegExp(`\\b${name2}\\.(hashSync|compareSync|genSaltSync)\\s*\\(`, "g"), lib: m[2] || m[4] });
     }
     for (const m of code2.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"](bcrypt|bcryptjs|crypto|node:crypto)['"]\s*\)/g)) {
       const lib = m[2] || m[4];
@@ -6959,22 +6959,22 @@ function pythonBlockingInAsync(files) {
       const indent = def[1].length;
       let skipIndent = null;
       for (let j = i + 1; j < lines2.length; j++) {
-        const text2 = lines2[j];
-        if (!text2.trim()) continue;
-        const ind = text2.length - text2.trimStart().length;
+        const text3 = lines2[j];
+        if (!text3.trim()) continue;
+        const ind = text3.length - text3.trimStart().length;
         if (ind <= indent) break;
         if (skipIndent !== null) {
           if (ind > skipIndent) continue;
           skipIndent = null;
         }
-        if (/^\s*def\s+\w+/.test(text2)) {
+        if (/^\s*def\s+\w+/.test(text3)) {
           skipIndent = ind;
           continue;
         }
-        if (/^\s*async\s+def\s+/.test(text2)) break;
+        if (/^\s*async\s+def\s+/.test(text3)) break;
         for (const b of PY_BLOCKING) {
-          if (!b.re.test(text2) || reported.has(j)) continue;
-          if (/\bawait\s+asyncio\.to_thread|run_in_executor/.test(text2)) continue;
+          if (!b.re.test(text3) || reported.has(j)) continue;
+          if (/\bawait\s+asyncio\.to_thread|run_in_executor/.test(text3)) continue;
           reported.add(j);
           const line = j + 1;
           findings.push({
@@ -6990,7 +6990,7 @@ function pythonBlockingInAsync(files) {
               { file: file.path, line, lines: snippet(file, line), label: b.label }
             ],
             facts: [
-              `\`${text2.trim().slice(0, 100)}\` runs directly inside \`async def ${def[2]}\`.`,
+              `\`${text3.trim().slice(0, 100)}\` runs directly inside \`async def ${def[2]}\`.`,
               "It is a blocking call: the asyncio event loop cannot run any other task until it returns."
             ],
             assumptions: ["This coroutine runs on a shared event loop serving concurrent requests (FastAPI/Starlette/aiohttp)."],
@@ -7321,13 +7321,13 @@ function goBlockingUnderLock(files) {
       }
       for (const s of blockingSends(code2, lockEnd, regionEnd, kinds)) if (held(s.at) && (!first || s.at < first.at)) first = s;
       if (!first) continue;
-      const name = fn.signature.match(/func\s*(?:\([^)]*\)\s*)?(\w+)/)?.[1] ?? null;
+      const name2 = fn.signature.match(/func\s*(?:\([^)]*\)\s*)?(\w+)/)?.[1] ?? null;
       const list = hits.get(mu) ?? [];
       list.push({
         lockLine: lineAt(code2, m.index),
         opLine: lineAt(code2, first.at),
         label: first.label,
-        fn: name,
+        fn: name2,
         deferred,
         kind: m[2],
         onPath: goOnRequestPath(code2, funcs, m.index),
@@ -7474,15 +7474,15 @@ function goDefaultTransport(files) {
       triggers.push({ offset: m.index ?? 0, kind: "explicit", text: "Transport: http.DefaultTransport" });
     }
     for (const m of code2.matchAll(/([\w.]+)[ \t]*:?=[ \t]*http\.DefaultTransport\b(?![ \t]*\.)/g)) {
-      const name = m[1].replace(/\./g, "\\.");
-      if (new RegExp(`(?<![\\w.])${name}\\.(?:\\(\\*?http\\.Transport\\)|Clone\\()`).test(code2)) continue;
+      const name2 = m[1].replace(/\./g, "\\.");
+      if (new RegExp(`(?<![\\w.])${name2}\\.(?:\\(\\*?http\\.Transport\\)|Clone\\()`).test(code2)) continue;
       triggers.push({ offset: m.index ?? 0, kind: "explicit", text: `${m[1]} = http.DefaultTransport` });
     }
     const thrownAway = discardedResponses(code2);
     for (let i = triggers.length - 1; i >= 0; i--) {
       const t = triggers[i];
-      const name = t.kind === "client" ? code2.slice(Math.max(0, t.offset - 80), t.offset).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1] : void 0;
-      if (thrownAway.some((d) => d.at === t.offset || d.client === name) && !(name && new RegExp(`=[ \\t]*${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\(`).test(code2.replace(/_[ \t]*,[ \t]*\w+[ \t]*:?=/g, "      ")))) triggers.splice(i, 1);
+      const name2 = t.kind === "client" ? code2.slice(Math.max(0, t.offset - 80), t.offset).match(/([\w.]+)[ \t]*:?=[ \t]*$/)?.[1] : void 0;
+      if (thrownAway.some((d) => d.at === t.offset || d.client === name2) && !(name2 && new RegExp(`=[ \\t]*${name2.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\(`).test(code2.replace(/_[ \t]*,[ \t]*\w+[ \t]*:?=/g, "      ")))) triggers.splice(i, 1);
     }
     const plainHttp = /["`]http:\/\//.test(code2);
     if (!plainHttp && /["`]https:\/\//.test(code2)) {
@@ -7491,7 +7491,7 @@ function goDefaultTransport(files) {
     if (!triggers.length) continue;
     const funcs = goFunctions(code2);
     const clients = [...code2.matchAll(/([\w.]+)[ \t]*:?=[ \t]*&?http\.Client\{/g)].map((m) => ({ name: m[1], from: m.index, to: matchBracket(code2, m.index + m[0].length - 1) }));
-    const calledInHandler = (name) => [...code2.matchAll(new RegExp(`(?<![\\w.])${name.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\s*\\(`, "g"))].some((u) => goOnRequestPath(code2, funcs, u.index));
+    const calledInHandler = (name2) => [...code2.matchAll(new RegExp(`(?<![\\w.])${name2.replace(/\./g, "\\.")}\\.(?:Do|Get|Post|PostForm|Head)\\s*\\(`, "g"))].some((u) => goOnRequestPath(code2, funcs, u.index));
     for (const t of triggers) {
       const client = clients.find((c2) => t.offset >= c2.from && t.offset <= c2.to);
       t.inHandler = goOnRequestPath(code2, funcs, t.offset) || !!client && calledInHandler(client.name);
@@ -7567,9 +7567,9 @@ function nodeClientPerRequest(files) {
         const at = m.index;
         if (!inRanges(ranges, at)) continue;
         const line = lineAt(code2, at);
-        const text2 = file.lines[line - 1] ?? "";
+        const text3 = file.lines[line - 1] ?? "";
         const above = file.lines.slice(Math.max(0, line - 4), line - 1).join("\n");
-        if (/\?\?=|\|\|=|globalThis|global\.|\bcache/i.test(text2) || /if\s*\(\s*!\s*[\w.$]+\s*\)/.test(above)) continue;
+        if (/\?\?=|\|\|=|globalThis|global\.|\bcache/i.test(text3) || /if\s*\(\s*!\s*[\w.$]+\s*\)/.test(above)) continue;
         findings.push({
           ruleId: "node/client-per-request",
           severity: "high",
@@ -7580,7 +7580,7 @@ function nodeClientPerRequest(files) {
           symbol: enclosingFunction(file, at),
           evidence: [{ file: file.path, line, lines: snippet(file, line, 1, 1), label: `${kind.label} constructed inside a request handler` }],
           facts: [
-            `\`${text2.trim().slice(0, 100)}\` runs inside a request handler, so it executes once per request.`,
+            `\`${text3.trim().slice(0, 100)}\` runs inside a request handler, so it executes once per request.`,
             `Each ${kind.label} opens its own connection(s); they are not shared between requests.`
           ],
           assumptions: ["The handler is not running in a one-request-per-instance environment where the process is discarded after each request."],
@@ -7613,10 +7613,10 @@ function nodeBlockingCallInHandler(files) {
       { mod: /^(?:node:)?zlib$/, fns: ZLIB_SYNC, kind: "compression" }
     ];
     for (const imp of code2.matchAll(/import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([^'"]+)['"]|(?:const|let|var)\s+(\w+)\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
-      const name = imp[1] || imp[3];
+      const name2 = imp[1] || imp[3];
       const mod = imp[2] || imp[4];
       const spec = modules.find((x) => x.mod.test(mod));
-      if (spec) patterns.push({ re: new RegExp(`\\b${name}\\.(${spec.fns})\\s*\\(`, "g"), kind: spec.kind });
+      if (spec) patterns.push({ re: new RegExp(`\\b${name2}\\.(${spec.fns})\\s*\\(`, "g"), kind: spec.kind });
     }
     for (const imp of code2.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]|(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
       const mod = imp[2] || imp[4];
@@ -7687,7 +7687,7 @@ function splitTopLevel(code2, open, close) {
   parts.push(code2.slice(start, close));
   return parts.map((p) => p.trim()).filter(Boolean);
 }
-var dbColumn = (t, c2) => [...t.orm === "jpa" ? t.aliases ?? [] : []].find(([, name]) => name === c2)?.[0] ?? c2;
+var dbColumn = (t, c2) => [...t.orm === "jpa" ? t.aliases ?? [] : []].find(([, name2]) => name2 === c2)?.[0] ?? c2;
 function fixFor(t, cols) {
   switch (t.orm) {
     case "drizzle":
@@ -7753,6 +7753,7 @@ function unindexedFinding(ruleId, t, cols, file, at, onPath, staffOnly = false) 
     ],
     impact: "Each query scans the whole table, so its time grows with the table. While it scans it holds a pool connection; under concurrency the pool drains and requests queue.",
     fix: { summary: `Add an index on ${t.name}(${cols.join(", ")}) and create a migration.`, code: fixFor(t, cols) },
+    query: { table: t.dbName, columns: dbCols, schema: t.file, dialect: t.dialect ?? null },
     check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${t.dbName}" WHERE ${dbCols.map((c2, i) => `"${c2}" = $${i + 1}`).join(" AND ")};  -- "Seq Scan" confirms, "Index Scan" refutes`
   };
 }
@@ -7909,21 +7910,21 @@ var short = (s, n) => {
 };
 var esc = (s) => s.replace(/[^\w]/g, "\\$&");
 var asValue = /* @__PURE__ */ new Map();
-var mentions2 = (text2, names2) => {
-  for (const n of names2) if (text2.includes(n)) {
+var mentions2 = (text3, names2) => {
+  for (const n of names2) if (text3.includes(n)) {
     let r = asValue.get(n);
     if (!r) asValue.set(n, r = new RegExp(`(?<![\\w$.@]|->|::)${esc(n)}(?![\\w?!])(?!\\s*:[^:])`));
-    if (r.test(text2)) return true;
+    if (r.test(text3)) return true;
   }
   return false;
 };
 var fixedSize = (source) => /^\s*(?:\[|new\s*(?:\w+)?\s*\[\s*\]\s*\{|%w|%i|array\s*\(|range\s*\(\s*\d+\s*,\s*\d+)|\b(?:List|Set)\.of\s*\(|\bArrays\.asList\s*\(|\.values\(\)\s*$|\bEnum\.GetValues|::cases\(\)|^\s*(?:self::|static::|\w+::)?[A-Z][A-Z\d_]+(?:\.\w+)?\s*$|^\s*\(?\d+\.\.\.?\d+/.test(source);
 var fewItems = (chain) => /(?:->|\.)(?:limit|take|Take|setMaxResults)\s*\(\s*(?:[1-9]|1\d|2[0-5])\s*\)/.test(chain);
 var batched = (item, source) => /^\$?(?:batch|chunk|page|slice|group|partition)\w*$/i.test(item) || /(?:chunk|partition|slice|batch|grouped|groupBy|in_groups)/i.test(source) || /^\$?(?:env|environment|locale|lang|language|type|kind|status|state|method|format|platform|provider|driver|channel|disk|guard|weekday|month|field|attribute|column|key|k|option|setting|permission|role|scope)$/i.test(item);
-function chainBefore(bare, end, stop, oneLine) {
+function chainBefore(bare2, end, stop, oneLine) {
   let i = end, depth = 0;
   for (; i > stop && end - i < 2e3; i--) {
-    const c2 = bare[i - 1];
+    const c2 = bare2[i - 1];
     if (c2 === ")" || c2 === "]") {
       depth++;
       continue;
@@ -7933,19 +7934,19 @@ function chainBefore(bare, end, stop, oneLine) {
       continue;
     }
     if (depth > 0) continue;
-    if (/[\w.$@:?!>&%\\-]/.test(c2) && !(c2 === ">" && bare[i - 2] === "=")) continue;
+    if (/[\w.$@:?!>&%\\-]/.test(c2) && !(c2 === ">" && bare2[i - 2] === "=")) continue;
     if (/\s/.test(c2)) {
-      const next = /^\s*(\S)/.exec(bare.slice(i, end + 2))?.[1];
+      const next = /^\s*(\S)/.exec(bare2.slice(i, end + 2))?.[1];
       if (next === "." || next === "-" || next === "&" && oneLine) continue;
     }
     break;
   }
-  return bare.slice(i, end).trim();
+  return bare2.slice(i, end).trim();
 }
 function loopsOf(w, m) {
-  const out = [], bare = m.cls.bare;
+  const out = [], bare2 = m.cls.bare;
   if (m.open < 0) return out;
-  const body = bare.slice(m.open, m.close);
+  const body = bare2.slice(m.open, m.close);
   const push = (l) => {
     if (l.to > l.from && !fixedSize(l.source) && !fewItems(l.source) && !batched(l.item, l.source)) out.push({ sourceAt: l.at, ...l });
   };
@@ -7953,52 +7954,52 @@ function loopsOf(w, m) {
     for (const x of body.matchAll(/\.(?:each|map|flat_map|each_with_index|find_each|each_with_object|collect|filter_map|sum|select|reject|index_with|to_h)(?:\([^()\n]*\))?[ \t]*(\{|do)[ \t]*\|[ \t]*\(?[ \t]*(\w+)[^|\n]*\|/g)) {
       const at = m.open + x.index, from = at + x[0].length, opener = at + x[0].lastIndexOf(x[1], x[0].indexOf("|"));
       let to;
-      if (x[1] === "{") to = matchBracket(bare, opener);
+      if (x[1] === "{") to = matchBracket(bare2, opener);
       else {
-        const ls = bare.lastIndexOf("\n", opener) + 1, depth = bare.slice(ls, opener).search(/\S/), e = bare.indexOf(`
+        const ls = bare2.lastIndexOf("\n", opener) + 1, depth = bare2.slice(ls, opener).search(/\S/), e = bare2.indexOf(`
 ${" ".repeat(Math.max(0, depth))}end`, from);
         to = e < 0 || e > m.close ? m.close : e;
       }
-      push({ at, from, to, item: x[2], source: chainBefore(bare, at, m.open, true), type: null, real: true });
+      push({ at, from, to, item: x[2], source: chainBefore(bare2, at, m.open, true), type: null, real: true });
     }
     return out;
   }
   const head = w.lang === "php" ? /\bforeach\s*\(/g : w.lang === "cs" ? /\b(?:await\s+)?foreach\s*\(/g : /\bfor\s*\(/g;
   for (const x of body.matchAll(head)) {
-    const open = m.open + x.index + x[0].length - 1, close = matchBracket(bare, open);
+    const open = m.open + x.index + x[0].length - 1, close = matchBracket(bare2, open);
     if (close < 0) continue;
-    const text2 = bare.slice(open + 1, close), at = m.open + x.index;
-    const h = w.lang === "php" ? /^([\s\S]+?)\s+as\s+(?:\$\w+\s*=>\s*)?&?(\$\w+)\s*$/.exec(text2) : w.lang === "cs" ? /^\s*([\w.<>?[\]]+)\s+(\w+)\s+in\s+([\s\S]+)$/.exec(text2) : /^\s*(?:final\s+)?([\w.<>?,\s[\]]+?)\s+(\w+)\s*:\s*([\s\S]+)$/.exec(text2);
+    const text3 = bare2.slice(open + 1, close), at = m.open + x.index;
+    const h = w.lang === "php" ? /^([\s\S]+?)\s+as\s+(?:\$\w+\s*=>\s*)?&?(\$\w+)\s*$/.exec(text3) : w.lang === "cs" ? /^\s*([\w.<>?[\]]+)\s+(\w+)\s+in\s+([\s\S]+)$/.exec(text3) : /^\s*(?:final\s+)?([\w.<>?,\s[\]]+?)\s+(\w+)\s*:\s*([\s\S]+)$/.exec(text3);
     if (!h) continue;
-    const next = bare.slice(close + 1).search(/\S/) + close + 1;
-    if (bare[next] !== "{") continue;
+    const next = bare2.slice(close + 1).search(/\S/) + close + 1;
+    if (bare2[next] !== "{") continue;
     const [type, item, source] = w.lang === "php" ? [null, h[2], h[1]] : [h[1], h[2], h[3]];
-    push({ at, from: next + 1, to: matchBracket(bare, next), item, source: source.trim(), type: type === "var" ? null : type, real: true, sourceAt: open });
+    push({ at, from: next + 1, to: matchBracket(bare2, next), item, source: source.trim(), type: type === "var" ? null : type, real: true, sourceAt: open });
   }
   const call = w.lang === "php" ? /->\s*(each|map|transform|flatMap|filter|sum)\s*\(\s*(?:static\s+)?(?:function|fn)\s*\(\s*(?:[\w\\?]+\s+)?(\$\w+)[^)]*\)/g : w.lang === "java" ? /\.\s*(forEach|map|flatMap|peek|filter)\s*\(\s*\(?\s*(\w+)\s*\)?\s*->/g : null;
   if (call) for (const x of body.matchAll(call)) {
-    const at = m.open + x.index, open = bare.indexOf("(", at), to = matchBracket(bare, open), source = chainBefore(bare, at, m.open, false);
+    const at = m.open + x.index, open = bare2.indexOf("(", at), to = matchBracket(bare2, open), source = chainBefore(bare2, at, m.open, false);
     if (w.lang === "java" && !(x[1] === "forEach" && /^[\w.]+$/.test(source)) && !/stream\(\)/.test(source)) continue;
     push({ at, from: at + x[0].length, to, item: x[2], source, type: null, real: false });
   }
   return out;
 }
 function follow(w, m, from, to, start, depth, busy) {
-  const bare = m.cls.bare, code2 = m.cls.file.code, names2 = new Set(start);
-  for (const a of bare.slice(from, to).matchAll(w.lang === "rb" ? /(?:^|[\s(])(\w+)\s*=(?![=~>])([^\n]*)/g : /(\$?[\w]+)\s*=(?![=>])([^;]*)/g)) if (!names2.has(a[1]) && mentions2(a[2], names2)) names2.add(a[1]);
+  const bare2 = m.cls.bare, code2 = m.cls.file.code, names2 = new Set(start);
+  for (const a of bare2.slice(from, to).matchAll(w.lang === "rb" ? /(?:^|[\s(])(\w+)\s*=(?![=~>])([^\n]*)/g : /(\$?[\w]+)\s*=(?![=>])([^;]*)/g)) if (!names2.has(a[1]) && mentions2(a[2], names2)) names2.add(a[1]);
   for (const c2 of w.program.callsOf(m)) {
     if (c2.at < from || c2.at > to || w.program.aside(m, c2.at) && !w.program.aside(m, from)) continue;
     const at = lineAt(code2, c2.at), here = m.cls.file.lines[at - 1] ?? "";
     if (/cache|memo/i.test(here)) continue;
     const db = dbCall(w, m, c2);
     if (db) {
-      if (mentions2(bare.slice(Math.max(from, db.from), db.to + 1), names2) || w.lang === "rb" && mentions2(here, names2)) return { db, steps: [{ label: db.what, file: m.cls.file.path, line: at }], at: c2.at, last: { m, at: c2.at } };
+      if (mentions2(bare2.slice(Math.max(from, db.from), db.to + 1), names2) || w.lang === "rb" && mentions2(here, names2)) return { db, steps: [{ label: db.what, file: m.cls.file.path, line: at }], at: c2.at, last: { m, at: c2.at } };
       continue;
     }
     const t = c2.target;
     if (!t || t.open < 0 || depth >= DEPTH || busy.has(t) || c2.open < 0) continue;
     if (/Cacheable|\[OutputCache|\[ResponseCache/.test(t.head) || /\b(?:Cache::|cache\(|_cache\b|memoryCache|Rails\.cache|\|\|=|computeIfAbsent)/i.test(t.cls.file.code.slice(t.open, t.close))) continue;
-    const given = splitArgs(bare.slice(c2.open + 1, c2.close)).flatMap((a, i) => mentions2(a.text, names2) && t.params[i]?.name ? [t.params[i].name] : []);
+    const given = splitArgs(bare2.slice(c2.open + 1, c2.close)).flatMap((a, i) => mentions2(a.text, names2) && t.params[i]?.name ? [t.params[i].name] : []);
     if (!given.length) continue;
     const hit = follow(w, t, t.open, t.close, given, depth + 1, /* @__PURE__ */ new Set([...busy, t]));
     if (hit) return { ...hit, at: c2.at, steps: [{ label: `${label(t)}(${given.join(", ")})`, file: m.cls.file.path, line: at }, ...hit.steps] };
@@ -8074,25 +8075,25 @@ function queryInLoop(w) {
 }
 var EAGER = { php: /\b(?:with|load|loadMissing|withWhereHas)\s*\(/, rb: /\.(?:includes|preload|eager_load|strict_loading|with_\w+)\b/ };
 function origin(w, m, l) {
-  const bare = m.cls.bare, code2 = m.cls.file.code;
-  const start = (text2, at2) => {
-    const s2 = w.lang === "php" ? /^\s*\\?(?:\w+\\)*([A-Z]\w*)::/.exec(text2) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text2);
-    return s2 && w.models.has(s2[1]) ? { model: s2[1], chain: code2.slice(at2, at2 + text2.length) } : null;
+  const bare2 = m.cls.bare, code2 = m.cls.file.code;
+  const start = (text3, at2) => {
+    const s2 = w.lang === "php" ? /^\s*\\?(?:\w+\\)*([A-Z]\w*)::/.exec(text3) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text3);
+    return s2 && w.models.has(s2[1]) ? { model: s2[1], chain: code2.slice(at2, at2 + text3.length) } : null;
   };
-  const inHead = bare.indexOf(l.source, l.at), from = inHead >= 0 && inHead < l.from ? inHead : bare.lastIndexOf(l.source, l.at);
+  const inHead = bare2.indexOf(l.source, l.at), from = inHead >= 0 && inHead < l.from ? inHead : bare2.lastIndexOf(l.source, l.at);
   const direct = start(l.source, from);
   if (direct) return { ...direct, after: "" };
-  const name = /^(\$\w+|@?\w+)$/.exec(l.source)?.[1];
-  if (!name) return null;
-  const before = bare.slice(m.open, l.at), all = [...before.matchAll(new RegExp(`(?<![\\w.>])${esc(name)}\\s*=(?![=>])\\s*`, "g"))];
+  const name2 = /^(\$\w+|@?\w+)$/.exec(l.source)?.[1];
+  if (!name2) return null;
+  const before = bare2.slice(m.open, l.at), all = [...before.matchAll(new RegExp(`(?<![\\w.>])${esc(name2)}\\s*=(?![=>])\\s*`, "g"))];
   if (all.length !== 1) return null;
-  const at = m.open + all[0].index + all[0][0].length, end = w.lang === "php" ? bare.indexOf(";", at) : rubyStatement(bare, at), s = start(bare.slice(at, end), at);
+  const at = m.open + all[0].index + all[0][0].length, end = w.lang === "php" ? bare2.indexOf(";", at) : rubyStatement(bare2, at), s = start(bare2.slice(at, end), at);
   return s ? { ...s, after: code2.slice(end, l.at) } : null;
 }
-function rubyStatement(bare, at) {
-  let e = bare.indexOf("\n", at);
-  while (e > 0 && /^\s*\./.test(bare.slice(e + 1, e + 200))) e = bare.indexOf("\n", e + 1);
-  return e < 0 ? bare.length : e;
+function rubyStatement(bare2, at) {
+  let e = bare2.indexOf("\n", at);
+  while (e > 0 && /^\s*\./.test(bare2.slice(e + 1, e + 200))) e = bare2.indexOf("\n", e + 1);
+  return e < 0 ? bare2.length : e;
 }
 function lazyLoadInLoop(w) {
   const out = [];
@@ -8106,10 +8107,10 @@ function lazyLoadInLoop(w) {
     if (w.lang === "java") {
       const declared = l.type ? simpleType(l.type) : elementType(w.program.typeOf(m, l.source, l.at) ?? "");
       if (!declared || !w.models.has(declared)) continue;
-      const from = new RegExp(`\\b${esc(l.source)}\\s*=\\s*([^;]*);`).exec(cls.bare.slice(m.open, l.at)), text2 = from?.[1] ?? l.source, c2 = w.program.callsOf(m).find((x) => x.receiver && text2.includes(`${x.receiver}.${x.name}`) && dbCall(w, m, x));
+      const from = new RegExp(`\\b${esc(l.source)}\\s*=\\s*([^;]*);`).exec(cls.bare.slice(m.open, l.at)), text3 = from?.[1] ?? l.source, c2 = w.program.callsOf(m).find((x) => x.receiver && text3.includes(`${x.receiver}.${x.name}`) && dbCall(w, m, x));
       if (!c2) continue;
       model = declared;
-      chain = text2;
+      chain = text3;
     } else {
       const o = origin(w, m, l);
       if (!o) continue;
@@ -8162,10 +8163,10 @@ function outgoingCalls(w) {
   const forever = "When the other server hangs, each request that waits for it keeps its thread. When all threads wait, the service answers nobody.";
   const hang = "Point the address at a server that accepts connections but never answers (e.g. `nc -l 9999`): the call never returns.";
   for (const cls of w.program.classes) {
-    const { bare } = cls, code2 = cls.file.code, own = code2.slice(cls.open, cls.close);
+    const { bare: bare2 } = cls, code2 = cls.file.code, own = code2.slice(cls.open, cls.close);
     for (const m of cls.methods) {
       if (m.open < 0) continue;
-      const body = bare.slice(m.open, m.close), way2 = pathTo(w, m);
+      const body = bare2.slice(m.open, m.close), way2 = pathTo(w, m);
       if (w.lang === "java") {
         for (const x of body.matchAll(/\bnew\s+RestTemplate\s*\(\s*\)/g)) if (!/setRequestFactory|setReadTimeout|setConnectTimeout|ReadTimeout|readTimeout/.test(own)) add(m, m.open + x.index, {
           ruleId: "spring/http-client-no-timeout",
@@ -8206,7 +8207,7 @@ function outgoingCalls(w) {
           check: hang
         });
         if (/use\s+GuzzleHttp\\Client\b/.test(code2)) for (const x of body.matchAll(/\bnew\s+(?:\\?GuzzleHttp\\)?Client\s*(\()?/g)) {
-          const open = x[1] ? m.open + x.index + x[0].length - 1 : -1, args = open >= 0 ? code2.slice(open, matchBracket(bare, open)) : "";
+          const open = x[1] ? m.open + x.index + x[0].length - 1 : -1, args = open >= 0 ? code2.slice(open, matchBracket(bare2, open)) : "";
           if (/timeout/i.test(own) || /^\(\s*\$/.test(args) || /\.\.\./.test(args)) continue;
           add(m, m.open + x.index, {
             ruleId: "php/http-client-no-timeout",
@@ -8224,8 +8225,8 @@ function outgoingCalls(w) {
       }
       if (w.lang === "cs" && way2.onPath) {
         for (const x of body.matchAll(/\bnew\s+HttpClient\s*\(/g)) {
-          const close = matchBracket(bare, m.open + x.index + x[0].length - 1);
-          if (/\b_?\w*\s*(?:\?\?=)\s*$|\bstatic\b/.test(body.slice(Math.max(0, x.index - 60), x.index)) || close > 0 && /\w*[hH]andler/.test(bare.slice(m.open + x.index, close)) && !/new\s+\w*Handler/.test(bare.slice(m.open + x.index, close))) continue;
+          const close = matchBracket(bare2, m.open + x.index + x[0].length - 1);
+          if (/\b_?\w*\s*(?:\?\?=)\s*$|\bstatic\b/.test(body.slice(Math.max(0, x.index - 60), x.index)) || close > 0 && /\w*[hH]andler/.test(bare2.slice(m.open + x.index, close)) && !/new\s+\w*Handler/.test(bare2.slice(m.open + x.index, close))) continue;
           add(m, m.open + x.index, {
             ruleId: "dotnet/http-client-per-request",
             severity: "high",
@@ -8240,9 +8241,9 @@ function outgoingCalls(w) {
           });
         }
         for (const x of body.matchAll(/\b(\w+Async)\s*(?:<[^<>()]*>)?\s*\(/g)) {
-          const open = m.open + x.index + x[0].length - 1, close = matchBracket(bare, open);
+          const open = m.open + x.index + x[0].length - 1, close = matchBracket(bare2, open);
           if (close < 0) continue;
-          const after = /^\s*(?:\.ConfigureAwait\s*\(\s*false\s*\))?\s*\.\s*(Result\b|Wait\s*\(|GetAwaiter\s*\(\s*\)\s*\.\s*GetResult)/.exec(bare.slice(close + 1, close + 120));
+          const after = /^\s*(?:\.ConfigureAwait\s*\(\s*false\s*\))?\s*\.\s*(Result\b|Wait\s*\(|GetAwaiter\s*\(\s*\)\s*\.\s*GetResult)/.exec(bare2.slice(close + 1, close + 120));
           if (!after) continue;
           const blocks = after[1].startsWith("Result") ? "Result" : after[1].startsWith("Wait") ? "Wait()" : "GetAwaiter().GetResult()";
           add(m, m.open + x.index, {
@@ -8305,8 +8306,8 @@ function prismaUnindexedFilter(files, schema) {
           return;
         }
         const valueEnd = i + 1 < keys.length ? keys[i + 1].valueStart : whereClose;
-        const value = k.valueStart > 0 ? file.code.slice(k.valueStart, valueEnd) : "";
-        if (/^\s*\{[^}]*\b(not|notIn|contains|startsWith|endsWith|search|mode|has|hasSome|hasEvery|array_contains|string_contains)\s*:/.test(value)) {
+        const value2 = k.valueStart > 0 ? file.code.slice(k.valueStart, valueEnd) : "";
+        if (/^\s*\{[^}]*\b(not|notIn|contains|startsWith|endsWith|search|mode|has|hasSome|hasEvery|array_contains|string_contains)\s*:/.test(value2)) {
           provable = false;
           return;
         }
@@ -8325,7 +8326,8 @@ function prismaUnindexedFilter(files, schema) {
       const uniques = [...model.fields.values()].filter((f) => f.isId || f.isUnique).map((f) => f.name);
       const callLine = file.lines[line - 1]?.trim() ?? "";
       const fn = enclosingFunction(file, m.index ?? 0);
-      const where = columns2.map((c2) => `"${c2}" = $${columns2.indexOf(c2) + 1}`).join(" AND ");
+      const dbColumns = columns2.map((c2) => model.fields.get(c2)?.dbName ?? c2);
+      const where = dbColumns.map((c2, i) => `"${c2}" = $${i + 1}`).join(" AND ");
       const rare = isLowTrafficPath(file.path);
       findings.push({
         ruleId: "prisma/unindexed-filter",
@@ -8357,6 +8359,7 @@ function prismaUnindexedFilter(files, schema) {
   @@index([${columns2.join(", ")}])
 }`
         },
+        query: { table: model.dbName, columns: dbColumns, schema: model.file, dialect: schema.provider ?? null },
         check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${model.dbName}" WHERE ${where};  -- "Seq Scan" confirms, "Index Scan" refutes`
       });
     }
@@ -8380,7 +8383,7 @@ function parseGorm(files) {
     if (close < 0) continue;
     const body = f.code.slice(open + 1, close), columns2 = /* @__PURE__ */ new Map(), groups = /* @__PURE__ */ new Map();
     let tagged = false;
-    const add = (name, x = {}) => columns2.set(name, { name, indexed: false, foreignKey: false, relation: false, ...x });
+    const add = (name2, x = {}) => columns2.set(name2, { name: name2, indexed: false, foreignKey: false, relation: false, ...x });
     for (const l of body.split("\n")) {
       if (/^\s*gorm\.Model\b/.test(l)) {
         tagged = true;
@@ -8395,13 +8398,13 @@ function parseGorm(files) {
       const tag = /gorm:"([^"]*)"/.exec(x[3] ?? "")?.[1] ?? "";
       if (tag) tagged = true;
       if (tag === "-" || /^-:/.test(tag)) continue;
-      const parts = tag.split(";").map((p) => p.trim()), has = (n) => parts.some((p) => n.test(p)), name = parts.map((p) => /^column:(\w+)/i.exec(p)?.[1]).find(Boolean) ?? snake2(x[1]);
-      add(name, { indexed: has(/^(?:primary_?key|unique)$/i) || name === "id", foreignKey: /_id$/.test(name), relation: /^(?:\*|\[\])/.test(x[2]) && !/^(?:\*(?:string|u?int\d*|time\.Time|bool|float\d+)|\[\]byte)$/.test(x[2]), lowCardinality: /^\*?bool$/.test(x[2]) });
+      const parts = tag.split(";").map((p) => p.trim()), has = (n) => parts.some((p) => n.test(p)), name2 = parts.map((p) => /^column:(\w+)/i.exec(p)?.[1]).find(Boolean) ?? snake2(x[1]);
+      add(name2, { indexed: has(/^(?:primary_?key|unique)$/i) || name2 === "id", foreignKey: /_id$/.test(name2), relation: /^(?:\*|\[\])/.test(x[2]) && !/^(?:\*(?:string|u?int\d*|time\.Time|bool|float\d+)|\[\]byte)$/.test(x[2]), lowCardinality: /^\*?bool$/.test(x[2]) });
       for (const p of parts) {
         const ix = /^(?:unique_?)?index(?::([\w-]*))?(.*)$/i.exec(p);
         if (ix) {
-          const g = ix[1] || `${name}:own`;
-          groups.set(g, [...groups.get(g) ?? [], { c: name, p: Number(/priority:(\d+)/.exec(ix[2])?.[1] ?? 10) }]);
+          const g = ix[1] || `${name2}:own`;
+          groups.set(g, [...groups.get(g) ?? [], { c: name2, p: Number(/priority:(\d+)/.exec(ix[2])?.[1] ?? 10) }]);
         }
       }
     }
@@ -8460,12 +8463,12 @@ function gormUnindexedFilter(files, tables) {
       const cols = [];
       let ok = true;
       for (const c2 of chain.filter((c3) => c3.name === "Where")) {
-        const text2 = /^\s*"([^"]*)"/.exec(c2.args)?.[1];
-        if (!text2 || /\bOR\b|[()]|\|\|/i.test(text2.replace(/\(\?\)|\bIN\s*\(\s*\?\s*\)/gi, ""))) {
+        const text3 = /^\s*"([^"]*)"/.exec(c2.args)?.[1];
+        if (!text3 || /\bOR\b|[()]|\|\|/i.test(text3.replace(/\(\?\)|\bIN\s*\(\s*\?\s*\)/gi, ""))) {
           ok = false;
           break;
         }
-        for (const p of text2.split(/\s+AND\s+/i)) {
+        for (const p of text3.split(/\s+AND\s+/i)) {
           const k = /^\s*(?:["`]?\w+["`]?\.)?["`]?(\w+)["`]?\s*(=|>=|<=|>|<|IN|LIKE|<>|!=|IS\s+NOT|IS|NOT\s+IN)/i.exec(p);
           if (!k) {
             ok = false;
@@ -8501,17 +8504,17 @@ function parseTypeOrm(files) {
         if (list) indexes.push([...list[1].matchAll(/['"](\w+)['"]/g)].map((q) => q[1]));
       }
       for (const p of body.matchAll(/((?:@\w+\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)\s*)+)(?:public\s+|private\s+|readonly\s+)*(\w+)\s*[?!]?\s*:\s*([^;\n]+)/g)) {
-        const d = p[1], rel = /@(?:OneToMany|ManyToMany|OneToOne|ManyToOne)\b/.test(d), name2 = p[2];
+        const d = p[1], rel = /@(?:OneToMany|ManyToMany|OneToOne|ManyToOne)\b/.test(d), name3 = p[2];
         if (!rel && !/@(?:\w*Column|Index)\b/.test(d)) continue;
-        columns2.set(name2, { name: name2, indexed: /@Primary\w*Column\b|@Index\b|\bunique\s*:\s*true/.test(d), foreignKey: /@ManyToOne\b/.test(d), relation: rel, lowCardinality: /^\s*boolean\b/.test(p[3]) || /type\s*:\s*['"](?:enum|bool)/.test(d) });
-        db.set(name2, /\bname\s*:\s*['"](\w+)['"]/.exec(d)?.[1] ?? name2);
+        columns2.set(name3, { name: name3, indexed: /@Primary\w*Column\b|@Index\b|\bunique\s*:\s*true/.test(d), foreignKey: /@ManyToOne\b/.test(d), relation: rel, lowCardinality: /^\s*boolean\b/.test(p[3]) || /type\s*:\s*['"](?:enum|bool)/.test(d) });
+        db.set(name3, /\bname\s*:\s*['"](\w+)['"]/.exec(d)?.[1] ?? name3);
       }
-      const name = c2[1], dbName = /@Entity\s*\(\s*(?:\{[^}]*\bname\s*:\s*)?['"](\w+)['"]/.exec(opts)?.[1] ?? snake2(name);
-      const t = { orm: "typeorm", name, dbName, file: f.path, line: lineAt(f.code, m.index), columns: columns2, indexes, dialect: "unknown" }, inCode = (d) => [...db].find(([, v]) => v.toLowerCase() === d.toLowerCase())?.[0] ?? d;
+      const name2 = c2[1], dbName = /@Entity\s*\(\s*(?:\{[^}]*\bname\s*:\s*)?['"](\w+)['"]/.exec(opts)?.[1] ?? snake2(name2);
+      const t = { orm: "typeorm", name: name2, dbName, file: f.path, line: lineAt(f.code, m.index), columns: columns2, indexes, dialect: "unknown" }, inCode = (d) => [...db].find(([, v]) => v.toLowerCase() === d.toLowerCase())?.[0] ?? d;
       fromSql(t, sql, inCode);
       for (const x of made.matchAll(new RegExp(`CREATE\\s+(?:UNIQUE\\s+)?INDEX\\s+[^;]*?\\bON\\s+[\\\\"'\`]*${dbName}[\\\\"'\`]*\\s*(?:USING\\s+\\w+\\s*)?\\(([^)]*)\\)|UNIQUE\\s*\\(([^)]*)\\)`, "gi"))) indexes.push((x[1] ?? x[2]).split(",").map((q) => inCode(q.replace(/[\\"'`\s]/g, ""))));
-      if (out.has(name)) twice.add(name);
-      out.set(name, t);
+      if (out.has(name2)) twice.add(name2);
+      out.set(name2, t);
     }
   }
   for (const d of twice) out.delete(d);
@@ -8575,17 +8578,17 @@ function unindexedFilters(w) {
   else for (const cls of w.program.classes) for (const m of cls.methods) for (const c2 of w.program.callsOf(m)) {
     const db = dbCall(w, m, c2);
     if (!db?.model || w.program.aside(m, c2.at) === "cached") continue;
-    const code2 = cls.file.code.slice(db.from, db.to + 1), bare = cls.bare.slice(db.from, db.to + 1);
-    const cols = w.lang === "php" ? eloquent(code2, bare) : w.lang === "cs" ? linq(code2, bare) : activeRecord(code2, bare, db.model);
+    const code2 = cls.file.code.slice(db.from, db.to + 1), bare2 = cls.bare.slice(db.from, db.to + 1);
+    const cols = w.lang === "php" ? eloquent(code2, bare2) : w.lang === "cs" ? linq(code2, bare2) : activeRecord(code2, bare2, db.model);
     if (cols?.length) report(db.model, cols, cls.file, c2.at, m);
   }
   return out;
 }
-var names = (bare, sep) => [...bare.matchAll(new RegExp(`(?:${sep})\\s*(\\w+[?!]?)`, "g"))].map((x) => x[1]);
-function eloquent(code2, bare) {
-  if (names(bare.replace(/\([\s\S]*?\)(?=\s*(?:->|$))/g, "()"), "->|::").some((n) => !PHP_KNOWN.test(n))) return null;
-  if (/->(?:find|findOrFail|findMany|findOr|findOrNew|whereKey|whereId)\s*\(/.test(bare)) return null;
-  if (/\b(?:DB::raw|function|fn)\b|->(?:orWhere|whereNot\b|whereRaw)/.test(bare)) return null;
+var names = (bare2, sep) => [...bare2.matchAll(new RegExp(`(?:${sep})\\s*(\\w+[?!]?)`, "g"))].map((x) => x[1]);
+function eloquent(code2, bare2) {
+  if (names(bare2.replace(/\([\s\S]*?\)(?=\s*(?:->|$))/g, "()"), "->|::").some((n) => !PHP_KNOWN.test(n))) return null;
+  if (/->(?:find|findOrFail|findMany|findOr|findOrNew|whereKey|whereId)\s*\(/.test(bare2)) return null;
+  if (/\b(?:DB::raw|function|fn)\b|->(?:orWhere|whereNot\b|whereRaw)/.test(bare2)) return null;
   const cols = [];
   for (const m of code2.matchAll(/(?:->|::)(where|whereIn|whereBetween|whereDate|firstWhere)\s*\(\s*(['"]?)([\w.]*)\2\s*(?:,\s*(['"])([^'"]*)\4\s*(,)?)?/g)) {
     if (!m[2] || !m[3]) return null;
@@ -8599,17 +8602,17 @@ function eloquent(code2, bare) {
   return good.length ? good : null;
 }
 var EF_KNOWN = /^(?:Where|Include|ThenInclude|AsNoTracking|AsTracking|AsSplitQuery|OrderBy|OrderByDescending|ThenBy|ThenByDescending|Select|Skip|Take|Distinct|TagWith)$/;
-function linq(code2, bare) {
+function linq(code2, bare2) {
   const cols = [];
-  let i = bare.search(/\.\s*\w+\s*\./), depth = 0;
+  let i = bare2.search(/\.\s*\w+\s*\./), depth = 0;
   const calls = [];
-  for (const m of bare.matchAll(/\.\s*(\w+)\s*(?:<[^<>()]*>)?\s*\(/g)) {
-    const before = bare.slice(0, m.index);
+  for (const m of bare2.matchAll(/\.\s*(\w+)\s*(?:<[^<>()]*>)?\s*\(/g)) {
+    const before = bare2.slice(0, m.index);
     depth = 0;
     for (const c2 of before) if (c2 === "(") depth++;
     else if (c2 === ")") depth--;
     if (depth !== 0) continue;
-    const open = m.index + m[0].length - 1, close = matchBracket(bare, open);
+    const open = m.index + m[0].length - 1, close = matchBracket(bare2, open);
     calls.push({ name: m[1], args: code2.slice(open + 1, close < 0 ? void 0 : close) });
   }
   void i;
@@ -8630,11 +8633,11 @@ function linq(code2, bare) {
   }
   return cols.length ? cols : null;
 }
-function activeRecord(code2, bare, model) {
+function activeRecord(code2, bare2, model) {
   if (/\bdefault_scope\b|acts_as_tenant/.test(model.cls.file.code)) return null;
-  const start = new RegExp(`\\b${model.cls.name}\\.`).exec(bare);
+  const start = new RegExp(`\\b${model.cls.name}\\.`).exec(bare2);
   if (!start) return null;
-  const chain = bare.slice(start.index), text2 = code2.slice(start.index), cols = [];
+  const chain = bare2.slice(start.index), text3 = code2.slice(start.index), cols = [];
   let i = model.cls.name.length;
   while (i < chain.length) {
     const m = /^\s*&?\.\s*(\w+[?!]?)(\s*\()?/.exec(chain.slice(i));
@@ -8645,7 +8648,7 @@ function activeRecord(code2, bare, model) {
     if (m[2]) {
       const close = matchBracket(chain, i - 1);
       if (close < 0) return null;
-      args = text2.slice(i, close);
+      args = text3.slice(i, close);
       i = close + 1;
     }
     if (!/^(?:where|find_by!?|exists\?)$/.test(m[1])) continue;
@@ -8684,7 +8687,7 @@ function derived(w, report) {
       let ok = true, served = 0;
       for (const part of parts) {
         const s = /(IsNotNull|NotNull|IsNull|Null|NotIn|IsNot|Not|NotLike|Like|NotContaining|Containing|Contains|EndingWith|EndsWith|IgnoreCase|AllIgnoreCase|IsTrue|True|IsFalse|False)$/.exec(part), prop = part.replace(/(IsNotNull|NotNull|IsNull|Null|NotIn|IsNot|Not|NotLike|Like|NotContaining|Containing|Contains|EndingWith|EndsWith|IgnoreCase|IsTrue|True|IsFalse|False|StartingWith|StartsWith|In|Between|LessThanEqual|LessThan|GreaterThanEqual|GreaterThan|IsAfter|After|IsBefore|Before|Equals|Is)+$/, "");
-        const name = prop[0]?.toLowerCase() + prop.slice(1), rel = name.replace(/_?Id$/, ""), col = model.table.columns.has(name) ? name : model.table.columns.get(rel)?.foreignKey ? rel : null;
+        const name2 = prop[0]?.toLowerCase() + prop.slice(1), rel = name2.replace(/_?Id$/, ""), col = model.table.columns.has(name2) ? name2 : model.table.columns.get(rel)?.foreignKey ? rel : null;
         if (!col) {
           ok = false;
           break;
@@ -8822,7 +8825,7 @@ var TarParser = class {
     const size = parseInt(str2(124, 12).trim() || "0", 8) || 0;
     const type = String.fromCharCode(h[156] || 48);
     const prefix = h.subarray(257, 262).toString() === "ustar" ? str2(345, 155) : "";
-    const name = this.nextPath ?? (prefix ? `${prefix}/${str2(0, 100)}` : str2(0, 100));
+    const name2 = this.nextPath ?? (prefix ? `${prefix}/${str2(0, 100)}` : str2(0, 100));
     this.nextPath = null;
     this.inEntry = true;
     this.toConsume = size + (512 - size % 512) % 512;
@@ -8832,8 +8835,8 @@ var TarParser = class {
       this.current = { path: "", chunks: [], kind: type === "L" ? "longname" : "pax" };
       this.toKeep = size;
     } else {
-      const rel = name.split("/").slice(1).join("/");
-      if (!this.sha) this.sha = name.split("/")[0].match(/-([0-9a-f]{7,40})$/)?.[1] ?? null;
+      const rel = name2.split("/").slice(1).join("/");
+      if (!this.sha) this.sha = name2.split("/")[0].match(/-([0-9a-f]{7,40})$/)?.[1] ?? null;
       const isFile = type === "0" || type === "\0" || type === "7";
       if (isFile && rel && this.keep(rel, size)) {
         this.current = { path: rel, chunks: [], kind: "file" };
@@ -9026,8 +9029,8 @@ function shouldKeep(rel, size) {
   return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || /\.sql$/i.test(rel) && (isMigrationPath(rel) || /(^|\/)(?:sql|db|database|schema|ddl|init|resources)\/|schema|ddl|init|create/i.test(rel));
 }
 function noteUnread(rel, into) {
-  const name = unreadLanguage(rel);
-  if (name && !isTestPath(rel) && !rel.split("/").slice(0, -1).some((seg) => SKIP_DIRS.has(seg) || seg.startsWith(".") || /^(?:tests?|specs?)$/i.test(seg))) into.set(name, (into.get(name) ?? 0) + 1);
+  const name2 = unreadLanguage(rel);
+  if (name2 && !isTestPath(rel) && !rel.split("/").slice(0, -1).some((seg) => SKIP_DIRS.has(seg) || seg.startsWith(".") || /^(?:tests?|specs?)$/i.test(seg))) into.set(name2, (into.get(name2) ?? 0) + 1);
 }
 function collectDirectory(root, unreadFiles) {
   const out = [];
@@ -9172,6 +9175,321 @@ function scanChanged(dir, label2, opts = {}) {
   return now;
 }
 
+// src/truth/pglite.ts
+var PACKAGE = "@electric-sql/pglite";
+var EXTENSIONS = ["btree_gin", "btree_gist", "citext", "cube", "earthdistance", "fuzzystrmatch", "hstore", "intarray", "ltree", "moddatetime", "pg_trgm", "pgcrypto", "tablefunc", "unaccent", "uuid_ossp"];
+async function loadPostgres() {
+  let main2;
+  try {
+    main2 = await import(PACKAGE);
+  } catch {
+    return null;
+  }
+  const extensions = {};
+  for (const e of EXTENSIONS) try {
+    extensions[e] = (await import(`${PACKAGE}/contrib/${e}`))[e];
+  } catch {
+  }
+  return () => main2.PGlite.create({ extensions });
+}
+
+// src/truth/prove.ts
+var ROWS = 5e4;
+var SAME = 50;
+function statements(sql) {
+  const out = [];
+  let from = 0, i = 0;
+  while (i < sql.length) {
+    const c2 = sql[i];
+    if (c2 === "-" && sql[i + 1] === "-") {
+      const e = sql.indexOf("\n", i);
+      i = e < 0 ? sql.length : e;
+      continue;
+    }
+    if (c2 === "/" && sql[i + 1] === "*") {
+      let depth = 1;
+      i += 2;
+      while (i < sql.length && depth) {
+        if (sql.startsWith("/*", i)) {
+          depth++;
+          i += 2;
+        } else if (sql.startsWith("*/", i)) {
+          depth--;
+          i += 2;
+        } else i++;
+      }
+      continue;
+    }
+    if (c2 === "'" || c2 === '"') {
+      const escapes = c2 === "'" && /[eE]/.test(sql[i - 1] ?? "") && !/\w/.test(sql[i - 2] ?? "");
+      i++;
+      while (i < sql.length) {
+        if (escapes && sql[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (sql[i] === c2) {
+          if (sql[i + 1] === c2) {
+            i += 2;
+            continue;
+          }
+          break;
+        }
+        i++;
+      }
+      i++;
+      continue;
+    }
+    const tag = c2 === "$" && !/\w/.test(sql[i - 1] ?? "") ? /^\$(?:[A-Za-z_]\w*)?\$/.exec(sql.slice(i, i + 64))?.[0] : void 0;
+    if (tag) {
+      const e = sql.indexOf(tag, i + tag.length);
+      i = e < 0 ? sql.length : e + tag.length;
+      continue;
+    }
+    if (c2 === ";") {
+      out.push(sql.slice(from, i));
+      from = i + 1;
+    }
+    i++;
+  }
+  out.push(sql.slice(from));
+  return out.map((s) => s.trim()).filter((s) => s.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, "").trim());
+}
+var bare = (s) => s.replace(/^(?:\s+|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)+/, "");
+var forward = (sql) => sql.split(/^--\s*(?:\+goose Down|migrate:down|\+migrate Down)/im)[0];
+function migrationSets(files) {
+  const sets = /* @__PURE__ */ new Map();
+  for (const f of files) {
+    if (!/\.sql$/i.test(f.path) || /\.down\.sql$|(^|\/)down\.sql$/i.test(f.path)) continue;
+    const m = /^(.*?)\/?([^/]*\d{3,}[^/]*)\/migration\.sql$/i.exec(f.path) ?? /^(.*?)\/?(V?\d{3,}[^/]*\.sql)$/i.exec(f.path);
+    if (!m || !/(^|\/)(\w*migrations?|migrate|drizzle)(\/|$)/i.test(m[1])) continue;
+    sets.set(m[1], [...sets.get(m[1]) ?? [], f]);
+  }
+  const order = new Intl.Collator("en", { numeric: true }), prisma = (p) => /\/migration\.sql$/i.test(p);
+  return [...sets].map(([root, list]) => ({ root, files: list.sort((a, b) => prisma(a.path) ? a.path < b.path ? -1 : 1 : order.compare(a.path, b.path)) }));
+}
+var nearness = (a, b) => {
+  const x = a.split("/"), y = b.split("/");
+  let n = 0;
+  while (n < x.length && x[n] === y[n]) n++;
+  return n;
+};
+var name = (s) => `"${s.replace(/"/g, '""')}"`;
+var text2 = (s) => `'${s.replace(/'/g, "''")}'`;
+async function build(open, set) {
+  const db = await open(), failed = [];
+  let n = 0;
+  for (const f of set.files) for (const s of statements(forward(f.content))) {
+    if (/^(?:BEGIN|COMMIT|END|START\s+TRANSACTION)\b[^;]{0,60}$/i.test(bare(s))) continue;
+    n++;
+    try {
+      await db.exec(s.replace(/\b(INDEX)\s+CONCURRENTLY\b/gi, "$1"));
+    } catch (err) {
+      if (!/^column .* already exists$/m.test(err instanceof Error ? err.message : "")) failed.push(s);
+      await db.exec("ROLLBACK").catch(() => {
+      });
+    }
+  }
+  await db.exec("COMMIT").catch(() => {
+  });
+  await db.exec("RESET search_path").catch(() => {
+  });
+  return { db, statements: n, failed };
+}
+async function findTable(db, table, columns2) {
+  const { rows } = await db.query(
+    `SELECT c.oid::int AS oid, n.nspname AS schema, c.relname, c.relkind::text AS relkind FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relname = ${text2(table)} AND c.relkind IN ('r','p') AND n.nspname !~ '^pg_|^information_schema' ORDER BY (n.nspname = 'public') DESC`
+  );
+  if (!rows.length) return "the migrations do not create this table";
+  if (rows[0].relkind === "p") return "the table is partitioned";
+  const cols = (await db.query(
+    `SELECT a.attname AS name, format_type(a.atttypid, a.atttypmod) AS type, b.typname AS base, b.typtype::text AS kind, NOT a.attnotnull AS nullable, (a.attgenerated <> '') AS generated, a.atttypmod AS mod,
+       (SELECT json_agg(e.enumlabel ORDER BY e.enumsortorder) FROM pg_enum e WHERE e.enumtypid = b.oid) AS labels
+     FROM pg_attribute a JOIN pg_type t ON t.oid = a.atttypid JOIN pg_type b ON b.oid = CASE WHEN t.typtype = 'd' THEN t.typbasetype ELSE t.oid END
+     WHERE a.attrelid = ${rows[0].oid} AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum`
+  )).rows;
+  const missing = columns2.filter((c2) => !cols.some((x) => x.name === c2));
+  if (missing.length) return `the migrations do not create the column ${missing.join(", ")}`;
+  return { oid: rows[0].oid, full: `${name(rows[0].schema)}.${name(rows[0].relname)}`, columns: cols };
+}
+function value(c2, s) {
+  const limit = c2.mod > 4 ? c2.mod - 4 : 0;
+  if (c2.labels?.length) return `(ARRAY[${c2.labels.map(text2).join(",")}])[1 + (${s}) % ${c2.labels.length}]::${c2.type}`;
+  if (c2.base.startsWith("_")) return `'{}'::${c2.type}`;
+  switch (c2.base) {
+    case "int2":
+      return `((${s}) % 32000)::int2`;
+    case "int4":
+    case "int8":
+    case "oid":
+      return `(${s})::${c2.type}`;
+    case "float4":
+    case "float8":
+      return `(${s})::${c2.base}`;
+    case "numeric":
+      return `((${s}) % 9)::${c2.type}`;
+    case "text":
+    case "varchar":
+    case "bpchar":
+    case "citext":
+      return limit ? `left(md5((${s})::text), ${limit})::${c2.type}` : `md5((${s})::text)::${c2.type}`;
+    case "uuid":
+      return `md5((${s})::text)::uuid`;
+    case "bool":
+      return `(${s}) % 2 = 0`;
+    case "timestamp":
+    case "timestamptz":
+      return `(timestamp '2026-01-01' - (${s}) * interval '1 minute')::${c2.type}`;
+    case "date":
+      return `(date '2026-01-01' - ((${s}) % 9000)::int)`;
+    case "time":
+    case "timetz":
+      return `'12:00'::${c2.type}`;
+    case "interval":
+      return `'1 hour'::interval`;
+    case "json":
+    case "jsonb":
+      return `'{}'::${c2.type}`;
+    case "bytea":
+      return `decode(md5((${s})::text), 'hex')`;
+    case "inet":
+    case "cidr":
+      return `('10.0.0.0'::inet + ((${s}) % 16000000))::${c2.type}`;
+    case "tsvector":
+      return `''::tsvector`;
+    default:
+      return null;
+  }
+}
+function indexOf(plan) {
+  if (plan["Node Type"] === "Seq Scan") return null;
+  if (plan["Index Name"]) return plan["Index Name"];
+  for (const p of plan.Plans ?? []) {
+    const r = indexOf(p);
+    if (r !== void 0) return r;
+  }
+  return void 0;
+}
+async function ask(db, sql) {
+  let index, pages = 0;
+  const times = [];
+  for (let i = 0; i < 5; i++) {
+    const { rows } = await db.query(`EXPLAIN (ANALYZE, BUFFERS, TIMING OFF, FORMAT JSON) ${sql}`);
+    const [x] = typeof rows[0]["QUERY PLAN"] === "string" ? JSON.parse(rows[0]["QUERY PLAN"]) : rows[0]["QUERY PLAN"];
+    index = indexOf(x.Plan);
+    pages = (x.Plan["Shared Hit Blocks"] ?? 0) + (x.Plan["Shared Read Blocks"] ?? 0);
+    times.push(x["Execution Time"]);
+  }
+  return { index, pages, ms: times.sort((a, b) => a - b)[2] };
+}
+async function judge(b, table, columns2, rows) {
+  const { db } = b, unknown = (detail) => ({ verdict: "unknown", detail });
+  const t = await findTable(db, table, columns2);
+  if (typeof t === "string") return unknown(t);
+  const lost = b.failed.find((s) => new RegExp(`(?<![\\w-])${table.replace(/[^\w]/g, "\\$&")}(?![\\w-])`).test(s) && !/^\s*(?:INSERT|UPDATE|DELETE|WITH|SELECT|LOCK|TRUNCATE|GRANT|REVOKE|COMMENT)\b/i.test(bare(s)));
+  if (lost) return unknown(`a migration of this table did not run here: ${bare(lost).replace(/\s+/g, " ").slice(0, 90)}`);
+  const searched = new Set(columns2), names2 = [], values = [];
+  for (const c2 of t.columns) {
+    if (c2.generated) continue;
+    const v = value(c2, searched.has(c2.name) ? `(g::bigint * 7919 % ${rows}) / ${SAME}` : "g");
+    if (v === null) {
+      if (c2.nullable && !searched.has(c2.name)) continue;
+      return unknown(`no test data for the type ${c2.type}`);
+    }
+    names2.push(name(c2.name));
+    values.push(v);
+  }
+  await db.exec("BEGIN");
+  try {
+    await db.exec(`SET LOCAL session_replication_role = replica; SET LOCAL max_parallel_workers_per_gather = 0; SET LOCAL jit = off`);
+    for (const { conname } of (await db.query(`SELECT conname FROM pg_constraint WHERE conrelid = ${t.oid} AND contype IN ('c','x')`)).rows) await db.exec(`ALTER TABLE ${t.full} DROP CONSTRAINT ${name(conname)}`);
+    const insert = `INSERT INTO ${t.full} (${names2.join(",")}) SELECT ${values.join(",")} FROM generate_series(1, ${rows}) g`;
+    await db.exec("SAVEPOINT filled");
+    try {
+      await db.exec(insert);
+    } catch {
+      await db.exec("ROLLBACK TO filled");
+      await db.exec(`${insert} ON CONFLICT DO NOTHING`);
+    }
+    await db.exec(`ANALYZE ${t.full}`);
+    const list = columns2.map(name).join(", "), [row] = (await db.query(`SELECT ${columns2.map((c2, i) => `${name(c2)}::text AS v${i}`).join(", ")} FROM ${t.full} OFFSET ${rows >> 1} LIMIT 1`)).rows;
+    if (!row) return unknown("a unique constraint keeps the test rows out");
+    const type = (c2) => t.columns.find((x) => x.name === c2).type;
+    const sql = `SELECT * FROM ${t.full} WHERE ${columns2.map((c2, i) => `${name(c2)} = ${text2(row[`v${i}`])}::${type(c2)}`).join(" AND ")}`;
+    const before = await ask(db, sql);
+    if (before.index === void 0) return unknown("the plan has a form that is not understood");
+    await db.exec(`CREATE INDEX gitstress_suggestion ON ${t.full} (${list})`);
+    await db.exec(`ANALYZE ${t.full}`);
+    const after = await ask(db, sql);
+    if (before.index) {
+      const [{ size }] = (await db.query(`SELECT relpages::int AS size FROM pg_class WHERE relname = ${text2(before.index)} AND relkind = 'i' ORDER BY (SELECT count(*) FROM pg_index WHERE indexrelid = pg_class.oid AND indrelid = ${t.oid}) DESC LIMIT 1`)).rows;
+      if (before.pages - after.pages < size / 4) return { verdict: "covered", detail: `PostgreSQL finds the rows with ${before.index}`, rows, beforeMs: before.ms, afterMs: after.ms };
+      if (after.index === "gitstress_suggestion") return { verdict: "confirmed", detail: `PostgreSQL has to read most of ${before.index}, and uses the suggested index`, rows, beforeMs: before.ms, afterMs: after.ms };
+    }
+    if (after.index !== "gitstress_suggestion") return { verdict: "useless", detail: "PostgreSQL reads the whole table with the suggested index as well", rows, beforeMs: before.ms, afterMs: after.ms };
+    if (after.pages * 2 > before.pages) return { verdict: "useless", detail: "PostgreSQL uses the suggested index, but reads almost as much", rows, beforeMs: before.ms, afterMs: after.ms };
+    return { verdict: "confirmed", detail: "PostgreSQL reads the whole table, and uses the suggested index", rows, beforeMs: before.ms, afterMs: after.ms };
+  } catch (err) {
+    return unknown(`PostgreSQL refused: ${(err instanceof Error ? err.message : String(err)).split("\n")[0].slice(0, 120)}`);
+  } finally {
+    await db.exec("ROLLBACK").catch(() => {
+    });
+  }
+}
+async function proveIndexes(files, findings, open, opts = {}) {
+  const asked = findings.filter((f) => f.query), sets = migrationSets(files), built = /* @__PURE__ */ new Map(), known = /* @__PURE__ */ new Map();
+  const result = { engine: null, migrations: [], proofs: [] };
+  try {
+    for (const [i, f] of asked.entries()) {
+      opts.onProgress?.(i, asked.length);
+      const { table, columns: columns2, schema, dialect } = f.query, key = `${schema}|${table}|${columns2.join()}`;
+      let answer = known.get(key);
+      if (!answer) {
+        if (dialect && dialect !== "postgresql" && dialect !== "unknown") answer = { verdict: "unknown", detail: `the project uses ${dialect}, not PostgreSQL` };
+        else if (!sets.length) answer = { verdict: "unknown", detail: "the project has no SQL migrations that could be run" };
+        else {
+          answer = { verdict: "unknown", detail: "the migrations do not create this table" };
+          for (const set of [...sets].sort((a, b) => nearness(schema, b.root) - nearness(schema, a.root))) {
+            let b = built.get(set.root);
+            if (!b) {
+              built.set(set.root, b = await build(open, set));
+              result.engine ??= (await b.db.query(`SELECT 'PostgreSQL ' || current_setting('server_version') AS v`)).rows[0].v;
+              result.migrations.push({ root: set.root, files: set.files.length, statements: b.statements, failed: b.failed.length });
+            }
+            const a = await judge(b, table, columns2, opts.rows ?? ROWS);
+            if (!/do not create/.test(a.detail)) {
+              answer = a;
+              break;
+            }
+            if (/column/.test(a.detail)) answer = a;
+          }
+        }
+        known.set(key, answer);
+      }
+      result.proofs.push({ finding: f, ...answer });
+    }
+  } finally {
+    for (const b of built.values()) await b.db.close().catch(() => {
+    });
+  }
+  return result;
+}
+var WORD = { confirmed: "CONFIRMED", covered: "WRONG", useless: "NO HELP", unknown: "NOT ASKED" };
+var ms = (x) => x >= 10 ? x.toFixed(0) : x.toFixed(x >= 1 ? 1 : 2);
+function renderProofs(r, target) {
+  const count = (v) => r.proofs.filter((p) => p.verdict === v).length, out = [""];
+  if (!r.proofs.length) return "\n  No finding about a missing index, so there is nothing to ask.\n";
+  out.push(`  ${target}: ${r.proofs.length} ${r.proofs.length === 1 ? "finding" : "findings"} about missing indexes${r.engine ? `, asked ${r.engine}` : ""}`);
+  for (const m of r.migrations) out.push(`  Ran ${m.files} migrations of ${m.root} (${m.statements - m.failed} of ${m.statements} statements)`);
+  out.push("");
+  for (const v of ["covered", "useless", "confirmed", "unknown"]) for (const p of r.proofs.filter((x) => x.verdict === v)) {
+    out.push(`  ${WORD[v].padEnd(10)} ${p.finding.query.table}(${p.finding.query.columns.join(", ")})  ${p.finding.file}:${p.finding.line}`);
+    out.push(`             ${p.detail}${p.beforeMs !== void 0 && p.afterMs !== void 0 ? `: ${ms(p.beforeMs)} ms, then ${ms(p.afterMs)} ms with ${p.rows.toLocaleString("en-US")} made-up rows` : ""}`);
+  }
+  out.push("", `  ${count("confirmed")} confirmed, ${count("covered") + count("useless")} wrong, ${count("unknown")} not asked. How large your tables really are, only you know.`, "");
+  return out.join("\n");
+}
+
 // src/truth/measure.ts
 import http from "http";
 import https from "https";
@@ -9192,9 +9510,9 @@ async function measure(opts) {
     const req = lib.request(url, { method, agent, headers: { ...opts.body ? { "content-length": Buffer.byteLength(opts.body).toString() } : {}, ...opts.headers } }, (res) => {
       res.resume();
       res.on("end", () => {
-        const ms2 = performance.now() - t0;
+        const ms3 = performance.now() - t0;
         const code2 = res.statusCode ?? 0;
-        resolve(code2 >= 400 ? { ms: ms2, error: `HTTP ${code2}` } : { ms: ms2 });
+        resolve(code2 >= 400 ? { ms: ms3, error: `HTTP ${code2}` } : { ms: ms3 });
       });
       res.on("error", (e) => resolve({ ms: performance.now() - t0, error: e.code || "response error" }));
     });
@@ -9267,11 +9585,11 @@ async function measure(opts) {
   let saturatesAt = range ? range[0] : null;
   const upToPeak = peakStage ? healthy.filter((st) => st.concurrency <= peakStage.concurrency && st.ok > 0) : [];
   const baseMean = upToPeak.length ? Math.min(...upToPeak.map((st) => st.meanMs)) : stages[0]?.meanMs ?? 0;
-  const ms = (v) => v < 10 ? v.toFixed(1) : String(Math.round(v));
+  const ms2 = (v) => v < 10 ? v.toFixed(1) : String(Math.round(v));
   if (stopReason === "saturation" && peakStage) {
     const nStar = peakStage.throughput * (baseMean / 1e3);
     saturatesAt = Math.max(1, Math.round(nStar));
-    kneeFormula = `${Math.round(peakStage.throughput)} req/s peak \xD7 ${ms(baseMean)} ms fastest latency = ${nStar.toFixed(1)}`;
+    kneeFormula = `${Math.round(peakStage.throughput)} req/s peak \xD7 ${ms2(baseMean)} ms fastest latency = ${nStar.toFixed(1)}`;
   }
   const ramp = stages.filter((s) => !s.refine);
   const last = ramp[ramp.length - 1];
@@ -9281,7 +9599,7 @@ async function measure(opts) {
     const bracket = range ? range[1] - range[0] > 1 ? ` (limit lies between ${range[0]} and ${range[1]})` : "" : "";
     switch (stopReason) {
       case "saturation":
-        return `Saturates at ~${saturatesAt} concurrent requests (${kneeFormula}). Throughput plateaus at ~${Math.round(peakStage.throughput)} req/s; beyond that, extra requests only queue (mean latency ${ms(baseMean)} ms without queueing \u2192 ${ms(last.meanMs)} ms at ${last.concurrency}).`;
+        return `Saturates at ~${saturatesAt} concurrent requests (${kneeFormula}). Throughput plateaus at ~${Math.round(peakStage.throughput)} req/s; beyond that, extra requests only queue (mean latency ${ms2(baseMean)} ms without queueing \u2192 ${ms2(last.meanMs)} ms at ${last.concurrency}).`;
       case "errors":
         return saturatesAt === null ? `Errors above ${(maxErrorRate * 100).toFixed(0)}% from the first stage (${Object.entries(last.errorKinds).map(([k, v]) => `${k}\xD7${v}`).join(", ")}). Fix the endpoint before measuring capacity.` : `Fails at ~${failing.concurrency} concurrent requests: errors above ${(maxErrorRate * 100).toFixed(0)}% (${Object.entries(failing.errorKinds).map(([k, v]) => `${k}\xD7${v}`).join(", ")}). Clean up to ${saturatesAt}${bracket}. Peak ${peak}.`;
       case "slo":
@@ -9360,28 +9678,28 @@ function compare(base, current, failOnDropPct) {
   const saturationChangePct = pct(base.median.saturatesAt, current.median.saturatesAt);
   const dropped = failOnDropPct !== null && peakChangePct !== null && peakChangePct < -failOnDropPct;
   const fmt = (v) => v === null ? "n/a" : `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
-  const text2 = [
+  const text3 = [
     `Peak throughput: ${base.median.peakThroughput ?? "\u2014"} \u2192 ${current.median.peakThroughput ?? "\u2014"} req/s (${fmt(peakChangePct)})`,
     `Saturation point: ${base.median.saturatesAt ?? "\u2014"} \u2192 ${current.median.saturatesAt ?? "\u2014"} concurrent (${fmt(saturationChangePct)})`,
     `Medians of ${base.runs.length} baseline run(s) and ${current.runs.length} current run(s).`,
     ...failOnDropPct !== null ? [dropped ? `FAIL: peak throughput dropped more than ${failOnDropPct}%.` : `OK: within the ${failOnDropPct}% allowed drop.`] : []
   ].join("\n");
-  return { peakChangePct, saturationChangePct, dropped, text: text2 };
+  return { peakChangePct, saturationChangePct, dropped, text: text3 };
 }
 
 // src/truth/format_brief.ts
 var MARK = { high: ["31", "\u2588"], medium: ["33", "\u2584"], low: ["90", "\xB7"] };
 var LEVELS = ["high", "medium", "low"];
-function wrap(text2, width) {
+function wrap(text3, width) {
   const lines2 = [""];
-  for (const word of text2.split(/\s+/).filter(Boolean)) {
+  for (const word of text3.split(/\s+/).filter(Boolean)) {
     const last = lines2[lines2.length - 1];
     if (last && last.length + 1 + word.length > width) lines2.push(word);
     else lines2[lines2.length - 1] = last ? `${last} ${word}` : word;
   }
   return lines2;
 }
-var firstSentence = (text2) => /^.*?[.!?](?=\s+[A-Z`]|$)/s.exec(text2.trim())?.[0] ?? text2.trim();
+var firstSentence = (text3) => /^.*?[.!?](?=\s+[A-Z`]|$)/s.exec(text3.trim())?.[0] ?? text3.trim();
 function code(f) {
   const shown2 = f.evidence.find((e) => e.lines.some((l) => new RegExp(`^\\s*${f.line} \u2502`).test(l)) && e.file === f.file) ?? f.evidence[0];
   const lines2 = (shown2?.lines ?? []).map((l) => /^\s*(\d+)\s*│ ?(.*)$/.exec(l)).filter((m) => m !== null).map((m) => ({ n: m[1], text: m[2].replace(/\t/g, "  ").trimEnd(), hit: Number(m[1]) === f.line }));
@@ -9416,14 +9734,14 @@ function renderBrief(r, o = {}) {
     title.forEach((t, k) => out.push(`  ${k ? " ".repeat(8) : c2(`1;${MARK[f.severity][0]}`, label3.padEnd(8))}${c2("1", t)}`));
     out.push(`  ${" ".repeat(8)}${c2("36", `${f.file}:${f.line}`)}`, "");
     for (const l of code(f)) {
-      const text2 = l.text.length > room - 4 ? `${l.text.slice(0, room - 5)}\u2026` : l.text;
-      out.push(l.hit ? `  ${c2("31", "\u25B6")}${l.n.padStart(6)} ${c2("31", "\u2502")} ${c2("1", text2)}` : c2("90", `   ${l.n.padStart(6)} \u2502 ${text2}`));
+      const text3 = l.text.length > room - 4 ? `${l.text.slice(0, room - 5)}\u2026` : l.text;
+      out.push(l.hit ? `  ${c2("31", "\u25B6")}${l.n.padStart(6)} ${c2("31", "\u2502")} ${c2("1", text3)}` : c2("90", `   ${l.n.padStart(6)} \u2502 ${text3}`));
     }
     out.push("");
-    for (const [name, text2] of [["Path", way(f)], ["Why", firstSentence(f.impact)], ["Fix", firstSentence(f.fix.summary)]]) if (text2) wrap(text2, room).forEach((t, k) => out.push(`  ${c2(name === "Fix" ? "1;32" : "1", (k ? "" : name).padEnd(8))}${t}`));
+    for (const [name2, text3] of [["Path", way(f)], ["Why", firstSentence(f.impact)], ["Fix", firstSentence(f.fix.summary)]]) if (text3) wrap(text3, room).forEach((t, k) => out.push(`  ${c2(name2 === "Fix" ? "1;32" : "1", (k ? "" : name2).padEnd(8))}${t}`));
   });
   out.push("", `  ${c2("90", "\u2500".repeat(width - 4))}`, "");
-  const say = (text2, style = "90") => wrap(text2, width - 4).forEach((t) => out.push(`  ${c2(style, t)}`));
+  const say = (text3, style = "90") => wrap(text3, width - 4).forEach((t) => out.push(`  ${c2(style, t)}`));
   if (total > show) say(`And ${total - show} more.`);
   if (r.changedSince) {
   } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Python, Go, Java, C#, PHP and Ruby.`, "33");
@@ -9437,7 +9755,7 @@ function renderBrief(r, o = {}) {
   const npx = o.command?.startsWith("npx ") ? "npx " : "";
   const hints = [[total ? "All of it, with the proof" : "What was checked", `${o.command ?? `gitstress ${r.target}`} --details`], ...r.changedSince ? [] : [["Find the real limit", `${npx}gitstress measure http://localhost:3000/page`]]];
   const label2 = Math.max(...hints.map((h) => h[0].length)) + 3, oneLine = hints.every((h) => label2 + 2 + h[1].length <= width);
-  for (const [name, command] of hints) out.push(...oneLine ? [`  ${c2("90", name.padEnd(label2))}${command}`] : [`  ${c2("90", name)}`, `    ${command}`]);
+  for (const [name2, command] of hints) out.push(...oneLine ? [`  ${c2("90", name2.padEnd(label2))}${command}`] : [`  ${c2("90", name2)}`, `    ${command}`]);
   return out.concat("").join("\n");
 }
 
@@ -9599,6 +9917,9 @@ USAGE
                                               Remote repos are downloaded as one archive (GITHUB_TOKEN for private).
   gitstress measure <url>                     Ramp concurrency against a running service and report
                                               where throughput stops scaling (aliases: verify, bench).
+  gitstress prove <dir | owner/repo>          Let PostgreSQL judge the findings about missing indexes: it runs your SQL
+                                              migrations in memory and asks the planner. Needs one more package:
+                                              npx -p gitstress -p @electric-sql/pglite gitstress prove .
   gitstress rules                             List the rules.
   gitstress install                           Teach your coding agents to check the backend code they write
                                               (Claude Code, Codex, Cursor, OpenCode, GitHub Copilot, Gemini CLI).
@@ -9712,12 +10033,12 @@ var str = (p, ...names2) => {
   }
   return void 0;
 };
-function num(p, name, fallback) {
-  const v = p.flags.get(name);
+function num(p, name2, fallback) {
+  const v = p.flags.get(name2);
   if (v === void 0 || v === true) return fallback;
   const n = Number(v);
   if (!Number.isFinite(n) || n <= 0) {
-    console.error(`${name} expects a positive number`);
+    console.error(`${name2} expects a positive number`);
     process.exit(2);
   }
   return n;
@@ -9727,11 +10048,11 @@ function parseRepoSlug(arg) {
   const parts = clean.split("/");
   return parts.length === 2 && /^[\w.-]+$/.test(parts[0]) && /^[\w.-]+$/.test(parts[1]) ? { owner: parts[0], repo: parts[1] } : null;
 }
-function emit(text2, out) {
+function emit(text3, out) {
   if (out) {
-    fs5.writeFileSync(out, text2.endsWith("\n") ? text2 : text2 + "\n");
+    fs5.writeFileSync(out, text3.endsWith("\n") ? text3 : text3 + "\n");
     console.error(`Wrote ${out}`);
-  } else console.log(text2);
+  } else console.log(text3);
 }
 var SEVERITY_RANK = { high: 3, medium: 2, low: 1 };
 async function runScan(p, target) {
@@ -9890,6 +10211,29 @@ ${c2.text}`);
   }
   return failed ? 1 : 0;
 }
+async function runProve(p) {
+  const target = p.positional[1] || ".", resolved = path5.resolve(target), json = p.flags.has("--json");
+  const open = await loadPostgres();
+  if (!open) {
+    console.error("PostgreSQL in memory is one more package (27 MB):\n\n  npx -p gitstress -p @electric-sql/pglite gitstress prove .\n");
+    return 2;
+  }
+  let files;
+  if (fs5.existsSync(resolved) && fs5.statSync(resolved).isDirectory()) files = collectDirectory(resolved);
+  else {
+    const slug = parseRepoSlug(target);
+    if (!slug) {
+      console.error(`Not a directory or GitHub repository: ${target}`);
+      return 2;
+    }
+    files = (await fetchRepoTarball(slug.owner, slug.repo, { ref: str(p, "--ref"), token: process.env.GITHUB_TOKEN || void 0, keep: shouldKeep })).files;
+  }
+  const scan = scanFiles(target, files), live = !json && Boolean(process.stderr.isTTY);
+  const result = await proveIndexes(files, scan.findings, open, { onProgress: live ? (i, n) => process.stderr.write(`\r  Asking PostgreSQL, ${i + 1} of ${n} `) : void 0 });
+  if (live) process.stderr.write("\r\x1B[K");
+  console.log(json ? JSON.stringify(result, null, 2) : renderProofs(result, target));
+  return 0;
+}
 function listRules() {
   const w = Math.max(...RULE_CATALOG.map((r) => r.id.length));
   for (const r of RULE_CATALOG) console.log(`${r.id.padEnd(w)}  ${r.summary}`);
@@ -9944,6 +10288,7 @@ async function main() {
   }
   const cmd = p.positional[0];
   if (cmd === "measure" || cmd === "verify" || cmd === "bench") return runMeasure(p);
+  if (cmd === "prove") return runProve(p);
   if (cmd === "rules") return listRules();
   if (cmd === "install" || cmd === "uninstall") return runInstall(p, cmd === "uninstall");
   if (cmd === "scan") return runScan(p, p.positional[1] || ".");

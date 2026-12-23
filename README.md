@@ -74,6 +74,18 @@ Claude Code, Codex, Cursor, OpenCode, GitHub Copilot and Gemini CLI then check t
     fail-on: high
 ```
 
+## Let PostgreSQL judge
+
+A missing index is easy to claim. This asks the database instead:
+
+```bash
+npx -p gitstress -p @electric-sql/pglite gitstress prove .
+```
+
+It runs your own SQL migrations in a real PostgreSQL in memory, fills the table with made-up rows, and times the search twice, without and with the suggested index. PostgreSQL then confirms the finding or contradicts it. Nothing leaves your computer, and your database is not touched.
+
+Works with Prisma, Drizzle and other SQL migrations for PostgreSQL. It cannot know how large your tables really are.
+
 ## Find the real limit
 
 A scan can prove *that* a line breaks, never *at how many users*. For that, start your app and measure it:

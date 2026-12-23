@@ -20,7 +20,7 @@ inputs:
     default: 'false'
   version:
     description: gitstress npm version to run.
-    default: '0.13'
+    default: '0.14'
 
 runs:
   using: composite

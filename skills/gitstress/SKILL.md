@@ -4,7 +4,7 @@ description: Finds code that breaks under concurrent load in TypeScript, JavaScr
 license: Apache-2.0
 compatibility: Needs Node.js 18 or later and network access for npx. Checking only changed code needs git.
 metadata:
-  version: "0.13.0"
+  version: "0.14.0"
   source: https://github.com/gitstress/gitstress
 ---
 
@@ -17,7 +17,7 @@ GitStress reads backend code and reports concurrency problems: missing indexes, 
 From the project folder:
 
 ```bash
-npx --yes gitstress@0.13 . --changed
+npx --yes gitstress@0.14 . --changed
 ```
 
 This reports only what the change introduced, compared with the default branch. Commits on the branch, staged, unstaged and new files all count. Skip it when the change only touches docs, styles, tests or browser code.
@@ -39,17 +39,17 @@ Then tell the user what was found, with `file:line`, and what you did about each
 ## When the user asks to check the whole project
 
 ```bash
-npx --yes gitstress@0.13 .
+npx --yes gitstress@0.14 .
 ```
 
-Summarise the findings that matter and let the user choose what to fix. Do not start fixing older findings on your own. `npx --yes gitstress@0.13 rules` lists what is checked.
+Summarise the findings that matter and let the user choose what to fix. Do not start fixing older findings on your own. `npx --yes gitstress@0.14 rules` lists what is checked.
 
 ## When the user asks how much load it can take
 
 A scan cannot answer that. Never state a number of users, requests per second, or a speed-up based on a scan. Only a measurement can:
 
 ```bash
-npx --yes gitstress@0.13 measure http://localhost:3000/some/endpoint
+npx --yes gitstress@0.14 measure http://localhost:3000/some/endpoint
 ```
 
 It sends thousands of real requests, so:

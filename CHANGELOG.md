@@ -4,7 +4,7 @@ All notable changes to the GitStress CLI and core open-source concurrency engine
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.14.0] - 2026-12-23
 
 ### Added
 - `gitstress prove` lets PostgreSQL judge the findings about missing indexes. It runs the project's SQL migrations in memory (PGlite, installed only for this), fills the table with made-up rows, and compares the search with and without the suggested index. An index that is used but read from end to end does not count as one. What could not be asked is listed with the reason.

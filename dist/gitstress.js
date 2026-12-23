@@ -8881,7 +8881,7 @@ function parsePax(data) {
 }
 
 // src/truth/scan.ts
-var VERSION = "0.13.0";
+var VERSION = "0.14.0";
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",

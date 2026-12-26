@@ -14,12 +14,15 @@ const SQL = /["'`]\s*(?:SELECT\s[\s\S]{1,600}?\sFROM\s|INSERT\s+(?:IGNORE\s+)?IN
 
 /** Database libraries whose models and queries no rule reads. */
 const UNREAD: Array<[name: string, lang: SourceFile['lang'], pattern: RegExp]> = [
-  ...([['Sequelize', 'sequelize'], ['Knex', 'knex'], ['Mongoose', 'mongoose'], ['Kysely', 'kysely'], ['MikroORM', '@mikro-orm/core'], ['Objection', 'objection']] as const)
+  ...([['Sequelize', 'sequelize'], ['Knex', 'knex'], ['Mongoose', 'mongoose'], ['Kysely', 'kysely'], ['MikroORM', '@mikro-orm/core'], ['Objection', 'objection'], ['MongoDB', 'mongodb'], ['Firestore', 'firebase/firestore'], ['Firestore', 'firebase-admin/firestore']] as const)
     .map(([name, module]): [string, SourceFile['lang'], RegExp] => [name, 'ts', new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
   ['ent', 'go', /"entgo\.io\/ent"/], ['Bun', 'go', /"github\.com\/uptrace\/bun"/],
   ['MyBatis', 'java', /import\s+(?:org\.apache\.ibatis|com\.baomidou\.mybatisplus)\./], ['Dapper', 'cs', /using\s+Dapper\b/], ['Doctrine', 'php', /use\s+Doctrine\\ORM/],
-  ['Peewee', 'py', /^\s*(?:from|import)\s+peewee\b/m], ['Tortoise ORM', 'py', /^\s*(?:from|import)\s+tortoise\b/m], ['MongoEngine', 'py', /^\s*(?:from|import)\s+mongoengine\b/m]
+  ['MongoDB', 'py', /^\s*(?:from|import)\s+(?:pymongo|motor)\b/m], ['Peewee', 'py', /^\s*(?:from|import)\s+peewee\b/m], ['Tortoise ORM', 'py', /^\s*(?:from|import)\s+tortoise\b/m], ['MongoEngine', 'py', /^\s*(?:from|import)\s+mongoengine\b/m]
 ];
+
+/** Supabase from the browser or the server: `supabase.from('orders').select()`. Its import alone may only be for the login. */
+const SUPABASE = /['"]@supabase\/(?:supabase-js|ssr|postgrest-js|auth-helpers-\w+)['"]/, SUPABASE_QUERY = /\.from\(\s*[\w.'"`$]+\s*\)\s*\.(?:select|insert|upsert|update|delete)\(|\.rpc\(\s*['"`]/;
 
 const LANGUAGES: Record<string, string> = { kt: 'Kotlin', scala: 'Scala', groovy: 'Groovy', clj: 'Clojure', rs: 'Rust', fs: 'F#', vb: 'Visual Basic', ex: 'Elixir', exs: 'Elixir', erl: 'Erlang', c: 'C', cc: 'C++', cpp: 'C++', cxx: 'C++', swift: 'Swift', dart: 'Dart', zig: 'Zig', hs: 'Haskell', lua: 'Lua', pl: 'Perl', cr: 'Crystal', ml: 'OCaml', nim: 'Nim' };
 /** The language of a source file that no rule reads, or null. */
@@ -44,6 +47,8 @@ export function coverageOf(files: SourceFile[], schemas: string[], rules: string
       sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
     }
   }
+  const web = files.filter(f => f.lang === 'ts' && !isNonServingPath(f.path));
+  if (web.some(f => SUPABASE.test(f.code)) && web.some(f => SUPABASE_QUERY.test(f.code))) unread.add('Supabase');
   // in use, but its tables were not found: then nothing was checked
   const frameworks = frameworksOf(files);
   for (const [name, schema] of [['GORM', 'GORM'], ['TypeORM', 'TypeORM'], ['JPA', 'JPA'], ['Entity Framework', 'EFCore'], ['Laravel', 'Laravel'], ['Rails', 'Rails']]) if (frameworks.includes(name) && !schemas.includes(schema)) unread.add(name === 'Laravel' ? 'Eloquent' : name === 'Rails' ? 'ActiveRecord' : name);

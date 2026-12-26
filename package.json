@@ -1,6 +1,6 @@
 {
   "name": "gitstress",
-  "version": "0.14.0",
+  "version": "0.14.1",
   "description": "Finds the code that breaks under concurrent load, with the lines that prove it, and measures where your service saturates. For TypeScript, JavaScript, Python, Go, Java, C#, PHP and Ruby backends.",
   "type": "module",
   "repository": {

@@ -6016,16 +6016,19 @@ function frameworksOf(files) {
 // src/truth/coverage.ts
 var SQL = /["'`]\s*(?:SELECT\s[\s\S]{1,600}?\sFROM\s|INSERT\s+(?:IGNORE\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+[\w."`$\\{}]+\s+SET\s|DELETE\s+FROM\s)/g;
 var UNREAD = [
-  ...[["Sequelize", "sequelize"], ["Knex", "knex"], ["Mongoose", "mongoose"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"]].map(([name2, module]) => [name2, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
+  ...[["Sequelize", "sequelize"], ["Knex", "knex"], ["Mongoose", "mongoose"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"], ["MongoDB", "mongodb"], ["Firestore", "firebase/firestore"], ["Firestore", "firebase-admin/firestore"]].map(([name2, module]) => [name2, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
   ["ent", "go", /"entgo\.io\/ent"/],
   ["Bun", "go", /"github\.com\/uptrace\/bun"/],
   ["MyBatis", "java", /import\s+(?:org\.apache\.ibatis|com\.baomidou\.mybatisplus)\./],
   ["Dapper", "cs", /using\s+Dapper\b/],
   ["Doctrine", "php", /use\s+Doctrine\\ORM/],
+  ["MongoDB", "py", /^\s*(?:from|import)\s+(?:pymongo|motor)\b/m],
   ["Peewee", "py", /^\s*(?:from|import)\s+peewee\b/m],
   ["Tortoise ORM", "py", /^\s*(?:from|import)\s+tortoise\b/m],
   ["MongoEngine", "py", /^\s*(?:from|import)\s+mongoengine\b/m]
 ];
+var SUPABASE = /['"]@supabase\/(?:supabase-js|ssr|postgrest-js|auth-helpers-\w+)['"]/;
+var SUPABASE_QUERY = /\.from\(\s*[\w.'"`$]+\s*\)\s*\.(?:select|insert|upsert|update|delete)\(|\.rpc\(\s*['"`]/;
 var LANGUAGES = { kt: "Kotlin", scala: "Scala", groovy: "Groovy", clj: "Clojure", rs: "Rust", fs: "F#", vb: "Visual Basic", ex: "Elixir", exs: "Elixir", erl: "Erlang", c: "C", cc: "C++", cpp: "C++", cxx: "C++", swift: "Swift", dart: "Dart", zig: "Zig", hs: "Haskell", lua: "Lua", pl: "Perl", cr: "Crystal", ml: "OCaml", nim: "Nim" };
 var unreadLanguage = (path6) => LANGUAGES[/\.(\w+)$/.exec(path6)?.[1].toLowerCase() ?? ""] ?? null;
 function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map()) {
@@ -6046,6 +6049,8 @@ function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map
       sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
     }
   }
+  const web = files.filter((f) => f.lang === "ts" && !isNonServingPath(f.path));
+  if (web.some((f) => SUPABASE.test(f.code)) && web.some((f) => SUPABASE_QUERY.test(f.code))) unread2.add("Supabase");
   const frameworks = frameworksOf(files);
   for (const [name2, schema] of [["GORM", "GORM"], ["TypeORM", "TypeORM"], ["JPA", "JPA"], ["Entity Framework", "EFCore"], ["Laravel", "Laravel"], ["Rails", "Rails"]]) if (frameworks.includes(name2) && !schemas.includes(schema)) unread2.add(name2 === "Laravel" ? "Eloquent" : name2 === "Rails" ? "ActiveRecord" : name2);
   const unreadLanguages = [...unreadFiles].map(([name2, n]) => ({ name: name2, files: n })).sort((a, b) => b.files - a.files), readable = files.filter((f) => f.lang !== "other" && f.lang !== "prisma").length;
@@ -8895,7 +8900,7 @@ function parsePax(data) {
 }
 
 // src/truth/scan.ts
-var VERSION = "0.14.0";
+var VERSION = "0.14.1";
 var SKIP_DIRS = /* @__PURE__ */ new Set([
   "node_modules",
   ".git",

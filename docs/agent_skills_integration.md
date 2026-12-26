@@ -17,7 +17,7 @@ Start a new agent session afterwards. The agent uses the skill on its own when i
 
 ## What the agent does
 
-1. After changing backend code it runs `npx --yes gitstress@0.14 . --changed`.
+1. After changing backend code it runs `npx --yes gitstress@0.15 . --changed`.
 2. It reads each finding and checks its assumptions. Many findings are true but harmless, such as a slow query on an admin page, and the skill tells the agent to leave those alone and say why.
 3. It fixes what is real, runs the scan and your tests again, and reports what it did.
 
@@ -48,6 +48,6 @@ The skill follows the [Agent Skills](https://agentskills.io) format, so `npx ski
 
 ## Security
 
-- The agent runs a published npm package through `npx`, limited to the 0.14 series. To pin an exact version, add `gitstress` to your dev dependencies: `npx` then uses that copy.
+- The agent runs a published npm package through `npx`, limited to the 0.15 series. To pin an exact version, add `gitstress` to your dev dependencies: `npx` then uses that copy.
 - A scan reads files and runs `git`. It does not run your code, and it sends nothing anywhere unless you scan a GitHub repository by name, which downloads that repository.
 - `install` does not change your agent's permission settings. The agent asks before running the command unless you have allowed it.

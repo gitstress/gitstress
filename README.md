@@ -69,7 +69,7 @@ Claude Code, Codex, Cursor, OpenCode, GitHub Copilot and Gemini CLI then check t
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: gitstress/gitstress@v0.14
+- uses: gitstress/gitstress@v0.15
   with:
     fail-on: high
 ```
@@ -195,7 +195,7 @@ GitHub Action (findings appear as annotations on the pull request):
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: gitstress/gitstress@v0.14
+- uses: gitstress/gitstress@v0.15
   with:
     fail-on: high                       # high | medium | low | none
     baseline: .gitstress-baseline.json  # optional: only report new findings

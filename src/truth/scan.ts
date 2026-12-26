@@ -34,7 +34,7 @@ import { fetchRepoTarball } from './tarball';
 import type { Finding, ScanResult } from './types';
 
 export { RULES };
-export const VERSION = '0.14.1';
+export const VERSION = '0.15.0';
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'out', 'coverage', 'vendor', 'target',
   '__pycache__', '.venv', 'venv', 'env', 'site-packages', '.turbo', '.cache', '.svelte-kit', '.nuxt', 'third_party']);

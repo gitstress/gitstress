@@ -4,8 +4,9 @@ All notable changes to the GitStress CLI and core open-source concurrency engine
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.14.1] - 2026-12-26
 
+- Projects that keep their data in Supabase, MongoDB or Firestore no longer look fully checked. The report names what it could not read.
 - The command that checks a missing index is now in the words of the project's database. MySQL and SQLite projects got the one for PostgreSQL.
 - Laravel: queries are also read when there is a space after `::` and when the class name is in small letters. Both are legal PHP and were missed.
 - Laravel: no finding for `Model::all()->where(…)`, which PHP filters after loading, or when the only filter is a fixed value such as `title = 'company'` or `debit > 0`.

@@ -4,7 +4,7 @@ description: Finds code that breaks under concurrent load in TypeScript, JavaScr
 license: Apache-2.0
 compatibility: Needs Node.js 18 or later and network access for npx. Checking only changed code needs git.
 metadata:
-  version: "0.14.0"
+  version: "0.14.1"
   source: https://github.com/gitstress/gitstress
 ---
 

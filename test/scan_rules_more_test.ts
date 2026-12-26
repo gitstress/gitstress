@@ -51,6 +51,12 @@ assert.ok(!onPath('src/log.ts', 'function log(res: Response, text: string) {\n  
   assert.strictEqual(cov([{ path: 'src/a.ts', content: 'export const s = "Select a file from the list";' }]).sqlStatements, 0, 'prose is not SQL');
   assert.strictEqual(cov([{ path: 'src/a.test.ts', content: sql(9) }]).sqlStatements, 0, 'tests do not count');
   assert.deepStrictEqual(cov([{ path: 'm.go', content: 'package m\nimport "gorm.io/gorm"\n' }]).unreadLibraries, ['GORM']);
+  // Supabase: the client in one file, the queries in another
+  const client = { path: 'lib/db.ts', content: "import { createClient } from '@supabase/supabase-js';\nexport const db = createClient(a, b);\n" };
+  const asked = cov([client, { path: 'app/api/o/route.ts', content: "export async function GET() {\n  return db\n    .from('orders')\n    .select('id')\n    .eq('owner', 1);\n}\n" }]);
+  assert.deepStrictEqual([asked.unreadLibraries, asked.databaseUnchecked], [['Supabase'], true]);
+  assert.deepStrictEqual(cov([client, { path: 'app/login.ts', content: "export const go = () => db.auth.signInWithOtp({ email });\nconst a = Array.from(x);\n" }]).unreadLibraries, [], 'only the login');
+  assert.deepStrictEqual(cov([{ path: 'a.ts', content: "import { MongoClient } from 'mongodb';\n" }]).unreadLibraries, ['MongoDB']);
   const prisma = cov([{ path: 'prisma/schema.prisma', content: 'model User {\n  id Int @id\n  email String\n}\n' }, { path: 'src/repo.ts', content: sql(6) }]);
   assert.strictEqual(prisma.databaseUnchecked, false, 'index rules ran against the Prisma schema'); assert.ok(prisma.rulesApplied.includes('prisma/unindexed-filter'));
   assert.strictEqual(cov([{ path: 'a.ts', content: 'export const a = 1;' }]).databaseUnchecked, false);

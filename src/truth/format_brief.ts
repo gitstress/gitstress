@@ -1,3 +1,4 @@
+import { uncheckedReason } from './coverage';
 import type { Finding, ScanResult, Severity } from './types';
 
 export interface BriefOptions {
@@ -82,8 +83,7 @@ export function renderBrief(r: ScanResult, o: BriefOptions = {}): string {
   if (r.changedSince) { /* only the change was looked at */ } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Python, Go, Java, C#, PHP and Ruby.`, '33');
   else if (!r.filesScanned) say('There is no code here in a language that the rules read.', '33');
   if (r.coverage.databaseUnchecked) {
-    const how = [r.coverage.unreadLibraries.join(', '), r.coverage.sqlStatements ? `${r.coverage.sqlStatements} handwritten SQL ${r.coverage.sqlStatements === 1 ? 'query' : 'queries'}` : ''].filter(Boolean).join(' and ');
-    say(`Database not checked: ${how}, which no rule can read yet.`, '33');
+    say(`Database not checked: ${uncheckedReason(r.coverage)}.`, '33');
   }
   const hidden = [r.suppressed ? `${r.suppressed} silenced by a comment` : '', r.baselined ? `${r.baselined} in the baseline` : '', r.changedSince?.existing ? `${r.changedSince.existing} older` : ''].filter(Boolean);
   if (hidden.length) say(`Not shown: ${hidden.join(', ')}.`);

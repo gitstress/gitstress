@@ -181,7 +181,7 @@ export function objectKeys(code: string, open: number): Array<{ key: string; val
     const seg = code.slice(segStart, end);
     const trimmed = seg.trim();
     if (!trimmed) return true;
-    if (trimmed.startsWith('...') || trimmed.startsWith('[')) return false;
+    if (trimmed.startsWith('...') || trimmed.startsWith('[') || /^(["'`])[^"'`]*[^\w$"'`][^"'`]*\1\s*:/.test(trimmed)) return false; // 'address.city' is not `address`
     const m = trimmed.match(/^["']?([A-Za-z_$][\w$]*)["']?\s*(:)?/);
     if (!m) return false;
     const colon = seg.indexOf(':');

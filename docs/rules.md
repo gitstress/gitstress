@@ -150,6 +150,24 @@ requests.get/post/… without timeout= inside a request handler.
 
 Does not fire on: `timeout=` given, `**kwargs`, code outside handlers, `async def` (covered by python/blocking-in-async).
 
+## supabase/unindexed-filter
+<a id="supabase-unindexed-filter"></a>
+
+**Supabase query on unindexed columns** · TypeScript, JavaScript, Python
+
+A Supabase query such as `.eq("slug", slug)` filters on columns that no key, unique constraint or index in the SQL files covers.
+
+Does not fire on: tables that no SQL file creates, views, tables whose security rules (RLS) filter by an indexed column, `or()`, text search and `contains`, queries that other code may extend, filters only on fixed values or on boolean, enum and status-like columns.
+
+## mongoose/unindexed-filter
+<a id="mongoose-unindexed-filter"></a>
+
+**Mongoose query on unindexed fields** · TypeScript, JavaScript
+
+`find`, `findOne`, `updateOne` or an aggregation filters on fields that no index of the schema covers.
+
+Does not fire on: schemas with fields from somewhere else (a spread), `$or`, `$text` and nested fields, `$ne`, `$exists` and patterns, fields that a `createIndex` anywhere covers, filters only on fixed values or on boolean, enum and status-like fields, models with the same name.
+
 ## gorm/unindexed-filter
 <a id="gorm-unindexed-filter"></a>
 

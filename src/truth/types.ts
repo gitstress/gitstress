@@ -64,6 +64,8 @@ export interface Coverage {
   sqlExample: { file: string; line: number } | null;
   /** Database libraries in use that no rule reads. */
   unreadLibraries: string[];
+  /** Supabase tables that the code asks for and no SQL file in the repository creates, so their indexes are unknown. */
+  unknownTables?: string[];
   /** Languages in the repository that no rule reads, most files first. */
   unreadLanguages: Array<{ name: string; files: number }>;
   /** Most of its code is in such languages: finding nothing says nothing about it. */

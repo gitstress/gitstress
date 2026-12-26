@@ -44,14 +44,20 @@ function eloquent(code: string, bare: string): string[] | null {
   if (names(bare.replace(/\([\s\S]*?\)(?=\s*(?:->|$))/g, '()'), '->|::').some(n => !PHP_KNOWN.test(n))) return null;
   if (/->(?:find|findOrFail|findMany|findOr|findOrNew|whereKey|whereId)\s*\(/.test(bare)) return null; // the primary key too
   if (/\b(?:DB::raw|function|fn)\b|->(?:orWhere|whereNot\b|whereRaw)/.test(bare)) return null;
+  // what comes after the rows were loaded is filtered by PHP, and no index helps there
+  const loaded = /(?:->|::)\s*(?:all|get|paginate|simplePaginate|cursorPaginate|cursor)\s*\(/.exec(bare), query = loaded ? code.slice(0, loaded.index) : code;
   const cols: string[] = [];
-  for (const m of code.matchAll(/(?:->|::)(where|whereIn|whereBetween|whereDate|firstWhere)\s*\(\s*(['"]?)([\w.]*)\2\s*(?:,\s*(['"])([^'"]*)\4\s*(,)?)?/g)) {
+  let varies = false; // a filter whose value is not written in the code
+  for (const m of query.matchAll(/(?:->|::)\s*(where|whereIn|whereBetween|whereDate|firstWhere)\s*\(\s*(['"]?)([\w.]*)\2\s*(?:,\s*(['"])([^'"]*)\4\s*(,)?)?/g)) {
     if (!m[2] || !m[3]) return null; // where($array), where($column, …)
     if (m[5] !== undefined && m[6] && !/^(?:=|>|<|>=|<=)$/.test(m[5])) { cols.push(`!${m[3]}`); continue; } // like, <>: no index serves it, but others may
     if (m[1] !== 'whereDate') cols.push(m[3].split('.').pop()!);
+    const rest = query.slice(m.index! + m[0].length), fixed = m[5] !== undefined && (m[6] ? m[5] !== '=' && /^\s*(?:-?\d+(?:\.\d+)?|'[^']*'|"[^"]*")\s*\)/.test(rest) : /^\s*\)/.test(rest));
+    if (!fixed) varies = true;
   }
   const good = cols.filter(c => c[0] !== '!');
-  return good.length ? good : null;
+  // `title = 'company'`, `debit > 0`: a fixed value usually matches a large part of the table
+  return good.length && varies ? good : null;
 }
 
 const EF_KNOWN = /^(?:Where|Include|ThenInclude|AsNoTracking|AsTracking|AsSplitQuery|OrderBy|OrderByDescending|ThenBy|ThenByDescending|Select|Skip|Take|Distinct|TagWith)$/;

@@ -5937,7 +5937,11 @@ function findDbCall(w, m, c2) {
   const before = bare2.slice(Math.max(m.open, c2.at - 4e3), c2.at), base = c2.at - before.length;
   if (w.lang === "php") {
     const start = Math.max(before.lastIndexOf(";"), before.lastIndexOf("{"), before.lastIndexOf("}")) + 1, chain = before.slice(start);
-    const s2 = /(?:^|[^\w\\>])\\?((?:\w+\\)*[A-Z]\w*)::(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain);
+    let s2 = /(?:^|[^\w\\>])\\?((?:\w+\\)*[A-Z]\w*)::\s*(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain);
+    if (!s2) {
+      s2 = /(?:^|[^\w\\>$])\\?((?:\w+\\)*[a-z_]\w*)::\s*(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain);
+      if (s2 && !w.models.has(simpleType(s2[1]))) s2 = null;
+    }
     if (!s2 || depthOf(chain.slice(s2.index)) !== 0) return null;
     const model2 = w.models.get(simpleType(s2[1])) ?? null, isDb = simpleType(s2[1]) === "DB" && /^(?:table|select|selectOne|statement|update|insert|delete)$/.test(s2[2] ?? c2.name);
     if (!model2 && !isDb) return null;
@@ -7720,6 +7724,13 @@ export class ${t.name} { \u2026 }`;
       return cols.length === 1 ? `${cols[0]} = Column(..., index=True)  # or mapped_column(..., index=True) / Field(index=True)` : `__table_args__ = (Index('ix_${t.dbName}_${cols.join("_")}', ${cols.map((c2) => `'${c2}'`).join(", ")}),)`;
   }
 }
+function explainCheck(table, cols, dialect) {
+  if (dialect === "mysql") return `EXPLAIN SELECT * FROM \`${table}\` WHERE ${cols.map((c2) => `\`${c2}\` = ?`).join(" AND ")};  -- type "ALL" confirms, "ref" refutes`;
+  if (dialect === "sqlite") return `EXPLAIN QUERY PLAN SELECT * FROM "${table}" WHERE ${cols.map((c2) => `"${c2}" = ?`).join(" AND ")};  -- "SCAN" confirms, "SEARCH \u2026 USING INDEX" refutes`;
+  if (dialect === "sqlserver") return `SELECT * FROM [${table}] WHERE ${cols.map((c2) => `[${c2}] = \u2026`).join(" AND ")};  -- look at its execution plan: a "Scan" confirms, an "Index Seek" refutes`;
+  const known = dialect === "postgresql" || dialect === "postgres" || dialect === "cockroachdb";
+  return `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${table}" WHERE ${cols.map((c2, i) => `"${c2}" = $${i + 1}`).join(" AND ")};  -- ${known ? "" : "on PostgreSQL: "}"Seq Scan" confirms, "Index Scan" refutes`;
+}
 function unindexedFinding(ruleId, t, cols, file, at, onPath, staffOnly = false) {
   const line = lineAt(file.code, at);
   const indexList = t.indexes.length ? t.indexes.map((ix) => `[${ix.join(", ")}]`).join(", ") : "none";
@@ -7754,7 +7765,7 @@ function unindexedFinding(ruleId, t, cols, file, at, onPath, staffOnly = false) 
     impact: "Each query scans the whole table, so its time grows with the table. While it scans it holds a pool connection; under concurrency the pool drains and requests queue.",
     fix: { summary: `Add an index on ${t.name}(${cols.join(", ")}) and create a migration.`, code: fixFor(t, cols) },
     query: { table: t.dbName, columns: dbCols, schema: t.file, dialect: t.dialect ?? null },
-    check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${t.dbName}" WHERE ${dbCols.map((c2, i) => `"${c2}" = $${i + 1}`).join(" AND ")};  -- "Seq Scan" confirms, "Index Scan" refutes`
+    check: explainCheck(t.dbName, dbCols, t.dialect)
   };
 }
 function drizzleUnindexedFilter(files, tables) {
@@ -8077,7 +8088,7 @@ var EAGER = { php: /\b(?:with|load|loadMissing|withWhereHas)\s*\(/, rb: /\.(?:in
 function origin(w, m, l) {
   const bare2 = m.cls.bare, code2 = m.cls.file.code;
   const start = (text3, at2) => {
-    const s2 = w.lang === "php" ? /^\s*\\?(?:\w+\\)*([A-Z]\w*)::/.exec(text3) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text3);
+    const s2 = w.lang === "php" ? /^\s*\\?(?:\w+\\)*([A-Za-z_]\w*)::/.exec(text3) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text3);
     return s2 && w.models.has(s2[1]) ? { model: s2[1], chain: code2.slice(at2, at2 + text3.length) } : null;
   };
   const inHead = bare2.indexOf(l.source, l.at), from = inHead >= 0 && inHead < l.from ? inHead : bare2.lastIndexOf(l.source, l.at);
@@ -8327,7 +8338,6 @@ function prismaUnindexedFilter(files, schema) {
       const callLine = file.lines[line - 1]?.trim() ?? "";
       const fn = enclosingFunction(file, m.index ?? 0);
       const dbColumns = columns2.map((c2) => model.fields.get(c2)?.dbName ?? c2);
-      const where = dbColumns.map((c2, i) => `"${c2}" = $${i + 1}`).join(" AND ");
       const rare = isLowTrafficPath(file.path);
       findings.push({
         ruleId: "prisma/unindexed-filter",
@@ -8360,7 +8370,7 @@ function prismaUnindexedFilter(files, schema) {
 }`
         },
         query: { table: model.dbName, columns: dbColumns, schema: model.file, dialect: schema.provider ?? null },
-        check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${model.dbName}" WHERE ${where};  -- "Seq Scan" confirms, "Index Scan" refutes`
+        check: explainCheck(model.dbName, dbColumns, schema.provider)
       });
     }
   }
@@ -8589,17 +8599,21 @@ function eloquent(code2, bare2) {
   if (names(bare2.replace(/\([\s\S]*?\)(?=\s*(?:->|$))/g, "()"), "->|::").some((n) => !PHP_KNOWN.test(n))) return null;
   if (/->(?:find|findOrFail|findMany|findOr|findOrNew|whereKey|whereId)\s*\(/.test(bare2)) return null;
   if (/\b(?:DB::raw|function|fn)\b|->(?:orWhere|whereNot\b|whereRaw)/.test(bare2)) return null;
+  const loaded = /(?:->|::)\s*(?:all|get|paginate|simplePaginate|cursorPaginate|cursor)\s*\(/.exec(bare2), query = loaded ? code2.slice(0, loaded.index) : code2;
   const cols = [];
-  for (const m of code2.matchAll(/(?:->|::)(where|whereIn|whereBetween|whereDate|firstWhere)\s*\(\s*(['"]?)([\w.]*)\2\s*(?:,\s*(['"])([^'"]*)\4\s*(,)?)?/g)) {
+  let varies = false;
+  for (const m of query.matchAll(/(?:->|::)\s*(where|whereIn|whereBetween|whereDate|firstWhere)\s*\(\s*(['"]?)([\w.]*)\2\s*(?:,\s*(['"])([^'"]*)\4\s*(,)?)?/g)) {
     if (!m[2] || !m[3]) return null;
     if (m[5] !== void 0 && m[6] && !/^(?:=|>|<|>=|<=)$/.test(m[5])) {
       cols.push(`!${m[3]}`);
       continue;
     }
     if (m[1] !== "whereDate") cols.push(m[3].split(".").pop());
+    const rest = query.slice(m.index + m[0].length), fixed = m[5] !== void 0 && (m[6] ? m[5] !== "=" && /^\s*(?:-?\d+(?:\.\d+)?|'[^']*'|"[^"]*")\s*\)/.test(rest) : /^\s*\)/.test(rest));
+    if (!fixed) varies = true;
   }
   const good = cols.filter((c2) => c2[0] !== "!");
-  return good.length ? good : null;
+  return good.length && varies ? good : null;
 }
 var EF_KNOWN = /^(?:Where|Include|ThenInclude|AsNoTracking|AsTracking|AsSplitQuery|OrderBy|OrderByDescending|ThenBy|ThenByDescending|Select|Skip|Take|Distinct|TagWith)$/;
 function linq(code2, bare2) {

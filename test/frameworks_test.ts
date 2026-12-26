@@ -70,6 +70,22 @@ const MIGRATION = "<?php\nreturn new class extends Migration {\n  public functio
 const ORDER = "<?php\nnamespace App\\Models;\nclass Order extends Model {\n  use HasFactory, SoftDeletes;\n  public function customer() { return $this->belongsTo(Customer::class); }\n}";
 const LC = (body: string) => `<?php\nnamespace App\\Http\\Controllers;\nclass OrderController extends Controller {\n  public function index(Request $request) {\n${body}\n  }\n}`;
 const lar = (body: string, more: F = {}): F => ({ 'database/migrations/2024_01_01_000000_create_orders.php': MIGRATION, 'app/Models/Order.php': ORDER, 'app/Models/Customer.php': '<?php\nclass Customer extends Model {}', 'routes/web.php': "<?php\nRoute::get('/orders', [OrderController::class, 'index']);", 'app/Http/Controllers/OrderController.php': LC(body), ...more });
+expect('a space after the colons', lar("    return Order:: where('reference', $request->ref)->first();"), 'laravel/unindexed-filter', ['OrderController.php:5'], 'high');
+{ // PHP allows class names in small letters
+  const small = (body: string) => lar(body, { 'app/Models/Order.php': ORDER.replace('class Order ', 'class order ') });
+  expect('a model in small letters', small("    $sum = order::where('reference', $request->ref)->sum('total');"), 'laravel/unindexed-filter', ['OrderController.php:5'], 'high');
+  expect('a model in small letters, with an index', small("    return order::where('code', 1)->first();"), 'laravel/unindexed-filter', []);
+  expect('a variable with the name of a model', small("    return $order::where('reference', 1)->first();"), 'laravel/unindexed-filter', []);
+  expect('another class in small letters is no query', small("    return basket::where('reference', 1)->first();"), 'laravel/unindexed-filter', []);
+}
+for (const [why, q] of [['filtered by PHP after all()', "all()->where('reference', $request->ref)->count()"], ['filtered by PHP after get()', "where('code', 1)->get()->where('reference', $request->ref)"], ['a fixed word', "where('reference', 'company')->get()"], ['more than a fixed number', "where('reference', '>', 0)->get()"]])
+  expect(why, lar(`    return Order::${q};`), 'laravel/unindexed-filter', []);
+expect('more than a value', lar("    return Order::where('reference', '>', $request->ref)->get()->count();"), 'laravel/unindexed-filter', ['OrderController.php:5']);
+// the command to check it is in the words of the database
+for (const [env, start, sign] of [['mysql', 'EXPLAIN SELECT * FROM `orders` WHERE `reference` = ?;', 'type "ALL"'], ['pgsql', 'EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "orders" WHERE "reference" = $1;', '"Seq Scan"']]) {
+  const [f] = expect(`the command for ${env}`, lar("    return Order::where('reference', 1)->first();", { '.env.example': `DB_CONNECTION=${env}` }), 'laravel/unindexed-filter', ['OrderController.php:5']);
+  assert.ok(f.check!.startsWith(start) && f.check!.includes(sign), f.check);
+}
 expect('Eloquent without an index', lar("    return Order::where('reference', $request->ref)->first();"), 'laravel/unindexed-filter', ['OrderController.php:5'], 'high');
 for (const [why, q] of [['unique', "where('code', 1)"], ['a foreign key, where MySQL makes an index', "where('customer_id', 1)"], ['the index behind deleted_at', "where('zip', 1)"], ['status alone', "where('status', 'x')"], ['a scope we do not know', "recent()->where('reference', 1)"], ['like', "where('reference', 'like', 'x')"], ['or', "where('reference', 1)->orWhere('zip', 1)"], ['one of two has an index', "where('reference', 1)->where('code', 2)"]]) expect(why, lar(`    return Order::${q}->first();`), 'laravel/unindexed-filter', []);
 for (const [why, up] of [['a list of indexes', "foreach ([['orders', ['reference'], 'ix']] as [$t, $cols, $n]) { $l = implode(',', $cols); DB::statement(\"CREATE INDEX {$n} ON {$t} ({$l})\"); }"], ['variables in the builder', "foreach (['reference'] as $c) { Schema::table('orders', function (Blueprint $table) use ($c) { $table->index($c); }); }"], ['SQL', "DB::statement('CREATE INDEX ix ON orders (reference, status)');"]]) expect(`an index from ${why}`, lar("    return Order::where('reference', 1)->first();", { 'database/migrations/2025_01_01_000000_add.php': `<?php\nreturn new class extends Migration {\n  public function up() { ${up} }\n  public function down() {}\n};` }), 'laravel/unindexed-filter', []);

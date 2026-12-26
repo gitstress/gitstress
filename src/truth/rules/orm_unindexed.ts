@@ -51,6 +51,15 @@ function fixFor(t: OrmTable, cols: string[]): string {
   }
 }
 
+/** The command that lets the database itself confirm or refute a missing index, in the words of that database. */
+export function explainCheck(table: string, cols: string[], dialect: string | null | undefined): string {
+  if (dialect === 'mysql') return `EXPLAIN SELECT * FROM \`${table}\` WHERE ${cols.map(c => `\`${c}\` = ?`).join(' AND ')};  -- type "ALL" confirms, "ref" refutes`;
+  if (dialect === 'sqlite') return `EXPLAIN QUERY PLAN SELECT * FROM "${table}" WHERE ${cols.map(c => `"${c}" = ?`).join(' AND ')};  -- "SCAN" confirms, "SEARCH … USING INDEX" refutes`;
+  if (dialect === 'sqlserver') return `SELECT * FROM [${table}] WHERE ${cols.map(c => `[${c}] = …`).join(' AND ')};  -- look at its execution plan: a "Scan" confirms, an "Index Seek" refutes`;
+  const known = dialect === 'postgresql' || dialect === 'postgres' || dialect === 'cockroachdb';
+  return `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${table}" WHERE ${cols.map((c, i) => `"${c}" = $${i + 1}`).join(' AND ')};  -- ${known ? '' : 'on PostgreSQL: '}"Seq Scan" confirms, "Index Scan" refutes`;
+}
+
 export function unindexedFinding(ruleId: string, t: OrmTable, cols: string[], file: SourceFile, at: number, onPath: boolean, staffOnly = false): Finding {
   const line = lineAt(file.code, at);
   const indexList = t.indexes.length ? t.indexes.map(ix => `[${ix.join(', ')}]`).join(', ') : 'none';
@@ -85,7 +94,7 @@ export function unindexedFinding(ruleId: string, t: OrmTable, cols: string[], fi
     impact: 'Each query scans the whole table, so its time grows with the table. While it scans it holds a pool connection; under concurrency the pool drains and requests queue.',
     fix: { summary: `Add an index on ${t.name}(${cols.join(', ')}) and create a migration.`, code: fixFor(t, cols) },
     query: { table: t.dbName, columns: dbCols, schema: t.file, dialect: t.dialect ?? null },
-    check: `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${t.dbName}" WHERE ${dbCols.map((c, i) => `"${c}" = $${i + 1}`).join(' AND ')};  -- "Seq Scan" confirms, "Index Scan" refutes`
+    check: explainCheck(t.dbName, dbCols, t.dialect)
   };
 }
 

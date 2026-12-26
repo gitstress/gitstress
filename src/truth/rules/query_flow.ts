@@ -167,7 +167,7 @@ const EAGER = { php: /\b(?:with|load|loadMissing|withWhereHas)\s*\(/, rb: /\.(?:
 function origin(w: World, m: Method, l: Loop): { model: string; chain: string; after: string } | null {
   const bare = m.cls.bare, code = m.cls.file.code;
   const start = (text: string, at: number): { model: string; chain: string } | null => {
-    const s = w.lang === 'php' ? /^\s*\\?(?:\w+\\)*([A-Z]\w*)::/.exec(text) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text);
+    const s = w.lang === 'php' ? /^\s*\\?(?:\w+\\)*([A-Za-z_]\w*)::/.exec(text) : /^\s*(?:[A-Z]\w*::)*([A-Z]\w*)\./.exec(text);
     return s && w.models.has(s[1]) ? { model: s[1], chain: code.slice(at, at + text.length) } : null;
   };
   const inHead = bare.indexOf(l.source, l.at), from = inHead >= 0 && inHead < l.from ? inHead : bare.lastIndexOf(l.source, l.at);

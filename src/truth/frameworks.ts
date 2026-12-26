@@ -285,7 +285,10 @@ function findDbCall(w: World, m: Method, c: Call): DbCall | null {
   const before = bare.slice(Math.max(m.open, c.at - 4000), c.at), base = c.at - before.length;
   if (w.lang === 'php') {
     const start = Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}')) + 1, chain = before.slice(start);
-    const s = /(?:^|[^\w\\>])\\?((?:\w+\\)*[A-Z]\w*)::(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain); if (!s || depthOf(chain.slice(s.index)) !== 0) return null;
+    let s = /(?:^|[^\w\\>])\\?((?:\w+\\)*[A-Z]\w*)::\s*(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain);
+    // a class name in small letters is legal too; only the name of a model counts
+    if (!s) { s = /(?:^|[^\w\\>$])\\?((?:\w+\\)*[a-z_]\w*)::\s*(?:query\(\)|(\w+)\s*\()?((?!.*(?:;|\bfunction\b|\bfn\b))[\s\S]*)$/.exec(chain); if (s && !w.models.has(simpleType(s[1]))) s = null; }
+    if (!s || depthOf(chain.slice(s.index)) !== 0) return null;
     const model = w.models.get(simpleType(s[1])) ?? null, isDb = simpleType(s[1]) === 'DB' && /^(?:table|select|selectOne|statement|update|insert|delete)$/.test(s[2] ?? c.name);
     if (!model && !isDb) return null;
     if (model && !s[2] && !s[3].trim() && model.cls.methods.some(x => x.name === c.name)) return null; // a method of the project with the same name

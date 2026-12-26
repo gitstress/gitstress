@@ -4,7 +4,7 @@ All notable changes to the GitStress CLI and core open-source concurrency engine
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-26
 
 - **Supabase**: `supabase/unindexed-filter` reads the tables, keys and indexes from the SQL files and the queries of the JavaScript and Python clients. It takes the security rules (RLS) into account, because they add a condition of their own. In seven real apps PostgreSQL confirmed all 69 findings that it was asked about.
 - **Mongoose**: `mongoose/unindexed-filter` reads schemas, their indexes, and `find`, `findOne`, `updateOne`, aggregations and the like. It says nothing when a plugin or a function of the project changes the schema in a way that cannot be read.

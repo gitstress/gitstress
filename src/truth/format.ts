@@ -1,3 +1,4 @@
+import { uncheckedReason } from './coverage';
 import { unread } from './format_brief';
 import type { MeasureResult, Stage } from './measure';
 import type { Finding, ScanResult } from './types';
@@ -73,8 +74,7 @@ export function renderScan(r: ScanResult): string {
   const hidden = [r.suppressed ? `${r.suppressed} silenced by gitstress-ignore` : '', r.baselined ? `${r.baselined} in baseline` : ''].filter(Boolean);
   if (r.coverage.mostlyUnread) out.push(`Mostly not read: ${unread(r)}.`);
   if (r.coverage.databaseUnchecked) {
-    const how = [r.coverage.unreadLibraries.join(', '), r.coverage.sqlStatements ? plural(r.coverage.sqlStatements, 'SQL statement') : ''].filter(Boolean).join(' and ');
-    out.push(`Database not checked: this code uses ${how}, which no rule reads yet. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);
+    out.push(`Database not checked: ${uncheckedReason(r.coverage)}. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);
   }
   out.push(`${r.findings.length} finding(s): ${high} high, ${r.findings.length - high} other.${hidden.length ? ` (${hidden.join(', ')})` : ''}`);
   return out.join('\n');

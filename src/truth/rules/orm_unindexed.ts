@@ -44,6 +44,8 @@ function fixFor(t: OrmTable, cols: string[]): string {
     case 'efcore': return `modelBuilder.Entity<${t.name}>().HasIndex(x => ${cols.length === 1 ? `x.${cols[0]}` : `new { ${cols.map(c => `x.${c}`).join(', ')} }`});`;
     case 'gorm': return `${cols.map(c => `${c} … \`gorm:"index:idx_${t.dbName}_${cols.join('_')}"\``).join('\n')}`;
     case 'typeorm': return cols.length === 1 ? `@Index()\n${cols[0]}: …` : `@Index([${cols.map(c => `'${c}'`).join(', ')}])\nexport class ${t.name} { … }`;
+    case 'supabase': return `create index on public.${t.dbName} (${cols.join(', ')});`;
+    case 'mongoose': return `schema.index({ ${cols.map(c => `${c}: 1`).join(', ')} });`;
     case 'rails': return `add_index :${t.dbName}, ${cols.length === 1 ? `:${cols[0]}` : `[${cols.map(c => `:${c}`).join(', ')}]`}, algorithm: :concurrently`;
     default: return cols.length === 1
       ? `${cols[0]} = Column(..., index=True)  # or mapped_column(..., index=True) / Field(index=True)`
@@ -55,6 +57,7 @@ function fixFor(t: OrmTable, cols: string[]): string {
 export function explainCheck(table: string, cols: string[], dialect: string | null | undefined): string {
   if (dialect === 'mysql') return `EXPLAIN SELECT * FROM \`${table}\` WHERE ${cols.map(c => `\`${c}\` = ?`).join(' AND ')};  -- type "ALL" confirms, "ref" refutes`;
   if (dialect === 'sqlite') return `EXPLAIN QUERY PLAN SELECT * FROM "${table}" WHERE ${cols.map(c => `"${c}" = ?`).join(' AND ')};  -- "SCAN" confirms, "SEARCH … USING INDEX" refutes`;
+  if (dialect === 'mongodb') return `${table}.find({ ${cols.map(c => `${c}: …`).join(', ')} }).explain('executionStats')  // "COLLSCAN" confirms, "IXSCAN" refutes`;
   if (dialect === 'sqlserver') return `SELECT * FROM [${table}] WHERE ${cols.map(c => `[${c}] = …`).join(' AND ')};  -- look at its execution plan: a "Scan" confirms, an "Index Seek" refutes`;
   const known = dialect === 'postgresql' || dialect === 'postgres' || dialect === 'cockroachdb';
   return `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${table}" WHERE ${cols.map((c, i) => `"${c}" = $${i + 1}`).join(' AND ')};  -- ${known ? '' : 'on PostgreSQL: '}"Seq Scan" confirms, "Index Scan" refutes`;

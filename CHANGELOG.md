@@ -4,6 +4,15 @@ All notable changes to the GitStress CLI and core open-source concurrency engine
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- **Supabase**: `supabase/unindexed-filter` reads the tables, keys and indexes from the SQL files and the queries of the JavaScript and Python clients. It takes the security rules (RLS) into account, because they add a condition of their own. In seven real apps PostgreSQL confirmed all 69 findings that it was asked about.
+- **Mongoose**: `mongoose/unindexed-filter` reads schemas, their indexes, and `find`, `findOne`, `updateOne`, aggregations and the like. It says nothing when a plugin or a function of the project changes the schema in a way that cannot be read.
+- One query per item in a loop is also found for both.
+- `gitstress prove` can ask PostgreSQL about Supabase projects, and about a schema that is one SQL file.
+- When the SQL of the tables is not in the repository, the report says so and names them, instead of looking fully checked.
+- SQL files up to 3 MB are read. Databases that keep everything in one file were skipped before.
+
 ## [0.14.1] - 2026-12-26
 
 - Projects that keep their data in Supabase, MongoDB or Firestore no longer look fully checked. The report names what it could not read.

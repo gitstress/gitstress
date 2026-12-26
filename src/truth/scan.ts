@@ -11,6 +11,7 @@ import { coverageOf, unreadLanguage } from './coverage';
 import { readWorlds } from './frameworks';
 import { applyMigrationIndexes, isMigrationPath } from './migration_indexes';
 import { parseDjango, parseDrizzle, parseSqlAlchemy } from './orm_schemas';
+import { parseMongoose } from './mongoose';
 import { parsePrismaSchema } from './prisma_schema';
 import { sequentialDbAwaitInLoop } from './rules/await_in_loop';
 import { RULES } from './rules/catalog';
@@ -20,6 +21,7 @@ import { goBlockingUnderLock, goSqlPoolDefaults } from './rules/go_sync';
 import { goDefaultTransport } from './rules/go_transport';
 import { nodeBlockingCallInHandler, nodeClientPerRequest } from './rules/node_request_path';
 import { djangoUnindexedFilter, drizzleUnindexedFilter, sqlalchemyUnindexedFilter } from './rules/orm_unindexed';
+import { mongooseUnindexedFilter, supabaseUnindexedFilter } from './rules/document_filters';
 import { outgoingCalls } from './rules/outgoing_calls';
 import { prismaUnindexedFilter } from './rules/prisma_unindexed';
 import { gormUnindexedFilter, parseGorm, parseTypeOrm, typeormUnindexedFilter } from './rules/gorm_typeorm';
@@ -27,6 +29,7 @@ import { lazyLoadInLoop, queryInLoop } from './rules/query_flow';
 import { unindexedFilters } from './rules/table_filters';
 import { pythonRequestsNoTimeout } from './rules/py_requests';
 import { isGoTestHelper, isNonServingPath, isTestPath, makeSourceFile, type SourceFile } from './source';
+import { parseSupabaseSql, supabaseCoverage, usesSupabase } from './supabase';
 import { fetchRepoTarball } from './tarball';
 import type { Finding, ScanResult } from './types';
 
@@ -38,6 +41,8 @@ const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'ou
 const CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|go|py|prisma|java|cs|php|rb)$/i;
 const CONFIG_FILE = /(^|\/)(\.env\.example|\.env\.sample|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|settings\.py|application[^/]*\.(?:ya?ml|properties)|config\/database\.yml)$|(?:changelog|liquibase)[^/]*\/.*\.(?:xml|ya?ml|json)$/i;
 const MAX_BYTES = 512 * 1024;
+/** One file may hold the whole database: a dump, or the migrations of years put together. */
+const MAX_SQL_BYTES = 3 * 1024 * 1024;
 
 export interface ScanOptions {
   /** Source files in languages no rule reads, by language; counted while collecting the files. */
@@ -80,7 +85,8 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
   const drizzle = parseDrizzle(files);
   const django = parseDjango(files);
   const sqlalchemy = parseSqlAlchemy(files);
-  const worlds = readWorlds(files), gorm = parseGorm(files), typeorm = parseTypeOrm(files);
+  const worlds = readWorlds(files), gorm = parseGorm(files), typeorm = parseTypeOrm(files), mongoose = parseMongoose(files);
+  const supabase = usesSupabase(files) ? parseSupabaseSql(files) : null, asked = supabase && supabaseCoverage(files, supabase);
   applyMigrationIndexes(files, prisma, [drizzle, django, sqlalchemy]);
 
   const all: Finding[] = [
@@ -88,7 +94,9 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
     ...drizzleUnindexedFilter(files, drizzle),
     ...djangoUnindexedFilter(files, django),
     ...sqlalchemyUnindexedFilter(files, sqlalchemy),
-    ...sequentialDbAwaitInLoop(files, prisma),
+    ...(supabase ? supabaseUnindexedFilter(files, supabase) : []),
+    ...mongooseUnindexedFilter(files, mongoose),
+    ...sequentialDbAwaitInLoop(files, prisma, new Set(mongoose.keys()), !!supabase),
     ...nodeClientPerRequest(files),
     ...nodeBlockingCallInHandler(files),
     ...nodeSyncCrypto(files),
@@ -133,12 +141,12 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
 
   const langs = new Set(files.map(f => f.lang));
   const read = [['ts', 'TypeScript/JavaScript'], ['go', 'Go'], ['py', 'Python'], ['java', 'Java'], ['cs', 'C#'], ['php', 'PHP'], ['rb', 'Ruby']].filter(([l]) => langs.has(l as SourceFile['lang'])).map(([, n]) => n);
-  const schemas = [prisma && 'Prisma', drizzle.size && 'Drizzle', django.size && 'Django', sqlalchemy.size && 'SQLAlchemy', gorm.size && 'GORM', typeorm.size && 'TypeORM', ...worlds.map(w => [...w.models.values()].some(m => [...m.table.columns.values()].some(c => !c.indexed)) && { java: 'JPA', cs: 'EFCore', php: 'Laravel', rb: 'Rails' }[w.lang])].filter((s): s is string => Boolean(s));
-  const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles);
+  const schemas = [prisma && 'Prisma', drizzle.size && 'Drizzle', django.size && 'Django', sqlalchemy.size && 'SQLAlchemy', gorm.size && 'GORM', typeorm.size && 'TypeORM', [...mongoose.values()].filter(t => !t.unsure).length > mongoose.size / 2 && 'Mongoose', asked && asked.known > asked.lost && 'Supabase', ...worlds.map(w => [...w.models.values()].some(m => [...m.table.columns.values()].some(c => !c.indexed)) && { java: 'JPA', cs: 'EFCore', php: 'Laravel', rb: 'Rails' }[w.lang])].filter((s): s is string => Boolean(s));
+  const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles, asked);
   const limits = [
     'Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.',
     `Languages covered: TypeScript/JavaScript, Go, Python, Java, C#, PHP, Ruby.${read.length ? ` Found here: ${read.join(', ')}.` : ''}`,
-    schemas.length ? `Query-index rules ran against these schemas: ${schemas.join(', ')}.` : 'No schema of Prisma, Drizzle, Django, SQLAlchemy, GORM, TypeORM, JPA, Entity Framework, Laravel or Rails found, so query-index rules did not run.',
+    schemas.length ? `Query-index rules ran against these schemas: ${schemas.join(', ')}.` : 'No schema of Prisma, Drizzle, Django, SQLAlchemy, GORM, TypeORM, Mongoose, Supabase, JPA, Entity Framework, Laravel or Rails found, so query-index rules did not run.',
     'Not yet covered: Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class; in TypeScript, Go and Python, calls across files (a helper in another file counts as off the request path); Rust, Kotlin, Elixir.'
   ];
 
@@ -162,14 +170,14 @@ export function scanFiles(target: string, input: Array<{ path: string; content: 
 
 /** Whether a repo-relative path is a file the scanner reads. */
 export function shouldKeep(rel: string, size: number): boolean {
-  if (size > MAX_BYTES) return false;
+  if (size > (/\.sql$/i.test(rel) ? MAX_SQL_BYTES : MAX_BYTES)) return false;
   const parts = rel.split('/');
   for (const seg of parts.slice(0, -1)) {
     if (SKIP_DIRS.has(seg) || (seg.startsWith('.') && seg !== '.github')) return false;
   }
   // C# migrations repeat the whole model each time; the snapshot has the last one
   if (/\.Designer\.cs$|(^|\/)Migrations\/(?!.*ModelSnapshot\.cs$).*\.cs$/i.test(rel)) return false;
-  return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || (/\.sql$/i.test(rel) && (isMigrationPath(rel) || /(^|\/)(?:sql|db|database|schema|ddl|init|resources)\/|schema|ddl|init|create/i.test(rel)));
+  return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || (/\.sql$/i.test(rel) && (isMigrationPath(rel) || /(^|\/)(?:sql|db|database|schema|ddl|init|resources|supabase)\/|schema|ddl|init|create/i.test(rel)));
 }
 
 /** Counts the source files of other languages, outside of dependencies and tests. */

@@ -2591,13 +2591,13 @@ function buildMultiTierEvidence(opts) {
   const isActualDatabaseScan = (finding?.type === "UNINDEXED_QUERY" || !finding?.type) && (Boolean(finding?.dialect) || Boolean(finding?.column) && finding?.table !== "records" && !finding?.table?.includes("/"));
   if (isActualDatabaseScan) {
     const table = finding?.table || "target_table";
-    const column2 = finding?.column || "lookup_column";
+    const column3 = finding?.column || "lookup_column";
     const detectedDialect = finding?.dialect || dialect || dbEngine;
-    tier1Summary = `Unindexed ${detectedDialect} foreign key lookup: '${table}.${column2}' in '${symbol}' without supporting B-Tree index in migration DDL.`;
-    tier1Details = `Inspection of ${file}:${line} cross-referenced with migration definitions confirms that ${table}.${column2} lacks an explicit index. Under ${detectedDialect}, foreign key constraints do not construct automatic indexes, guaranteeing sequential table scans.`;
+    tier1Summary = `Unindexed ${detectedDialect} foreign key lookup: '${table}.${column3}' in '${symbol}' without supporting B-Tree index in migration DDL.`;
+    tier1Details = `Inspection of ${file}:${line} cross-referenced with migration definitions confirms that ${table}.${column3} lacks an explicit index. Under ${detectedDialect}, foreign key constraints do not construct automatic indexes, guaranteeing sequential table scans.`;
     tier1Metrics.databaseDialect = detectedDialect;
     tier1Metrics.table = table;
-    tier1Metrics.column = column2;
+    tier1Metrics.column = column3;
     tier1Metrics.schemaScanType = "Sequential Scan (Seq Scan)";
   } else if (file.endsWith(".go") && (symbol.includes("Mutex") || symbol.includes("Lock"))) {
     tier1Summary = `Critical section lock contention: goroutine in '${file}:${line}' holds synchronization lock across blocking I/O.`;
@@ -5442,7 +5442,7 @@ function objectKeys(code2, open) {
     const seg = code2.slice(segStart, end);
     const trimmed = seg.trim();
     if (!trimmed) return true;
-    if (trimmed.startsWith("...") || trimmed.startsWith("[")) return false;
+    if (trimmed.startsWith("...") || trimmed.startsWith("[") || /^(["'`])[^"'`]*[^\w$"'`][^"'`]*\1\s*:/.test(trimmed)) return false;
     const m = trimmed.match(/^["']?([A-Za-z_$][\w$]*)["']?\s*(:)?/);
     if (!m) return false;
     const colon = seg.indexOf(":");
@@ -5595,9 +5595,9 @@ function sqlTables(files) {
       if (close < 0) continue;
       add(m[1], []);
       for (const part of splitArgs(sql.slice(open + 1, close))) {
-        const key = KEY.exec(part.text), column2 = key ? null : COLUMN_KEY.exec(part.text);
+        const key = KEY.exec(part.text), column3 = key ? null : COLUMN_KEY.exec(part.text);
         if (key) add(m[1], columns(key[1]));
-        else if (column2) add(m[1], [column2[1].toLowerCase()]);
+        else if (column3) add(m[1], [column3[1].toLowerCase()]);
       }
     }
     for (const m of sql.matchAll(CREATE_INDEX)) add(m[1], columns(m[2]));
@@ -6013,10 +6013,101 @@ function frameworksOf(files) {
   return signs.map((s) => s[0]).filter((n) => found.has(n));
 }
 
+// src/truth/mongoose.ts
+var usesMongoose = (f) => f.lang === "ts" && /['"]mongoose['"]/.test(f.code);
+var PLAIN_PLUGIN = /paginat|json|populate|lean|valid|slug|sequence|increment|hash|password|encrypt|timestamp/i;
+var HOOK = /\.pre\s*(?:<[^()]*?>)?\s*\([^)]*\bfind[\s\S]{0,400}?\bthis\s*(?:as\s+\w+\s*\)\s*)?\.\s*(?:where|getQuery|getFilter|setQuery|find|and)\s*\(/;
+function indexFields(code2, open) {
+  const close = matchBracket(code2, open);
+  if (close < 0) return [];
+  return [...code2.slice(open + 1, close).matchAll(/(?:^|,)\s*(?:(['"`])([\w.$]+)\1|([\w$]+))\s*:/g)].map((m) => m[2] ?? m[3]);
+}
+function readSchema(file, open, at) {
+  const code2 = file.code, keys = objectKeys(code2, open), close = matchBracket(code2, open);
+  if (!keys || close < 0) return null;
+  const columns2 = /* @__PURE__ */ new Map([["_id", { name: "_id", indexed: true, foreignKey: false, relation: false }], ["id", { name: "id", indexed: true, foreignKey: false, relation: false }]]);
+  keys.forEach((k, i) => {
+    const text3 = k.valueStart < 0 ? "" : code2.slice(k.valueStart, keys.slice(i + 1).find((n) => n.valueStart >= 0)?.valueStart ?? close), from = k.valueStart < 0 ? -1 : k.valueStart + text3.search(/\S/);
+    const end = from >= 0 && /[{[(]/.test(code2[from]) ? matchBracket(code2, from) : -1, value2 = end > 0 ? code2.slice(from, end + 1) : text3;
+    columns2.set(k.key, { name: k.key, indexed: k.key === "_id" || /\b(?:index|unique|sparse|text)\s*:\s*(?!false\b)|\bexpires\s*:/.test(value2), foreignKey: false, relation: false, lowCardinality: /\benum\s*:|^\s*(?:\{\s*type\s*:\s*)?(?:Schema\.Types\.)?Boolean\b/.test(value2) });
+  });
+  const after = code2.slice(close + 1, close + 400);
+  if (/^\s*,\s*\{[\s\S]*?\btimestamps\s*:\s*(?!false)/.test(after)) {
+    for (const n of ["createdAt", "updatedAt"]) if (!columns2.has(n)) columns2.set(n, { name: n, indexed: false, foreignKey: false, relation: false });
+  }
+  return { file, line: lineAt(code2, at), columns: columns2, indexes: [] };
+}
+var NEW_SCHEMA = String.raw`(?:new\s+(?:[\w$]+\.)?|mongoose\.)Schema\s*(?:<[^()]*?>)?\s*\(\s*\{`;
+function parseMongoose(files) {
+  const tables = /* @__PURE__ */ new Map(), twice = /* @__PURE__ */ new Set(), own = /* @__PURE__ */ new Map(), shared = /* @__PURE__ */ new Map(), indexedElsewhere = /* @__PURE__ */ new Set();
+  let everywhere = false;
+  const sources = files.filter(usesMongoose);
+  if (!sources.length) return tables;
+  for (const file of sources) {
+    const here = /* @__PURE__ */ new Map();
+    own.set(file, here);
+    for (const m of file.code.matchAll(new RegExp(String.raw`(?:const|let|var)\s+([\w$]+)\s*(?::[^=]+)?=\s*${NEW_SCHEMA}`, "g"))) {
+      const s = readSchema(file, m.index + m[0].length - 1, m.index);
+      if (!s) continue;
+      here.set(m[1], s);
+      shared.set(m[1], shared.has(m[1]) ? null : s);
+    }
+  }
+  const find = (file, name2) => own.get(file)?.get(name2) ?? shared.get(name2) ?? null;
+  for (const file of files) {
+    if (file.lang !== "ts") continue;
+    for (const m of file.code.matchAll(/\.(?:createIndex|ensureIndex)\s*\(\s*\{/g)) {
+      const f = indexFields(file.code, m.index + m[0].length - 1)[0];
+      if (f) indexedElsewhere.add(f);
+    }
+    for (const m of file.code.matchAll(/\bkey\s*:\s*\{/g)) if (/createIndexes/.test(file.code)) {
+      const f = indexFields(file.code, m.index + m[0].length - 1)[0];
+      if (f) indexedElsewhere.add(f);
+    }
+    if (!usesMongoose(file) && !/[Ss]chema\.(?:index|add|plugin)\(|\([\w$]*[Ss]chema\s*[,)]/.test(file.code)) continue;
+    for (const m of file.code.matchAll(/([\w$]+)\.plugin\s*\(\s*([\w$.]*)/g)) if (!PLAIN_PLUGIN.test(m[2])) {
+      const s = find(file, m[1]);
+      if (s) s.unsure = true;
+      else if (m[1] === "mongoose") everywhere = true;
+    }
+    for (const m of file.code.matchAll(/([\w$]+)\s*(?:<[^()]*?>)?\s*\(\s*([\w$]+)\s*(?:,\s*(\{))?/g)) {
+      const s = /^(?:model|if|return|typeof|function|log|loadClass|createForClass)$/.test(m[1]) ? null : find(file, m[2]);
+      if (!s) continue;
+      if (/index/i.test(m[1]) && m[3]) s.indexes.push(indexFields(file.code, m.index + m[0].length - 1));
+      else s.unsure = true;
+    }
+    for (const m of file.code.matchAll(/([\w$]+)\.index\s*\(\s*(\{)?/g)) {
+      const s = find(file, m[1]);
+      if (!s) continue;
+      if (m[2]) s.indexes.push(indexFields(file.code, m.index + m[0].length - 1));
+      else for (const c2 of s.columns.values()) c2.indexed = true;
+    }
+  }
+  const add = (name2, t) => {
+    const old = tables.get(name2);
+    if (old && old !== t) twice.add(name2);
+    tables.set(name2, t);
+  };
+  for (const file of sources) for (const m of file.code.matchAll(/(?:(?:const|let|var)\s+([\w$]+)\s*(?::[^=;]+)?=\s*(?:[\s\S]{0,160}?(?:\|\||\?\?|\?|:)\s*)?)?(?:\(\s*)?(?:\b[\w$]+\.)?\bmodel\s*(?:<[^()]*?>)?\s*\(\s*(['"`])([\w$.-]+)\2\s*,\s*/g)) {
+    const at = m.index + m[0].length, rest = file.code.slice(at), inline = new RegExp(`^${NEW_SCHEMA}`).exec(rest), named = /^([\w$]+)/.exec(rest);
+    const s = inline ? readSchema(file, at + inline[0].length - 1, at) : named ? find(file, named[1]) : null;
+    if (!s) continue;
+    const t = { orm: "mongoose", name: m[3], dbName: m[3], file: s.file.path, line: s.line, columns: s.columns, indexes: s.indexes, dialect: "mongodb", ...(s.unsure || everywhere || HOOK.test(s.file.code)) && { unsure: true } };
+    for (const c2 of indexedElsewhere) {
+      const column3 = s.columns.get(c2);
+      if (column3) column3.indexed = true;
+    }
+    add(m[3], t);
+    if (m[1] && m[1] !== m[3]) add(m[1], t);
+  }
+  for (const n of twice) tables.delete(n);
+  return tables;
+}
+
 // src/truth/coverage.ts
 var SQL = /["'`]\s*(?:SELECT\s[\s\S]{1,600}?\sFROM\s|INSERT\s+(?:IGNORE\s+)?INTO\s|REPLACE\s+INTO\s|UPDATE\s+[\w."`$\\{}]+\s+SET\s|DELETE\s+FROM\s)/g;
 var UNREAD = [
-  ...[["Sequelize", "sequelize"], ["Knex", "knex"], ["Mongoose", "mongoose"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"], ["MongoDB", "mongodb"], ["Firestore", "firebase/firestore"], ["Firestore", "firebase-admin/firestore"]].map(([name2, module]) => [name2, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
+  ...[["Sequelize", "sequelize"], ["Knex", "knex"], ["Kysely", "kysely"], ["MikroORM", "@mikro-orm/core"], ["Objection", "objection"], ["MongoDB", "mongodb"], ["Firestore", "firebase/firestore"], ["Firestore", "firebase-admin/firestore"]].map(([name2, module]) => [name2, "ts", new RegExp(`(?:from\\s+|require\\(\\s*)['"]${module}['"]`)]),
   ["ent", "go", /"entgo\.io\/ent"/],
   ["Bun", "go", /"github\.com\/uptrace\/bun"/],
   ["MyBatis", "java", /import\s+(?:org\.apache\.ibatis|com\.baomidou\.mybatisplus)\./],
@@ -6027,15 +6118,18 @@ var UNREAD = [
   ["Tortoise ORM", "py", /^\s*(?:from|import)\s+tortoise\b/m],
   ["MongoEngine", "py", /^\s*(?:from|import)\s+mongoengine\b/m]
 ];
-var SUPABASE = /['"]@supabase\/(?:supabase-js|ssr|postgrest-js|auth-helpers-\w+)['"]/;
-var SUPABASE_QUERY = /\.from\(\s*[\w.'"`$]+\s*\)\s*\.(?:select|insert|upsert|update|delete)\(|\.rpc\(\s*['"`]/;
 var LANGUAGES = { kt: "Kotlin", scala: "Scala", groovy: "Groovy", clj: "Clojure", rs: "Rust", fs: "F#", vb: "Visual Basic", ex: "Elixir", exs: "Elixir", erl: "Erlang", c: "C", cc: "C++", cpp: "C++", cxx: "C++", swift: "Swift", dart: "Dart", zig: "Zig", hs: "Haskell", lua: "Lua", pl: "Perl", cr: "Crystal", ml: "OCaml", nim: "Nim" };
 var unreadLanguage = (path6) => LANGUAGES[/\.(\w+)$/.exec(path6)?.[1].toLowerCase() ?? ""] ?? null;
-function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map()) {
+function uncheckedReason(c2) {
+  const lost = c2.unreadLibraries.includes("Supabase") ? c2.unknownTables ?? [] : [], other = c2.unreadLibraries.filter((l) => l !== "Supabase" || !lost.length);
+  const unread2 = [other.join(", "), c2.sqlStatements ? `${c2.sqlStatements} handwritten SQL ${c2.sqlStatements === 1 ? "query" : "queries"}` : ""].filter(Boolean).join(" and ");
+  return [lost.length ? `the SQL that creates its Supabase tables is not in the repository (${lost.slice(0, 3).join(", ")}${lost.length > 3 ? ", \u2026" : ""})` : "", unread2 ? `no rule could read its ${unread2}` : ""].filter(Boolean).join(", and ");
+}
+function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map(), supabase = null) {
   const langs = new Set(files.map((f) => f.lang));
   const applies = (id) => {
     const [family] = id.split("/");
-    if (family === "prisma" || family === "drizzle" || family === "django" || family === "sqlalchemy" || id.endsWith("/unindexed-filter")) return schemas.some((s) => s.toLowerCase() === family);
+    if (family === "prisma" || family === "drizzle" || family === "django" || family === "sqlalchemy" || family === "supabase" || family === "mongoose" || id.endsWith("/unindexed-filter")) return schemas.some((s) => s.toLowerCase() === family);
     return langs.has({ js: "ts", node: "ts", go: "go", python: "py", spring: "java", jpa: "java", dotnet: "cs", efcore: "cs", php: "php", laravel: "php", rails: "rb" }[family]);
   };
   let sqlStatements = 0;
@@ -6049,10 +6143,10 @@ function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map
       sqlExample ??= { file: f.path, line: lineAt(f.code, (m.index ?? 0) + m[0].search(/[A-Z]/)) };
     }
   }
-  const web = files.filter((f) => f.lang === "ts" && !isNonServingPath(f.path));
-  if (web.some((f) => SUPABASE.test(f.code)) && web.some((f) => SUPABASE_QUERY.test(f.code))) unread2.add("Supabase");
   const frameworks = frameworksOf(files);
-  for (const [name2, schema] of [["GORM", "GORM"], ["TypeORM", "TypeORM"], ["JPA", "JPA"], ["Entity Framework", "EFCore"], ["Laravel", "Laravel"], ["Rails", "Rails"]]) if (frameworks.includes(name2) && !schemas.includes(schema)) unread2.add(name2 === "Laravel" ? "Eloquent" : name2 === "Rails" ? "ActiveRecord" : name2);
+  if (supabase) frameworks.push("Supabase");
+  if (files.some((f) => usesMongoose(f) && !isNonServingPath(f.path))) frameworks.push("Mongoose");
+  for (const [name2, schema] of [["GORM", "GORM"], ["TypeORM", "TypeORM"], ["Mongoose", "Mongoose"], ["Supabase", "Supabase"], ["JPA", "JPA"], ["Entity Framework", "EFCore"], ["Laravel", "Laravel"], ["Rails", "Rails"]]) if (frameworks.includes(name2) && !schemas.includes(schema)) unread2.add(name2 === "Laravel" ? "Eloquent" : name2 === "Rails" ? "ActiveRecord" : name2);
   const unreadLanguages = [...unreadFiles].map(([name2, n]) => ({ name: name2, files: n })).sort((a, b) => b.files - a.files), readable = files.filter((f) => f.lang !== "other" && f.lang !== "prisma").length;
   return {
     frameworks,
@@ -6063,6 +6157,7 @@ function coverageOf(files, schemas, rules, unreadFiles = /* @__PURE__ */ new Map
     sqlStatements,
     sqlExample,
     unreadLibraries: [...unread2],
+    ...supabase?.unknown.length && { unknownTables: supabase.unknown },
     // a handful of statements next to a schema we read is normal; without one, the queries went unchecked
     databaseUnchecked: schemas.length === 0 && (sqlStatements >= 5 || unread2.size > 0)
   };
@@ -6468,20 +6563,197 @@ function parsePrismaSchema(files) {
   }
   return schema;
 }
-function columnLeadsIndex(schema, model, column2) {
-  const f = model.fields.get(column2);
+function columnLeadsIndex(schema, model, column3) {
+  const f = model.fields.get(column3);
   if (f && (f.isId || f.isUnique)) return true;
-  if (model.indexes.some((cols) => cols[0] === column2)) return true;
+  if (model.indexes.some((cols) => cols[0] === column3)) return true;
   if (schema.provider === "mysql" && schema.relationMode !== "prisma") {
     for (const rel of model.fields.values()) {
-      if (rel.isRelation && rel.relationFields[0] === column2) return true;
+      if (rel.isRelation && rel.relationFields[0] === column3) return true;
     }
   }
   return false;
 }
-function isForeignKey(model, column2) {
-  for (const rel of model.fields.values()) if (rel.relationFields.includes(column2)) return true;
+function isForeignKey(model, column3) {
+  for (const rel of model.fields.values()) if (rel.relationFields.includes(column3)) return true;
   return false;
+}
+
+// src/truth/supabase.ts
+var NAME = '(?:"?\\w+"?\\s*\\.\\s*)?"?(\\w+)"?';
+var TABLE2 = new RegExp(`\\bCREATE\\s+(?:UNLOGGED\\s+|FOREIGN\\s+)?TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?${NAME}\\s*\\(`, "gi");
+var VIEW = new RegExp(`\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?(?:RECURSIVE\\s+|MATERIALIZED\\s+)?VIEW\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?${NAME}`, "gi");
+var INDEX = new RegExp(`\\bCREATE\\s+(?:UNIQUE\\s+)?INDEX\\s+(?:CONCURRENTLY\\s+)?(?:IF\\s+NOT\\s+EXISTS\\s+)?(?:"?[\\w.-]+"?\\s+)?ON\\s+(?:ONLY\\s+)?${NAME}\\s*(?:USING\\s+\\w+\\s*)?\\(`, "gi");
+var ALTER2 = new RegExp(`\\bALTER\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(?:ONLY\\s+)?${NAME}\\s([^;]*)`, "gi");
+var POLICY = new RegExp(`\\bCREATE\\s+POLICY\\s+(?:"[^"]*"|\\w+)\\s+ON\\s+${NAME}([^;]*)`, "gi");
+var ENUM = new RegExp(`\\bCREATE\\s+TYPE\\s+${NAME}\\s+AS\\s+ENUM`, "gi");
+function leading(list) {
+  const out = [];
+  for (const { text: text3 } of splitArgs(list)) {
+    const m = /^\s*"?(\w+)"?\s*(?!\()(?=\s|$)/.exec(`${text3} `);
+    if (!m) break;
+    out.push(m[1].toLowerCase());
+  }
+  return out;
+}
+function parseSupabaseSql(files) {
+  const tables = /* @__PURE__ */ new Map(), ownerColumns = /* @__PURE__ */ new Map(), views = /* @__PURE__ */ new Set(), enums = /* @__PURE__ */ new Set();
+  const sql = files.filter((f) => /\.sql$/i.test(f.path)).map((f) => ({ f, text: f.content.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")) }));
+  for (const { text: text3 } of sql) for (const m of text3.matchAll(ENUM)) enums.add(m[1].toLowerCase());
+  const column3 = (t, def) => {
+    const m = /^\s*"?(\w+)"?\s+(?:"?\w+"?\s*\.\s*)?"?(\w+)"?([\s\S]*)$/.exec(def);
+    if (!m) return;
+    const name2 = m[1].toLowerCase(), old = t.columns.get(name2), rest = m[3];
+    const c2 = {
+      name: name2,
+      indexed: !!old?.indexed || /\bPRIMARY\s+KEY\b|\bUNIQUE\b/i.test(rest),
+      foreignKey: !!old?.foreignKey || /\bREFERENCES\b/i.test(rest),
+      relation: false,
+      lowCardinality: /^(?:bool|boolean)$/i.test(m[2]) || enums.has(m[2].toLowerCase()) || new RegExp(`\\bCHECK\\s*\\(+\\s*"?${name2}"?\\)?(?:::\\w+)?\\s*(?:IN\\s*\\(|=\\s*ANY)`, "i").test(rest)
+    };
+    t.columns.set(name2, c2);
+  };
+  const KEY2 = /^\s*(?:CONSTRAINT\s+(?:"[^"]*"|\w+)\s+)?(?:PRIMARY\s+KEY|UNIQUE)\b[^(]*\(([\s\S]*?)\)/i;
+  for (const { f, text: text3 } of sql) for (const m of text3.matchAll(TABLE2)) {
+    const open = m.index + m[0].length - 1, close = matchBracket(text3, open), name2 = m[1].toLowerCase();
+    if (close < 0) continue;
+    const t = tables.get(name2) ?? { orm: "supabase", name: m[1], dbName: m[1], file: f.path, line: lineAt(text3, m.index), columns: /* @__PURE__ */ new Map(), indexes: [], dialect: "postgresql" };
+    tables.set(name2, t);
+    for (const { text: part } of splitArgs(text3.slice(open + 1, close))) {
+      const key = KEY2.exec(part);
+      if (key) t.indexes.push(leading(key[1]));
+      else if (!/^\s*(?:CONSTRAINT|FOREIGN\s+KEY|CHECK|EXCLUDE|LIKE)\b/i.test(part)) column3(t, part);
+    }
+  }
+  const renamed = [];
+  for (const { text: text3 } of sql) for (const m of text3.matchAll(ALTER2)) {
+    const to = /^\s*RENAME\s+TO\s+"?(\w+)"?/i.exec(m[2]);
+    if (to) {
+      renamed.push([m[1].toLowerCase(), to[1].toLowerCase()]);
+      continue;
+    }
+  }
+  for (const [from, to] of renamed) {
+    const t = tables.get(from) ?? tables.get(to);
+    if (t) {
+      tables.set(from, t);
+      tables.set(to, t);
+    }
+  }
+  for (const { text: text3 } of sql) {
+    for (const m of text3.matchAll(ALTER2)) {
+      const t = tables.get(m[1].toLowerCase());
+      if (!t) continue;
+      for (const { text: part } of splitArgs(m[2])) {
+        const add = /^\s*ADD\s+(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?([\s\S]+)$/i.exec(part);
+        if (!add) continue;
+        const key = KEY2.exec(add[1]);
+        if (key) t.indexes.push(leading(key[1]));
+        else if (!/^\s*(?:CONSTRAINT|FOREIGN\s+KEY|CHECK|EXCLUDE|GENERATED)\b/i.test(add[1])) column3(t, add[1]);
+      }
+      const name2 = /\bRENAME\s+(?:COLUMN\s+)?"?(\w+)"?\s+TO\s+"?(\w+)"?/i.exec(m[2]);
+      if (name2 && t.columns.has(name2[1].toLowerCase())) {
+        const [a, b] = [name2[1].toLowerCase(), name2[2].toLowerCase()];
+        t.columns.set(b, { ...t.columns.get(a), name: b });
+        (t.aliases ??= /* @__PURE__ */ new Map()).set(b, a);
+      }
+    }
+    for (const m of text3.matchAll(INDEX)) {
+      const t = tables.get(m[1].toLowerCase()), open = m.index + m[0].length - 1, close = matchBracket(text3, open);
+      if (t && close > 0) t.indexes.push(leading(text3.slice(open + 1, close)));
+    }
+    for (const m of text3.matchAll(VIEW)) views.add(m[1].toLowerCase());
+    for (const m of text3.matchAll(POLICY)) {
+      const set = ownerColumns.get(m[1].toLowerCase()) ?? /* @__PURE__ */ new Set();
+      ownerColumns.set(m[1].toLowerCase(), set);
+      for (const c2 of m[2].matchAll(/(?:"?\w+"?\s*\.\s*)?"?(\w+)"?\s*\)?\s*=\s*\(*\s*(?:SELECT\s+)?auth\s*\.\s*(?:uid|jwt)\s*\(/gi)) set.add(c2[1].toLowerCase());
+      for (const c2 of m[2].matchAll(/auth\s*\.\s*uid\s*\(\s*\)(?:\s+AS\s+"?\w+"?)?\s*\)?(?:::\w+)?\s*=\s*\(?\s*(?:"?\w+"?\s*\.\s*)?"?(\w+)"?/gi)) set.add(c2[1].toLowerCase());
+    }
+    if (/CREATE\s+(?:UNIQUE\s+)?INDEX[^;]*(?:%[IsL]|'\s*\|\||\|\|\s*')/i.test(text3)) {
+      for (const [name2, t] of tables) if (new RegExp(`\\b${name2}\\b`, "i").test(text3)) {
+        for (const c2 of t.columns.values()) if (new RegExp(`'${c2.name}'`, "i").test(text3)) c2.indexed = true;
+      }
+    }
+  }
+  for (const t of tables.values()) for (const [b, a] of t.aliases ?? []) for (const ix of [...t.indexes]) if (ix.includes(a)) t.indexes.push(ix.map((c2) => c2 === a ? b : c2));
+  return { tables, ownerColumns, views };
+}
+var CLIENT = /['"]@supabase\/(?:supabase-js|ssr|postgrest-js|auth-helpers-\w+)(?:@[\w.^~-]+)?['"]|['"](?:jsr:|npm:|https:\/\/[^'"]*)@?supabase[^'"]*['"]|^\s*(?:from|import)\s+supabase\b/m;
+var usesSupabase = (files) => files.some((f) => (f.lang === "ts" || f.lang === "py") && CLIENT.test(f.code));
+function chainFrom(code2, from) {
+  const calls = [];
+  let i = from, negated = false;
+  for (; ; ) {
+    const m = /^(?:\s|\\\r?\n)*(?:[!?])?\.\s*([A-Za-z_]\w*)\s*(<[^()]{0,300}>)?\s*(\()?/.exec(code2.slice(i, i + 700));
+    if (!m) break;
+    if (!m[3]) {
+      if (m[1] !== "not_") break;
+      negated = true;
+      i += m[0].length;
+      continue;
+    }
+    const open = i + m[0].length - 1, close = matchBracket(code2, open);
+    if (close < 0) break;
+    calls.push({ name: m[1].replace(/_$/, ""), args: code2.slice(open + 1, close), at: i + m[0].indexOf("."), ...negated && { negated } });
+    negated = false;
+    i = close + 1;
+  }
+  return { calls, end: i };
+}
+function receiverStart(code2, dot) {
+  let i = dot;
+  const skip = () => {
+    while (i > 0 && /[\s!?]/.test(code2[i - 1])) i--;
+  };
+  for (; ; ) {
+    skip();
+    if (code2[i - 1] === ")") {
+      let depth = 0;
+      const stop = Math.max(0, i - 2e3);
+      do {
+        i--;
+        if (code2[i] === ")") depth++;
+        else if (code2[i] === "(") depth--;
+      } while (depth && i > stop);
+      if (depth) return dot;
+    }
+    const end = i;
+    while (i > 0 && /[\w$]/.test(code2[i - 1])) i--;
+    if (/^(?:await|return|if|yield|from)$/.test(code2.slice(i, end))) return end;
+    const at = i;
+    skip();
+    if (code2[i - 1] !== "." || code2[i - 2] === ".") return at;
+    i--;
+  }
+}
+function supabaseQueries(files) {
+  const out = [];
+  for (const file of files) {
+    if (file.lang !== "ts" && file.lang !== "py") continue;
+    const code2 = file.code, re = file.lang === "ts" ? /\.\s*from\s*\(\s*(?:(['"`])([\w.-]+)\1|([A-Za-z_$][\w$]*))\s*(?:as\s+\w+\s*)?,?\s*\)/g : /\.\s*(?:table|from_)\s*\(\s*(?:(['"])([\w.-]+)\1|([A-Za-z_]\w*))\s*\)/g;
+    for (const m of code2.matchAll(re)) {
+      const table = m[2] ?? new RegExp(`(?:^|[\\s;])(?:(?:export\\s+)?const\\s+)?${m[3].replace(/\$/g, "\\$")}\\s*(?::\\s*\\w+\\s*)?=\\s*(['"\`])([\\w.-]+)\\1`).exec(code2)?.[2];
+      if (!table) continue;
+      const { calls, end } = chainFrom(code2, m.index + m[0].length);
+      if (!/^(?:select|update|delete|insert|upsert)$/.test(calls[0]?.name ?? "")) continue;
+      const start = receiverStart(code2, m.index);
+      out.push({ file, table, at: m.index, end, calls, before: code2.slice(Math.max(0, start - 300), start) });
+    }
+  }
+  return out;
+}
+function supabaseCoverage(files, schema) {
+  if (!usesSupabase(files)) return null;
+  const queries = supabaseQueries(files).filter((q) => !isNonServingPath(q.file.path) && !/^(?:insert|upsert)$/.test(q.calls[0].name));
+  if (!queries.length) return null;
+  const has = (t) => {
+    const n = t.split(".").pop().toLowerCase();
+    return schema.tables.has(n) || schema.views.has(n);
+  };
+  const unknown = queries.filter((q) => !has(q.table));
+  const count = /* @__PURE__ */ new Map();
+  for (const q of unknown) count.set(q.table, (count.get(q.table) ?? 0) + 1);
+  return { known: queries.length - unknown.length, lost: unknown.length, unknown: [...count].sort((a, b) => b[1] - a[1]).map(([t]) => t) };
 }
 
 // src/truth/rules/context.ts
@@ -6751,8 +7023,9 @@ function pyDefAt(defs, line) {
 // src/truth/rules/await_in_loop.ts
 var LOOP = /\b(for\s+await|for)\s*\(/g;
 var PRISMA_METHODS = /^(find\w*|create\w*|update\w*|upsert|delete\w*|count|aggregate|groupBy)$/;
+var MONGOOSE_METHODS = /^(?:find\w*|create|insertMany|update(?:One|Many)|delete(?:One|Many)|replaceOne|countDocuments|exists|aggregate|distinct)$/;
 var SQL_RECEIVERS = /^(pool|db|DB|Db|database|Database|client|knex|sql|conn|connection|trx|tx|pgPool|pg)$/;
-function sequentialDbAwaitInLoop(files, schema) {
+function sequentialDbAwaitInLoop(files, schema, mongoose = /* @__PURE__ */ new Set(), supabase = false) {
   const findings = [];
   for (const file of files) {
     if (file.lang !== "ts") continue;
@@ -6769,7 +7042,7 @@ function sequentialDbAwaitInLoop(files, schema) {
       if (code2[bodyOpen] !== "{") continue;
       const bodyClose = matchBracket(code2, bodyOpen);
       if (bodyClose < 0) continue;
-      const hit = firstDirectDbAwait(code2, bodyOpen + 1, bodyClose, schema);
+      const hit = firstDirectDbAwait(code2, bodyOpen + 1, bodyClose, schema, mongoose, supabase);
       if (!hit) continue;
       if (/\b(return|break)\b/.test(hit.visible)) continue;
       const vars = loopVariables(header);
@@ -6809,7 +7082,7 @@ function sequentialDbAwaitInLoop(files, schema) {
   }
   return findings;
 }
-function firstDirectDbAwait(code2, from, to, schema) {
+function firstDirectDbAwait(code2, from, to, schema, mongoose, supabase) {
   const body = code2.slice(from, to).split("");
   const nested = /(\bfunction\b[^{]*|=>\s*)\{/g;
   const text3 = code2.slice(from, to);
@@ -6822,8 +7095,13 @@ function firstDirectDbAwait(code2, from, to, schema) {
   const visible = body.join("");
   for (const a of visible.matchAll(/\bawait\s+([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*[(`]/g)) {
     const chain = a[1].replace(/\s+/g, "").split(".");
-    if (!isDbCall(chain, schema)) continue;
-    const opener = from + (a.index ?? 0) + a[0].length - 1;
+    const opener = from + (a.index ?? 0) + a[0].length - 1, last = chain[chain.length - 1];
+    if (supabase && chain.length >= 2 && (last === "from" || last === "rpc") && code2[opener] === "(") {
+      const close = matchBracket(code2, opener), next = close > 0 ? chainFrom(code2, close + 1) : null;
+      if (last === "rpc" ? /^\(\s*['"`]/.test(code2.slice(opener, opener + 20)) : /^(?:select|insert|update|upsert|delete)$/.test(next?.calls[0]?.name ?? "")) return { offset: from + (a.index ?? 0), call: `${chain.join(".")}()${last === "from" ? `.${next.calls[0].name}()` : ""}`, visible, args: code2.slice(opener, Math.max(next.end, close + 1)) };
+      continue;
+    }
+    if (!isDbCall(chain, schema) && !(chain.length === 2 && mongoose.has(chain[0]) && MONGOOSE_METHODS.test(last))) continue;
     const closer = code2[opener] === "`" ? code2.indexOf("`", opener + 1) : matchBracket(code2, opener);
     return { offset: from + (a.index ?? 0), call: `${chain.join(".")}()`, visible, args: closer > opener ? code2.slice(opener, closer + 1) : "" };
   }
@@ -6866,6 +7144,8 @@ var RULE_CATALOG = [
   { id: "go/sql-pool-defaults", name: "database/sql pool left at defaults", summary: "No SetMaxOpenConns / SetMaxIdleConns: unlimited connections, 2 kept idle.", languages: ["Go"], skips: "repos that call SetMaxOpenConns and SetMaxIdleConns anywhere; SQLite gets SQLite-specific advice" },
   { id: "python/blocking-in-async", name: "Blocking call inside async def", summary: "requests, time.sleep, urlopen, subprocess or psycopg2 inside a coroutine.", languages: ["Python"], skips: "sync `def`, `asyncio.to_thread`/`run_in_executor`, nested sync helpers" },
   { id: "python/requests-no-timeout", name: "requests call without timeout in a view", summary: "requests.get/post/\u2026 without timeout= inside a request handler.", languages: ["Python"], skips: "`timeout=` given, `**kwargs`, code outside handlers, `async def` (covered by python/blocking-in-async)" },
+  { id: "supabase/unindexed-filter", name: "Supabase query on unindexed columns", summary: 'A Supabase query such as `.eq("slug", slug)` filters on columns that no key, unique constraint or index in the SQL files covers.', languages: ["TypeScript", "JavaScript", "Python"], skips: "tables that no SQL file creates, views, tables whose security rules (RLS) filter by an indexed column, `or()`, text search and `contains`, queries that other code may extend, filters only on fixed values or on boolean, enum and status-like columns" },
+  { id: "mongoose/unindexed-filter", name: "Mongoose query on unindexed fields", summary: "`find`, `findOne`, `updateOne` or an aggregation filters on fields that no index of the schema covers.", languages: ["TypeScript", "JavaScript"], skips: "schemas with fields from somewhere else (a spread), `$or`, `$text` and nested fields, `$ne`, `$exists` and patterns, fields that a `createIndex` anywhere covers, filters only on fixed values or on boolean, enum and status-like fields, models with the same name" },
   { id: "gorm/unindexed-filter", name: "GORM query on unindexed columns", summary: 'A `Where("column = ?")` chain filters on columns that no index in the struct tags covers.', languages: ["Go"], skips: "conditions with `OR`, functions or `LIKE`, chains with scopes or joins, structs that are not known to be tables, indexes in SQL files, bool and status-like columns" },
   { id: "typeorm/unindexed-filter", name: "TypeORM query on unindexed columns", summary: "`find`, `findOne` or `findBy` filters on columns that no `@Index`, `@Unique` or key covers.", languages: ["TypeScript"], skips: "query builders, `Like` and `Not`, conditions on relations, indexes in migrations, enum, boolean and status-like columns" },
   { id: "spring/query-in-loop", name: "One query per item (Spring)", summary: "A loop hands its item to a repository, EntityManager or JdbcTemplate query, directly or through other methods and files.", languages: ["Java"], skips: "loops that stop early (`return`, `break`), batches, lists of a fixed size, calls whose target is not certain, cached methods, `saveAll` / `findAllById`" },
@@ -7723,6 +8003,10 @@ public class ${t.name} { \u2026 }`;
       return cols.length === 1 ? `@Index()
 ${cols[0]}: \u2026` : `@Index([${cols.map((c2) => `'${c2}'`).join(", ")}])
 export class ${t.name} { \u2026 }`;
+    case "supabase":
+      return `create index on public.${t.dbName} (${cols.join(", ")});`;
+    case "mongoose":
+      return `schema.index({ ${cols.map((c2) => `${c2}: 1`).join(", ")} });`;
     case "rails":
       return `add_index :${t.dbName}, ${cols.length === 1 ? `:${cols[0]}` : `[${cols.map((c2) => `:${c2}`).join(", ")}]`}, algorithm: :concurrently`;
     default:
@@ -7732,6 +8016,7 @@ export class ${t.name} { \u2026 }`;
 function explainCheck(table, cols, dialect) {
   if (dialect === "mysql") return `EXPLAIN SELECT * FROM \`${table}\` WHERE ${cols.map((c2) => `\`${c2}\` = ?`).join(" AND ")};  -- type "ALL" confirms, "ref" refutes`;
   if (dialect === "sqlite") return `EXPLAIN QUERY PLAN SELECT * FROM "${table}" WHERE ${cols.map((c2) => `"${c2}" = ?`).join(" AND ")};  -- "SCAN" confirms, "SEARCH \u2026 USING INDEX" refutes`;
+  if (dialect === "mongodb") return `${table}.find({ ${cols.map((c2) => `${c2}: \u2026`).join(", ")} }).explain('executionStats')  // "COLLSCAN" confirms, "IXSCAN" refutes`;
   if (dialect === "sqlserver") return `SELECT * FROM [${table}] WHERE ${cols.map((c2) => `[${c2}] = \u2026`).join(" AND ")};  -- look at its execution plan: a "Scan" confirms, an "Index Seek" refutes`;
   const known = dialect === "postgresql" || dialect === "postgres" || dialect === "cockroachdb";
   return `EXPLAIN (ANALYZE, BUFFERS) SELECT * FROM "${table}" WHERE ${cols.map((c2, i) => `"${c2}" = $${i + 1}`).join(" AND ")};  -- ${known ? "" : "on PostgreSQL: "}"Seq Scan" confirms, "Index Scan" refutes`;
@@ -7915,6 +8200,154 @@ function sqlalchemyUnindexedFilter(files, tables) {
     }
   }
   return findings;
+}
+
+// src/truth/rules/document_filters.ts
+var FIXED = /^\s*(?:-?\d+(?:\.\d+)?|true|false|null|undefined|True|False|None|(['"`])(?:(?!\1|\$\{).)*\1)\s*$/;
+var judged = (t, cols) => cols.length > 0 && cols.every((c2) => t.columns.has(c2)) && !cols.some((c2) => leadsIndex(t, c2)) && !cols.every((c2) => t.columns.get(c2).lowCardinality || looksLowCardinality(c2));
+var column2 = (args) => {
+  const m = /^\s*(['"`])([^'"`$]+)\1\s*(?:,([\s\S]*))?$/.exec(args);
+  return m ? { name: m[2], rest: m[3] ?? "" } : null;
+};
+var HARMLESS = /^(?:select|update|delete|order|limit|range|single|maybeSingle|maybe_single|csv|returns|overrideTypes|throwOnError|abortSignal|execute|then|catch|finally|explain|retry|setHeader)$/;
+function conditions(calls) {
+  const cols = [];
+  let varies = false, first = null;
+  const use = (c2, name2, value2) => {
+    cols.push(name2.toLowerCase());
+    first ??= c2;
+    if (!FIXED.test(value2)) varies = true;
+  };
+  for (const c2 of calls) {
+    if (HARMLESS.test(c2.name)) {
+      if (/^(?:then|catch|finally)$/.test(c2.name)) break;
+      continue;
+    }
+    if (/^(?:is|neq|not|like|ilike|likeAllOf|likeAnyOf|ilikeAllOf|ilikeAnyOf|isDistinct|notIn)$/.test(c2.name) || c2.negated) {
+      if (!column2(c2.args)) return null;
+      continue;
+    }
+    if (c2.name === "match") {
+      const open = c2.args.indexOf("{"), keys = open >= 0 && !c2.args.slice(0, open).trim() ? objectKeys(c2.args, open) : null;
+      if (!keys) return null;
+      keys.forEach((k, i) => use(c2, k.key, k.valueStart < 0 ? k.key : c2.args.slice(k.valueStart, i + 1 < keys.length ? void 0 : c2.args.lastIndexOf("}"))));
+      continue;
+    }
+    const a = column2(c2.args);
+    if (!a) return null;
+    if (c2.name === "filter") {
+      const op = column2(a.rest);
+      if (!op || !/^(?:eq|in|gte?|lte?)$/.test(op.name)) return null;
+      if (!/[.>-]/.test(a.name)) use(c2, a.name, op.rest);
+      continue;
+    }
+    if (!/^(?:eq|in|gte?|lte?)$/.test(c2.name)) return null;
+    if (/[.>-]/.test(a.name)) continue;
+    use(c2, a.name, a.rest);
+  }
+  return varies ? { cols: [...new Set(cols)], first } : null;
+}
+function mayGrow(q) {
+  const code2 = q.file.code, before = q.before;
+  if (/\bawait\s*\(?\s*$/.test(before)) return false;
+  const call = /([\w$]+)\s*\(\s*$/.exec(before);
+  if (call && !/^(?:all|allSettled|race|push|if|return|await|run|gather|append)$/.test(call[1])) return true;
+  const name2 = /(?:^|[\s;{(,])([\w$]+)\s*(?::[^=;{}]+)?=\s*\(?\s*$/.exec(before)?.[1];
+  if (!name2) return false;
+  const n = name2.replace(/\$/g, "\\$"), rest = code2.slice(q.end, q.end + 8e3);
+  return new RegExp(`(?<![\\w$.])${n}\\s*(?:=[^=]|\\.\\s*(?:eq|neq|gte?|lte?|in_?|is_?|or_?|not_?|like|ilike|match|filter|contains|textSearch|overlaps)\\b)|(?<!\\b(?:await|all|return)\\s*)[\\w$]+\\(\\s*${n}\\s*[,)]`).test(rest);
+}
+function servedRanges(file) {
+  const code2 = file.code, out = jsRequestRanges(file);
+  if (/(^|\/)supabase\/functions\//.test(file.path)) for (const m of code2.matchAll(/\b(?:Deno\.)?serve\s*\(/g)) {
+    const end = matchBracket(code2, m.index + m[0].length - 1);
+    if (end > 0) out.push([m.index, end]);
+  }
+  if (/(^|\/)app\/(?:.*\/)?(?:page|layout)\.[jt]sx?$/.test(file.path) && !/^\s*['"]use client['"]/.test(code2)) {
+    const d = /export\s+default\s+(?=async\b|function\b)/.exec(code2), r = d && jsFunctionRange(code2, d.index + d[0].length);
+    if (r) out.push(r);
+  }
+  return out;
+}
+function supabaseUnindexedFilter(files, schema) {
+  if (!schema.tables.size || !usesSupabase(files)) return [];
+  const out = [], ranges = /* @__PURE__ */ new Map(), seen2 = /* @__PURE__ */ new Set();
+  for (const q of supabaseQueries(files)) {
+    if (/^(?:insert|upsert)$/.test(q.calls[0].name)) continue;
+    const key = q.table.split(".").pop().toLowerCase(), t = schema.tables.get(key);
+    if (!t || schema.views.has(key)) continue;
+    const c2 = conditions(q.calls);
+    if (!c2?.first || !judged(t, c2.cols)) continue;
+    if ([...schema.ownerColumns.get(key) ?? []].some((o) => leadsIndex(t, o))) continue;
+    if (mayGrow(q)) continue;
+    const id = `${q.file.path}:${lineAt(q.file.code, c2.first.at)}`;
+    if (seen2.has(id)) continue;
+    seen2.add(id);
+    let onPath;
+    if (q.file.lang === "py") {
+      const def = pyDefAt(pyDefs(q.file), lineAt(q.file.code, q.at));
+      onPath = !!def && pyIsHandler(def, q.file);
+    } else {
+      if (!ranges.has(q.file)) ranges.set(q.file, servedRanges(q.file));
+      onPath = inRanges(ranges.get(q.file), q.at);
+    }
+    out.push(unindexedFinding("supabase/unindexed-filter", t, c2.cols, q.file, c2.first.at, onPath));
+  }
+  return out;
+}
+var METHODS = "find|findOne|findOneAndUpdate|findOneAndDelete|findOneAndRemove|findOneAndReplace|updateOne|updateMany|deleteOne|deleteMany|replaceOne|countDocuments|count|exists";
+function mongooseUnindexedFilter(files, tables) {
+  if (!tables.size) return [];
+  const out = [];
+  for (const file of files) {
+    if (file.lang !== "ts") continue;
+    const code2 = file.code;
+    let ranges = null;
+    for (const m of code2.matchAll(new RegExp(String.raw`(?<![\w$])([A-Za-z_$][\w$]*)\s*\.\s*(?:(?:${METHODS})\s*(?:<[^()]*?>)?\s*\(\s*(\{)|aggregate\s*(?:<[^()]*?>)?\s*\(\s*\[\s*\{\s*['"]?\$match['"]?\s*:\s*(\{))`, "g"))) {
+      const t = modelOf(file, m[1], tables);
+      if (!t || t.unsure) continue;
+      const open = m.index + m[0].length - 1, close = matchBracket(code2, open), keys = close > 0 ? objectKeys(code2, open) : null;
+      if (!keys?.length) continue;
+      const cols = [];
+      let varies = false, sure = true;
+      keys.forEach((k, i) => {
+        if (k.key[0] === "$") {
+          sure = false;
+          return;
+        }
+        const next = keys.slice(i + 1).find((n) => n.valueStart >= 0), raw = k.valueStart < 0 ? k.key : code2.slice(k.valueStart, next?.valueStart ?? close), value2 = raw.replace(/(?:,\s*['"]?[\w$]+['"]?\s*:?\s*)+$|,\s*$/, "");
+        const at = value2.trimStart();
+        if (!t.columns.has(k.key)) {
+          sure = false;
+          return;
+        }
+        if (at[0] === "/" || /^new\s+RegExp\b/.test(at)) return;
+        if (at[0] === "{") {
+          if (!/^\{\s*['"]?\$(?:eq|in|gte?|lte?)\b/.test(at.replace(/^\{\s*['"]?\$exists['"]?\s*:\s*true\s*,\s*/, "{ "))) return;
+        }
+        cols.push(k.key);
+        if (!FIXED.test(value2)) varies = true;
+      });
+      if (!sure || !varies || !judged(t, cols)) continue;
+      if (new RegExp(String.raw`^\s*[^;]*?\.\s*(?:where|or|and|nor)\s*\(`).test(code2.slice(close, close + 300).split(/;|\n\s*\n/)[0])) continue;
+      ranges ??= jsRequestRanges(file);
+      const f = unindexedFinding("mongoose/unindexed-filter", t, cols, file, m.index, inRanges(ranges, m.index));
+      out.push({
+        ...f,
+        facts: f.facts.map((x) => x.replace("no primary key, unique constraint or index", "no index")),
+        assumptions: [`The ${t.name} collection grows large (thousands+ documents). In a small one, reading everything is cheap.`, "No index was created outside this repository, by hand in the database."],
+        impact: "Each query reads the whole collection, so its time grows with it. While it reads it holds a connection; with many requests at once the pool drains and the others wait."
+      });
+    }
+  }
+  return out;
+}
+function modelOf(file, name2, tables) {
+  const alias = new RegExp(`(?:const|let|var)\\s+${name2.replace(/\$/g, "\\$")}\\s*(?::[^=;]+)?=\\s*(?:\\(?\\s*[\\w$]+\\s*\\.\\s*models\\s*\\.\\s*([\\w$]+)|[\\w$.]+\\.model\\s*(?:<[^()]*?>)?\\(\\s*['"\`]([\\w$]+)['"\`]\\s*\\))`).exec(file.code);
+  if (alias) return tables.get(alias[1] ?? alias[2]);
+  const t = tables.get(name2) ?? tables.get(name2.replace(/Model$/, ""));
+  if (!t) return void 0;
+  return usesMongoose(file) || new RegExp(`import\\s[^;]*\\b${name2}\\b[^;]*from|(?:const|let|var)\\s+(?:\\{[^}]*\\b${name2}\\b[^}]*\\}|${name2})\\s*=\\s*(?:await\\s+)?(?:require|import)\\b`).test(file.code) ? t : void 0;
 }
 
 // src/truth/rules/query_flow.ts
@@ -8282,8 +8715,8 @@ function outgoingCalls(w) {
 }
 
 // src/truth/rules/prisma_unindexed.ts
-var METHODS = "findFirst|findFirstOrThrow|findMany|count|updateMany|deleteMany|aggregate|groupBy";
-var CALL = new RegExp(`\\b[A-Za-z_$][\\w$]*\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\.\\s*(${METHODS})\\s*\\(`, "g");
+var METHODS2 = "findFirst|findFirstOrThrow|findMany|count|updateMany|deleteMany|aggregate|groupBy";
+var CALL = new RegExp(`\\b[A-Za-z_$][\\w$]*\\s*\\.\\s*([A-Za-z_$][\\w$]*)\\s*\\.\\s*(${METHODS2})\\s*\\(`, "g");
 function prismaUnindexedFilter(files, schema) {
   if (!schema || schema.models.size === 0) return [];
   const findings = [];
@@ -8925,6 +9358,7 @@ var SKIP_DIRS = /* @__PURE__ */ new Set([
 var CODE_EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts|go|py|prisma|java|cs|php|rb)$/i;
 var CONFIG_FILE = /(^|\/)(\.env\.example|\.env\.sample|docker-compose[^/]*\.ya?ml|compose[^/]*\.ya?ml|settings\.py|application[^/]*\.(?:ya?ml|properties)|config\/database\.yml)$|(?:changelog|liquibase)[^/]*\/.*\.(?:xml|ya?ml|json)$/i;
 var MAX_BYTES = 512 * 1024;
+var MAX_SQL_BYTES = 3 * 1024 * 1024;
 function fingerprint(f, file) {
   const src = (file?.lines[f.line - 1] ?? "").trim().replace(/\s+/g, " ");
   return crypto2.createHash("sha1").update(`${f.ruleId}|${f.file}|${src}`).digest("hex").slice(0, 16);
@@ -8956,14 +9390,17 @@ function scanFiles(target, input, opts = {}) {
   const drizzle = parseDrizzle(files);
   const django = parseDjango(files);
   const sqlalchemy = parseSqlAlchemy(files);
-  const worlds = readWorlds(files), gorm = parseGorm(files), typeorm = parseTypeOrm(files);
+  const worlds = readWorlds(files), gorm = parseGorm(files), typeorm = parseTypeOrm(files), mongoose = parseMongoose(files);
+  const supabase = usesSupabase(files) ? parseSupabaseSql(files) : null, asked = supabase && supabaseCoverage(files, supabase);
   applyMigrationIndexes(files, prisma, [drizzle, django, sqlalchemy]);
   const all = [
     ...prismaUnindexedFilter(files, prisma),
     ...drizzleUnindexedFilter(files, drizzle),
     ...djangoUnindexedFilter(files, django),
     ...sqlalchemyUnindexedFilter(files, sqlalchemy),
-    ...sequentialDbAwaitInLoop(files, prisma),
+    ...supabase ? supabaseUnindexedFilter(files, supabase) : [],
+    ...mongooseUnindexedFilter(files, mongoose),
+    ...sequentialDbAwaitInLoop(files, prisma, new Set(mongoose.keys()), !!supabase),
     ...nodeClientPerRequest(files),
     ...nodeBlockingCallInHandler(files),
     ...nodeSyncCrypto(files),
@@ -9013,12 +9450,12 @@ function scanFiles(target, input, opts = {}) {
   findings.sort((a, b) => order[a.severity] - order[b.severity] || (a.certainty === "proven" ? -1 : 1) - (b.certainty === "proven" ? -1 : 1) || a.file.localeCompare(b.file) || a.line - b.line);
   const langs = new Set(files.map((f) => f.lang));
   const read2 = [["ts", "TypeScript/JavaScript"], ["go", "Go"], ["py", "Python"], ["java", "Java"], ["cs", "C#"], ["php", "PHP"], ["rb", "Ruby"]].filter(([l]) => langs.has(l)).map(([, n]) => n);
-  const schemas = [prisma && "Prisma", drizzle.size && "Drizzle", django.size && "Django", sqlalchemy.size && "SQLAlchemy", gorm.size && "GORM", typeorm.size && "TypeORM", ...worlds.map((w) => [...w.models.values()].some((m) => [...m.table.columns.values()].some((c2) => !c2.indexed)) && { java: "JPA", cs: "EFCore", php: "Laravel", rb: "Rails" }[w.lang])].filter((s) => Boolean(s));
-  const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles);
+  const schemas = [prisma && "Prisma", drizzle.size && "Drizzle", django.size && "Django", sqlalchemy.size && "SQLAlchemy", gorm.size && "GORM", typeorm.size && "TypeORM", [...mongoose.values()].filter((t) => !t.unsure).length > mongoose.size / 2 && "Mongoose", asked && asked.known > asked.lost && "Supabase", ...worlds.map((w) => [...w.models.values()].some((m) => [...m.table.columns.values()].some((c2) => !c2.indexed)) && { java: "JPA", cs: "EFCore", php: "Laravel", rb: "Rails" }[w.lang])].filter((s) => Boolean(s));
+  const coverage = coverageOf(files, schemas, opts.rules ?? RULES, opts.unreadFiles, asked);
   const limits = [
     "Static analysis cannot know table sizes, traffic, latency or deployed config. Findings say where the code will break, not how many users it takes. `gitstress measure` gives the real number.",
     `Languages covered: TypeScript/JavaScript, Go, Python, Java, C#, PHP, Ruby.${read2.length ? ` Found here: ${read2.join(", ")}.` : ""}`,
-    schemas.length ? `Query-index rules ran against these schemas: ${schemas.join(", ")}.` : "No schema of Prisma, Drizzle, Django, SQLAlchemy, GORM, TypeORM, JPA, Entity Framework, Laravel or Rails found, so query-index rules did not run.",
+    schemas.length ? `Query-index rules ran against these schemas: ${schemas.join(", ")}.` : "No schema of Prisma, Drizzle, Django, SQLAlchemy, GORM, TypeORM, Mongoose, Supabase, JPA, Entity Framework, Laravel or Rails found, so query-index rules did not run.",
     "Not yet covered: Sequelize and Knex models; queries written as raw SQL; SQLAlchemy and SQLModel columns inherited from a parent class; in TypeScript, Go and Python, calls across files (a helper in another file counts as off the request path); Rust, Kotlin, Elixir."
   ];
   return {
@@ -9039,13 +9476,13 @@ function scanFiles(target, input, opts = {}) {
   };
 }
 function shouldKeep(rel, size) {
-  if (size > MAX_BYTES) return false;
+  if (size > (/\.sql$/i.test(rel) ? MAX_SQL_BYTES : MAX_BYTES)) return false;
   const parts = rel.split("/");
   for (const seg of parts.slice(0, -1)) {
     if (SKIP_DIRS.has(seg) || seg.startsWith(".") && seg !== ".github") return false;
   }
   if (/\.Designer\.cs$|(^|\/)Migrations\/(?!.*ModelSnapshot\.cs$).*\.cs$/i.test(rel)) return false;
-  return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || /\.sql$/i.test(rel) && (isMigrationPath(rel) || /(^|\/)(?:sql|db|database|schema|ddl|init|resources)\/|schema|ddl|init|create/i.test(rel));
+  return CODE_EXT.test(parts[parts.length - 1]) || CONFIG_FILE.test(rel) || /\.sql$/i.test(rel) && (isMigrationPath(rel) || /(^|\/)(?:sql|db|database|schema|ddl|init|resources|supabase)\/|schema|ddl|init|create/i.test(rel));
 }
 function noteUnread(rel, into) {
   const name2 = unreadLanguage(rel);
@@ -9295,9 +9732,19 @@ var nearness = (a, b) => {
 };
 var name = (s) => `"${s.replace(/"/g, '""')}"`;
 var text2 = (s) => `'${s.replace(/'/g, "''")}'`;
+var SUPABASE = `
+CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN; CREATE ROLE authenticator NOLOGIN; CREATE ROLE supabase_admin NOLOGIN; CREATE ROLE supabase_auth_admin NOLOGIN; CREATE ROLE supabase_storage_admin NOLOGIN; CREATE ROLE dashboard_user NOLOGIN;
+CREATE SCHEMA auth; CREATE SCHEMA storage; CREATE SCHEMA extensions; CREATE SCHEMA realtime; CREATE SCHEMA graphql_public; CREATE SCHEMA vault; CREATE SCHEMA private;
+CREATE TABLE auth.users (id uuid PRIMARY KEY, instance_id uuid, aud varchar(255), role varchar(255), email varchar(255), phone text, encrypted_password varchar(255), raw_app_meta_data jsonb, raw_user_meta_data jsonb, is_super_admin boolean, is_anonymous boolean, is_sso_user boolean, email_confirmed_at timestamptz, confirmed_at timestamptz, invited_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz, deleted_at timestamptz, created_at timestamptz, updated_at timestamptz);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid'; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS 'SELECT NULL::text'; CREATE FUNCTION auth.email() RETURNS text LANGUAGE sql STABLE AS 'SELECT NULL::text'; CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS 'SELECT NULL::jsonb';
+CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, owner uuid, public boolean, avif_autodetection boolean, file_size_limit bigint, allowed_mime_types text[], created_at timestamptz, updated_at timestamptz);
+CREATE TABLE storage.objects (id uuid PRIMARY KEY, bucket_id text, name text, owner uuid, owner_id text, metadata jsonb, path_tokens text[], version text, created_at timestamptz, updated_at timestamptz, last_accessed_at timestamptz);
+CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS 'SELECT string_to_array(name, ''/'')'; CREATE FUNCTION storage.filename(name text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT name'; CREATE FUNCTION storage.extension(name text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT name';
+CREATE PUBLICATION supabase_realtime`;
 async function build(open, set) {
   const db = await open(), failed = [];
   let n = 0;
+  if (set.files.some((f) => /\bauth\s*\.\s*(?:uid|users|jwt|role)\b|\bstorage\.(?:objects|buckets)\b|\bTO\s+(?:anon|authenticated|service_role)\b/i.test(f.content))) await db.exec(SUPABASE);
   for (const f of set.files) for (const s of statements(forward(f.content))) {
     if (/^(?:BEGIN|COMMIT|END|START\s+TRANSACTION)\b[^;]{0,60}$/i.test(bare(s))) continue;
     n++;
@@ -9458,6 +9905,10 @@ async function judge(b, table, columns2, rows) {
 async function proveIndexes(files, findings, open, opts = {}) {
   const asked = findings.filter((f) => f.query), sets = migrationSets(files), built = /* @__PURE__ */ new Map(), known = /* @__PURE__ */ new Map();
   const result = { engine: null, migrations: [], proofs: [] };
+  const alone = (schema) => {
+    const f = /\.sql$/i.test(schema) && !sets.some((s) => s.files.some((x) => x.path === schema)) ? files.find((x) => x.path === schema) : null;
+    return f ? { root: f.path, files: [f] } : null;
+  };
   try {
     for (const [i, f] of asked.entries()) {
       opts.onProgress?.(i, asked.length);
@@ -9465,10 +9916,10 @@ async function proveIndexes(files, findings, open, opts = {}) {
       let answer = known.get(key);
       if (!answer) {
         if (dialect && dialect !== "postgresql" && dialect !== "unknown") answer = { verdict: "unknown", detail: `the project uses ${dialect}, not PostgreSQL` };
-        else if (!sets.length) answer = { verdict: "unknown", detail: "the project has no SQL migrations that could be run" };
+        else if (!sets.length && !alone(schema)) answer = { verdict: "unknown", detail: "the project has no SQL migrations that could be run" };
         else {
           answer = { verdict: "unknown", detail: "the migrations do not create this table" };
-          for (const set of [...sets].sort((a, b) => nearness(schema, b.root) - nearness(schema, a.root))) {
+          for (const set of [...sets, ...alone(schema) ? [alone(schema)] : []].sort((a, b) => nearness(schema, b.root) - nearness(schema, a.root))) {
             let b = built.get(set.root);
             if (!b) {
               built.set(set.root, b = await build(open, set));
@@ -9766,8 +10217,7 @@ function renderBrief(r, o = {}) {
   } else if (r.coverage.mostlyUnread) say(`Mostly not read: ${unread(r)}. The rules read TypeScript, JavaScript, Python, Go, Java, C#, PHP and Ruby.`, "33");
   else if (!r.filesScanned) say("There is no code here in a language that the rules read.", "33");
   if (r.coverage.databaseUnchecked) {
-    const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? `${r.coverage.sqlStatements} handwritten SQL ${r.coverage.sqlStatements === 1 ? "query" : "queries"}` : ""].filter(Boolean).join(" and ");
-    say(`Database not checked: ${how}, which no rule can read yet.`, "33");
+    say(`Database not checked: ${uncheckedReason(r.coverage)}.`, "33");
   }
   const hidden = [r.suppressed ? `${r.suppressed} silenced by a comment` : "", r.baselined ? `${r.baselined} in the baseline` : "", r.changedSince?.existing ? `${r.changedSince.existing} older` : ""].filter(Boolean);
   if (hidden.length) say(`Not shown: ${hidden.join(", ")}.`);
@@ -9844,8 +10294,7 @@ function renderScan(r) {
   const hidden = [r.suppressed ? `${r.suppressed} silenced by gitstress-ignore` : "", r.baselined ? `${r.baselined} in baseline` : ""].filter(Boolean);
   if (r.coverage.mostlyUnread) out.push(`Mostly not read: ${unread(r)}.`);
   if (r.coverage.databaseUnchecked) {
-    const how = [r.coverage.unreadLibraries.join(", "), r.coverage.sqlStatements ? plural3(r.coverage.sqlStatements, "SQL statement") : ""].filter(Boolean).join(" and ");
-    out.push(`Database not checked: this code uses ${how}, which no rule reads yet. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);
+    out.push(`Database not checked: ${uncheckedReason(r.coverage)}. ${r.coverage.rulesApplied.length} of ${r.rules.length} rules applied here.`);
   }
   out.push(`${r.findings.length} finding(s): ${high} high, ${r.findings.length - high} other.${hidden.length ? ` (${hidden.join(", ")})` : ""}`);
   return out.join("\n");

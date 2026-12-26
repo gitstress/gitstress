@@ -41,7 +41,7 @@ It knows the frameworks:
 
 | | |
 |---|---|
-| **TypeScript, JavaScript** | Next.js, NestJS, Express, Prisma, Drizzle, TypeORM |
+| **TypeScript, JavaScript** | Next.js, NestJS, Express, Prisma, Drizzle, TypeORM, Supabase, Mongoose |
 | **Python** | FastAPI, Django, Flask, SQLAlchemy |
 | **Go** | net/http, Gin, Echo, Chi, GORM |
 | **Java** | Spring Boot, JAX-RS, JPA and Hibernate |
@@ -84,7 +84,7 @@ npx -p gitstress -p @electric-sql/pglite gitstress prove .
 
 It runs your own SQL migrations in a real PostgreSQL in memory, fills the table with made-up rows, and times the search twice, without and with the suggested index. PostgreSQL then confirms the finding or contradicts it. Nothing leaves your computer, and your database is not touched.
 
-Works with Prisma, Drizzle and other SQL migrations for PostgreSQL. It cannot know how large your tables really are.
+Works with Prisma, Drizzle, Supabase and other SQL migrations for PostgreSQL. It cannot know how large your tables really are.
 
 ## Find the real limit
 
@@ -159,6 +159,8 @@ HIGH   Item is filtered on owner_id, which no index covers
 | [`go/sql-pool-defaults`](docs/rules.md#go-sql-pool-defaults) | No SetMaxOpenConns / SetMaxIdleConns: unlimited connections, 2 kept idle. | repos that call SetMaxOpenConns and SetMaxIdleConns anywhere; SQLite gets SQLite-specific advice |
 | [`python/blocking-in-async`](docs/rules.md#python-blocking-in-async) | requests, time.sleep, urlopen, subprocess or psycopg2 inside a coroutine. | sync `def`, `asyncio.to_thread`/`run_in_executor`, nested sync helpers |
 | [`python/requests-no-timeout`](docs/rules.md#python-requests-no-timeout) | requests.get/post/… without timeout= inside a request handler. | `timeout=` given, `**kwargs`, code outside handlers, `async def` (covered by python/blocking-in-async) |
+| [`supabase/unindexed-filter`](docs/rules.md#supabase-unindexed-filter) | A Supabase query such as `.eq("slug", slug)` filters on columns that no key, unique constraint or index in the SQL files covers. | tables that no SQL file creates, views, tables whose security rules (RLS) filter by an indexed column, `or()`, text search and `contains`, queries that other code may extend, filters only on fixed values or on boolean, enum and status-like columns |
+| [`mongoose/unindexed-filter`](docs/rules.md#mongoose-unindexed-filter) | `find`, `findOne`, `updateOne` or an aggregation filters on fields that no index of the schema covers. | schemas with fields from somewhere else (a spread), `$or`, `$text` and nested fields, `$ne`, `$exists` and patterns, fields that a `createIndex` anywhere covers, filters only on fixed values or on boolean, enum and status-like fields, models with the same name |
 | [`gorm/unindexed-filter`](docs/rules.md#gorm-unindexed-filter) | A `Where("column = ?")` chain filters on columns that no index in the struct tags covers. | conditions with `OR`, functions or `LIKE`, chains with scopes or joins, structs that are not known to be tables, indexes in SQL files, bool and status-like columns |
 | [`typeorm/unindexed-filter`](docs/rules.md#typeorm-unindexed-filter) | `find`, `findOne` or `findBy` filters on columns that no `@Index`, `@Unique` or key covers. | query builders, `Like` and `Not`, conditions on relations, indexes in migrations, enum, boolean and status-like columns |
 | [`spring/query-in-loop`](docs/rules.md#spring-query-in-loop) | A loop hands its item to a repository, EntityManager or JdbcTemplate query, directly or through other methods and files. | loops that stop early (`return`, `break`), batches, lists of a fixed size, calls whose target is not certain, cached methods, `saveAll` / `findAllById` |

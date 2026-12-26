@@ -89,10 +89,22 @@ const nearness = (a: string, b: string) => { const x = a.split('/'), y = b.split
 const name = (s: string) => `"${s.replace(/"/g, '""')}"`;
 const text = (s: string) => `'${s.replace(/'/g, "''")}'`;
 
+/** What Supabase has before the first migration: its roles, the users, the files, and who is asking. */
+const SUPABASE = `
+CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE ROLE service_role NOLOGIN; CREATE ROLE authenticator NOLOGIN; CREATE ROLE supabase_admin NOLOGIN; CREATE ROLE supabase_auth_admin NOLOGIN; CREATE ROLE supabase_storage_admin NOLOGIN; CREATE ROLE dashboard_user NOLOGIN;
+CREATE SCHEMA auth; CREATE SCHEMA storage; CREATE SCHEMA extensions; CREATE SCHEMA realtime; CREATE SCHEMA graphql_public; CREATE SCHEMA vault; CREATE SCHEMA private;
+CREATE TABLE auth.users (id uuid PRIMARY KEY, instance_id uuid, aud varchar(255), role varchar(255), email varchar(255), phone text, encrypted_password varchar(255), raw_app_meta_data jsonb, raw_user_meta_data jsonb, is_super_admin boolean, is_anonymous boolean, is_sso_user boolean, email_confirmed_at timestamptz, confirmed_at timestamptz, invited_at timestamptz, last_sign_in_at timestamptz, banned_until timestamptz, deleted_at timestamptz, created_at timestamptz, updated_at timestamptz);
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS 'SELECT NULL::uuid'; CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS 'SELECT NULL::text'; CREATE FUNCTION auth.email() RETURNS text LANGUAGE sql STABLE AS 'SELECT NULL::text'; CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS 'SELECT NULL::jsonb';
+CREATE TABLE storage.buckets (id text PRIMARY KEY, name text, owner uuid, public boolean, avif_autodetection boolean, file_size_limit bigint, allowed_mime_types text[], created_at timestamptz, updated_at timestamptz);
+CREATE TABLE storage.objects (id uuid PRIMARY KEY, bucket_id text, name text, owner uuid, owner_id text, metadata jsonb, path_tokens text[], version text, created_at timestamptz, updated_at timestamptz, last_accessed_at timestamptz);
+CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTABLE AS 'SELECT string_to_array(name, ''/'')'; CREATE FUNCTION storage.filename(name text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT name'; CREATE FUNCTION storage.extension(name text) RETURNS text LANGUAGE sql IMMUTABLE AS 'SELECT name';
+CREATE PUBLICATION supabase_realtime`;
+
 interface Built { db: Postgres; statements: number; failed: string[] }
 async function build(open: () => Promise<Postgres>, set: { files: File[] }): Promise<Built> {
   const db = await open(), failed: string[] = [];
   let n = 0;
+  if (set.files.some(f => /\bauth\s*\.\s*(?:uid|users|jwt|role)\b|\bstorage\.(?:objects|buckets)\b|\bTO\s+(?:anon|authenticated|service_role)\b/i.test(f.content))) await db.exec(SUPABASE);
   for (const f of set.files) for (const s of statements(forward(f.content))) {
     if (/^(?:BEGIN|COMMIT|END|START\s+TRANSACTION)\b[^;]{0,60}$/i.test(bare(s))) continue; // or one failure would undo what came before it
     n++;
@@ -228,6 +240,8 @@ async function judge(b: Built, table: string, columns: string[], rows: number): 
 export async function proveIndexes(files: File[], findings: Finding[], open: () => Promise<Postgres>, opts: { rows?: number; onProgress?: (done: number, of: number) => void } = {}): Promise<ProveResult> {
   const asked = findings.filter(f => f.query), sets = migrationSets(files), built = new Map<string, Built>(), known = new Map<string, Answer>();
   const result: ProveResult = { engine: null, migrations: [], proofs: [] };
+  /** The file that creates the table, when it is no migration: the whole schema in one file. */
+  const alone = (schema: string) => { const f = /\.sql$/i.test(schema) && !sets.some(s => s.files.some(x => x.path === schema)) ? files.find(x => x.path === schema) : null; return f ? { root: f.path, files: [f] } : null; };
   try {
     for (const [i, f] of asked.entries()) {
       opts.onProgress?.(i, asked.length);
@@ -235,10 +249,10 @@ export async function proveIndexes(files: File[], findings: Finding[], open: () 
       let answer = known.get(key);
       if (!answer) {
         if (dialect && dialect !== 'postgresql' && dialect !== 'unknown') answer = { verdict: 'unknown', detail: `the project uses ${dialect}, not PostgreSQL` };
-        else if (!sets.length) answer = { verdict: 'unknown', detail: 'the project has no SQL migrations that could be run' };
+        else if (!sets.length && !alone(schema)) answer = { verdict: 'unknown', detail: 'the project has no SQL migrations that could be run' };
         else {
           answer = { verdict: 'unknown', detail: 'the migrations do not create this table' };
-          for (const set of [...sets].sort((a, b) => nearness(schema, b.root) - nearness(schema, a.root))) {
+          for (const set of [...sets, ...(alone(schema) ? [alone(schema)!] : [])].sort((a, b) => nearness(schema, b.root) - nearness(schema, a.root))) {
             let b = built.get(set.root);
             if (!b) {
               built.set(set.root, b = await build(open, set));

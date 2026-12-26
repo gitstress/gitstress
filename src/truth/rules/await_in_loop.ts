@@ -9,6 +9,8 @@
  * A call counts as a database call only when it is provably one:
  *  - `<x>.<prismaModel>.<method>(` where <prismaModel> exists in schema.prisma, or
  *  - `<x>.$queryRaw` / `$executeRaw`, or
+ *  - `supabase.from('table').select(…)` and the other calls of its client, or
+ *  - `<Model>.find(` and the like, where <Model> is a Mongoose model, or
  *  - `.query(` / `.execute(` on a receiver named pool/db/database/client/knex/sql/conn/connection/trx/tx (also `DB`, `Database`).
  * Awaits inside a nested function in the loop body are ignored (they are not sequential).
  */
@@ -16,13 +18,15 @@
 import type { PrismaSchema } from '../prisma_schema';
 import { enclosingFunction, lineAt, matchBracket, snippet, type SourceFile } from '../source';
 import type { Finding } from '../types';
+import { chainFrom } from '../supabase';
 import { inRanges, jsRequestRanges } from './context';
 
 const LOOP = /\b(for\s+await|for)\s*\(/g;
 const PRISMA_METHODS = /^(find\w*|create\w*|update\w*|upsert|delete\w*|count|aggregate|groupBy)$/;
+const MONGOOSE_METHODS = /^(?:find\w*|create|insertMany|update(?:One|Many)|delete(?:One|Many)|replaceOne|countDocuments|exists|aggregate|distinct)$/;
 const SQL_RECEIVERS = /^(pool|db|DB|Db|database|Database|client|knex|sql|conn|connection|trx|tx|pgPool|pg)$/;
 
-export function sequentialDbAwaitInLoop(files: SourceFile[], schema: PrismaSchema | null): Finding[] {
+export function sequentialDbAwaitInLoop(files: SourceFile[], schema: PrismaSchema | null, mongoose: Set<string> = new Set(), supabase = false): Finding[] {
   const findings: Finding[] = [];
 
   for (const file of files) {
@@ -43,7 +47,7 @@ export function sequentialDbAwaitInLoop(files: SourceFile[], schema: PrismaSchem
       const bodyClose = matchBracket(code, bodyOpen);
       if (bodyClose < 0) continue;
 
-      const hit = firstDirectDbAwait(code, bodyOpen + 1, bodyClose, schema);
+      const hit = firstDirectDbAwait(code, bodyOpen + 1, bodyClose, schema, mongoose, supabase);
       if (!hit) continue;
       // Search loops (`return`/`break` in the body) usually stop after a few items.
       if (/\b(return|break)\b/.test(hit.visible)) continue;
@@ -87,7 +91,7 @@ export function sequentialDbAwaitInLoop(files: SourceFile[], schema: PrismaSchem
   return findings;
 }
 
-function firstDirectDbAwait(code: string, from: number, to: number, schema: PrismaSchema | null): { offset: number; call: string; visible: string; args: string } | null {
+function firstDirectDbAwait(code: string, from: number, to: number, schema: PrismaSchema | null, mongoose: Set<string>, supabase: boolean): { offset: number; call: string; visible: string; args: string } | null {
   // Blank out nested function bodies so their awaits are not counted.
   const body = code.slice(from, to).split('');
   const nested = /(\bfunction\b[^{]*|=>\s*)\{/g;
@@ -103,8 +107,13 @@ function firstDirectDbAwait(code: string, from: number, to: number, schema: Pris
   // `(` for calls, a backtick for tagged templates such as prisma.$queryRaw`…`
   for (const a of visible.matchAll(/\bawait\s+([A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*)\s*[(`]/g)) {
     const chain = a[1].replace(/\s+/g, '').split('.');
-    if (!isDbCall(chain, schema)) continue;
-    const opener = from + (a.index ?? 0) + a[0].length - 1;
+    const opener = from + (a.index ?? 0) + a[0].length - 1, last = chain[chain.length - 1];
+    if (supabase && chain.length >= 2 && (last === 'from' || last === 'rpc') && code[opener] === '(') {
+      const close = matchBracket(code, opener), next = close > 0 ? chainFrom(code, close + 1) : null;
+      if (last === 'rpc' ? /^\(\s*['"`]/.test(code.slice(opener, opener + 20)) : /^(?:select|insert|update|upsert|delete)$/.test(next?.calls[0]?.name ?? '')) return { offset: from + (a.index ?? 0), call: `${chain.join('.')}()${last === 'from' ? `.${next!.calls[0].name}()` : ''}`, visible, args: code.slice(opener, Math.max(next!.end, close + 1)) };
+      continue;
+    }
+    if (!isDbCall(chain, schema) && !(chain.length === 2 && mongoose.has(chain[0]) && MONGOOSE_METHODS.test(last))) continue;
     const closer = code[opener] === '`' ? code.indexOf('`', opener + 1) : matchBracket(code, opener);
     return { offset: from + (a.index ?? 0), call: `${chain.join('.')}()`, visible, args: closer > opener ? code.slice(opener, closer + 1) : '' };
   }
